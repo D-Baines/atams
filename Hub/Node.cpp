@@ -62,10 +62,29 @@ nodeID_(nodeID)
 }
 
 /**
+ * @brief Checks whether a Memory Map is valid, without changing any Node.
+ *
+ * Runs the same checks as @ref Node::init, so a Memory Map can be checked before it replaces the one a Node is using.
+ *
+ * @param memoryMap Reference to the @c MemoryMap_t structure to check.
+ *
+ * @retval @c ERROR_NONE                   The Memory Map is valid.
+ * @retval @c ERROR_MEMORY_MAP             Memory Map validation failed (invalid structure, length, universal block, or checksum).
+ * @retval @c ERROR_ATAMS_VERSION_MISMATCH Memory Map validation failed (Atams version mismatch).
+ */
+Atams::Error_t Node::validateMemoryMap(const MemoryMap_t &memoryMap)
+{
+  /* Hub Memory Maps carry no fields beyond the shared ones, so only the shared checks apply,
+   * against this Hub's var storage length. */
+  return (Atams::validateSharedMemoryMap(memoryMap.sharedMap, HubPlatform::NODE_NUMBER_OF_VARS));
+}
+
+/**
  * @brief Initialises the Node with an Atams Memory Map.
  *
  * Validates and stores a reference to the provided Memory Map for variable access control, preparing the Node instance for use.
- * If validation fails, the Node's current Memory Map is left unchanged. On success, all request patterns and stored variables are reset.
+ * All request patterns and stored variables are reset. If validation fails, the Node is left without a Memory Map, as if
+ * @ref Node::deinit had been called. Use @ref Node::validateMemoryMap first to keep the current Memory Map in that case.
  *
  * @param memoryMap Reference to a @c MemoryMap_t structure defining the Node's variable layout and properties.
  *
@@ -89,6 +108,10 @@ Atams::Error_t Node::init(const MemoryMap_t &memoryMap)
     memoryMap_      = &memoryMap.sharedMap;
     validVarCount_  = memoryMap.sharedMap.genInfo.noOfVars;
     busInitInvalid_ = true;
+  }
+  else
+  {
+    deinit();
   }
 
   return (error);
@@ -1344,13 +1367,6 @@ void Node::resetVars(void)
   }
 
   varStorageLock_.releaseLock();
-}
-
-/* Hub Memory Maps carry no fields beyond the shared ones, so only the shared checks apply,
- * against this Hub's var storage length. */
-Atams::Error_t Node::validateMemoryMap(const MemoryMap_t &memoryMap)
-{
-  return (Atams::validateSharedMemoryMap(memoryMap.sharedMap, HubPlatform::NODE_NUMBER_OF_VARS));
 }
 
 void Node::processAbortedResponse(void)

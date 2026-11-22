@@ -1198,7 +1198,7 @@ Atams::Error_t initCommsCore(const MemoryMap_t &memoryMap, Atams::Error_t &nvmEr
   if (!error) error    = initAllDefaults();
   if (!error) nvmError = initNVM();
 
-  if (nvmError != Atams::ERROR_NONE)
+  if ((!error) && (nvmError != Atams::ERROR_NONE))
   {
     resetVars();
     s_uniBlockManager.notifyStorageProcessComplete(nvmError);

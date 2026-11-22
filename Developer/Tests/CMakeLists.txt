@@ -38,6 +38,8 @@ add_executable(AtamsHostTests
     NodeTestMap.cpp
     HarnessSelfTests.cpp
     RouterTests.cpp
+    HubNodeTests.cpp
+    HubBusTests.cpp
     # The router decodes logged packets with the Shared COBS utilities
     "${ATAMS_ROOT_DIR}/Shared/Utilities/COBS.cpp"
 )

@@ -8,6 +8,8 @@ Autogen/dist/
 
 *.pyc
 
+.cache
+
 #Eclipse Workspace
 .metadata/
 

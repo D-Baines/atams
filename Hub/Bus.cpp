@@ -1231,9 +1231,11 @@ bool Bus::nodeHasQueuedRequestData(Atams::Node &node)
   return (node.getRequestPacketLength() > Atams::PACKET_HEADER_SIZE);
 }
 
+/* Checks every process, as a run function called for a process that was never started must not stop the reception
+ * another process is using */
 Atams::ProcessState_t Bus::stopReceiveOnProcessExit(const Atams::ProcessState_t processState)
 {
-  if (processState != Atams::PROCESS_IN_PROGRESS)
+  if (isAnyProcessInProgress() == false)
   {
     BusPeripheral::stopReceive();
   }

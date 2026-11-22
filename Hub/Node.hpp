@@ -132,6 +132,8 @@ public NodeCallbackHandler
   /* Move Assignment Operator */
   Node & operator=(Node &&other) = delete;
 
+  static Atams::Error_t validateMemoryMap(const MemoryMap_t &memoryMap);
+
   Atams::Error_t init(const MemoryMap_t &memoryMap);
 
   void setNodeID(const uint8_t nodeID);
@@ -266,8 +268,8 @@ public NodeCallbackHandler
 
   /*-- Private Variables ------------------------------------------------------------*/
 
-  uint8_t                     nodeID_;
-  const HubSharedMemoryMap_t *memoryMap_;
+  uint8_t                     nodeID_    {0U};
+  const HubSharedMemoryMap_t *memoryMap_ {nullptr};
 
   Atams::Error_t           busError_               {Atams::ERROR_NONE};
   uint16_t                 validVarCount_          {0U};
@@ -294,8 +296,6 @@ public NodeCallbackHandler
                                   const uint8_t        length);
                               
   void resetVars(void);
-
-  static Atams::Error_t validateMemoryMap(const MemoryMap_t &memoryMap);
 
   Atams::Error_t initBlockDescriptors(const MemoryMap_t &memoryMap);
 

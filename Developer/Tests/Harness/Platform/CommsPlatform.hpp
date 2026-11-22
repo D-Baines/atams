@@ -50,8 +50,8 @@ namespace Atams { namespace NodePlatform {
 /* PUBLIC CONSTANTS                                                                  */
 /*************************************************************************************/
 
-/** @brief The minimum, so responses split as often as possible */
-constexpr uint16_t MAX_BUS_PACKET_SIZE {Atams::MINIMUM_MAXIMUM_BUS_PACKET_SIZE};
+/** @brief Between the protocol minimum (64) and the harness Hub's size (128), so tests can tell which limit applies */
+constexpr uint16_t MAX_BUS_PACKET_SIZE {96U};
 
 /** @brief The recommended minimum of 3 * MAX_BUS_PACKET_SIZE */
 constexpr uint16_t CIRCULAR_BUFFER_SIZE {3U * MAX_BUS_PACKET_SIZE};

@@ -45,6 +45,23 @@ void testRouterConnection(const AtamsTestHarness::TestOptions_t &options);
 void testRouterTrafficLog(const AtamsTestHarness::TestOptions_t &options);
 void testRouterWaitForTraffic(const AtamsTestHarness::TestOptions_t &options);
 
+/* HubNodeTests.cpp */
+void testHubNodeNoMemoryMap(const AtamsTestHarness::TestOptions_t &options);
+void testHubNodeInit(const AtamsTestHarness::TestOptions_t &options);
+void testHubNodeVarErrors(const AtamsTestHarness::TestOptions_t &options);
+void testHubNodeRequestErrors(const AtamsTestHarness::TestOptions_t &options);
+void testHubNodeRequestRepeat(const AtamsTestHarness::TestOptions_t &options);
+void testHubNodePacketLimits(const AtamsTestHarness::TestOptions_t &options);
+void testHubNodeClearRequests(const AtamsTestHarness::TestOptions_t &options);
+void testHubNodeFlags(const AtamsTestHarness::TestOptions_t &options);
+
+/* HubBusTests.cpp */
+void testHubBusNodeList(const AtamsTestHarness::TestOptions_t &options);
+void testHubBusInitRefused(const AtamsTestHarness::TestOptions_t &options);
+void testHubBusBeforeInit(const AtamsTestHarness::TestOptions_t &options);
+void testHubBusInitInProgress(const AtamsTestHarness::TestOptions_t &options);
+void testHubBusConfigInProgress(const AtamsTestHarness::TestOptions_t &options);
+
 } /* End Namespace - AtamsTests */
 
 /*************************************************************************************/
@@ -68,6 +85,23 @@ static const TestCase_t s_testList[] =
   {"RouterConnection",     &AtamsTests::testRouterConnection},
   {"RouterTrafficLog",     &AtamsTests::testRouterTrafficLog},
   {"RouterWaitForTraffic", &AtamsTests::testRouterWaitForTraffic},
+
+  /* Hub Node class, no bus traffic */
+  {"HubNodeNoMemoryMap",   &AtamsTests::testHubNodeNoMemoryMap},
+  {"HubNodeInit",          &AtamsTests::testHubNodeInit},
+  {"HubNodeVarErrors",     &AtamsTests::testHubNodeVarErrors},
+  {"HubNodeRequestErrors", &AtamsTests::testHubNodeRequestErrors},
+  {"HubNodeRequestRepeat", &AtamsTests::testHubNodeRequestRepeat},
+  {"HubNodePacketLimits",  &AtamsTests::testHubNodePacketLimits},
+  {"HubNodeClearRequests", &AtamsTests::testHubNodeClearRequests},
+  {"HubNodeFlags",         &AtamsTests::testHubNodeFlags},
+
+  /* Hub Bus class, no bus traffic */
+  {"HubBusNodeList",         &AtamsTests::testHubBusNodeList},
+  {"HubBusInitRefused",      &AtamsTests::testHubBusInitRefused},
+  {"HubBusBeforeInit",       &AtamsTests::testHubBusBeforeInit},
+  {"HubBusInitInProgress",   &AtamsTests::testHubBusInitInProgress},
+  {"HubBusConfigInProgress", &AtamsTests::testHubBusConfigInProgress},
 };
 
 static const TestList_t s_testListInfo {s_testList, static_cast<uint16_t>(sizeof(s_testList) / sizeof(s_testList[0U]))};
