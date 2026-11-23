@@ -409,7 +409,7 @@ Atams::ProcessState_t Bus::updateBusInitProcess(Atams::Error_t &error)
     case Bus::InitState::VALIDATE_IDS_POST:
       subProcessState = nodeProcessHandler_.updateValidateBusIDs(stepError, dataIsValid);
       if      (dataIsValid     == true)                    startNextNodeInit();
-      else if (subProcessState == Atams::PROCESS_COMPLETE) process.terminate(Atams::ERROR_GEN_INFO_MISMATCH);
+      else if (subProcessState == Atams::PROCESS_COMPLETE) process.terminate(Atams::ERROR_MEMORY_MAP_MISMATCH);
       else if (subProcessState == Atams::PROCESS_ERROR)    process.terminate(stepError);
       break;
     case Bus::InitState::COMPLETE:
@@ -579,7 +579,7 @@ Atams::Error_t Bus::beginSingleNodeUpdateCycle(Atams::Node &node)
  * a Jog Packet to the next Node device in the response order, ensuring the Update Cycle continues.
  *
  * This function does not process incoming response data during the update. To process all received response packets at a time 
- * of your choosing, call @ref Bus::processSyncBuffers after the update cycle completes.
+ * of your choosing, call @ref Bus::processResponseBuffers after the update cycle completes.
  *
  * This function operates in non-blocking (polling) mode. To block the calling thread while waiting for packet transmissions
  * and responses, use @ref Bus::runUpdateCycleSyncBlocking instead.
@@ -1085,10 +1085,11 @@ void Bus::validateNodeUniversalBlock(Node &node)
   uint8_t              lastNodeID    {0U};
   uint8_t              prevNodeID    {0U};
   NodeCallbackHandler &nodeCallbacks {node};
+  const Atams::Error_t genInfoError  {node.validateGenInfo()};
 
-  if (node.validateGenInfo() != Atams::ERROR_NONE)
+  if (genInfoError != Atams::ERROR_NONE)
   {
-    process.terminate(Atams::ERROR_MEMORY_MAP);
+    process.terminate(genInfoError);
   }
   else if ((node.getVar(BlockUniversal::VAR_MAX_BUS_PACKET_SIZE,  maxPacketSize) != Atams::ERROR_NONE) ||  
            (node.getVar(BlockUniversal::VAR_FIRST_NODE_ID,        firstNodeID)   != Atams::ERROR_NONE) || 

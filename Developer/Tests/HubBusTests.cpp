@@ -32,6 +32,7 @@
 
 #include "Harness/Assertions.hpp"
 #include "Harness/HarnessTypedefs.hpp"
+#include "Harness/HubTestUtilities.hpp"
 #include "Harness/Router.hpp"
 #include "Hub/Bus.hpp"
 #include "Hub/Node.hpp"
@@ -58,18 +59,6 @@ static constexpr Atams::NodeConfig_t s_nodeConfig
 /*************************************************************************************/
 /* PRIVATE FUNCTION DEFINITIONS                                                      */
 /*************************************************************************************/
-
-/**
- * @brief Add a device to the router for a Bus to use.
- */
-static Atams::HubPlatform::BusPeripheral::UserData_t addHubDevice(AtamsTestHarness::Router &router)
-{
-  const AtamsTestHarness::DeviceID_t device {router.addDevice("Hub")};
-
-  HARNESS_REQUIRE(device != AtamsTestHarness::ROUTER_DEVICE_ID_NONE);
-
-  return {router, device};
-}
 
 static void checkBusInitState(Atams::Bus &bus, const Atams::ProcessState_t expectedState, const Atams::Error_t expectedError)
 {
@@ -137,7 +126,7 @@ void testHubBusNodeList(const AtamsTestHarness::TestOptions_t &options)
   static_cast<void>(options);
 
   AtamsTestHarness::Router router;
-  Atams::Bus               bus(addHubDevice(router));
+  Atams::Bus               bus(AtamsTestHarness::addHubDevice(router));
   Atams::Node              extraNode;
 
   /* On the heap, as each Node is about 75 KB */
@@ -181,7 +170,7 @@ void testHubBusInitRefused(const AtamsTestHarness::TestOptions_t &options)
   static_cast<void>(options);
 
   AtamsTestHarness::Router router;
-  Atams::Bus               bus(addHubDevice(router));
+  Atams::Bus               bus(AtamsTestHarness::addHubDevice(router));
   Atams::Node              node1(1U);
   Atams::Node              node2(2U);
 
@@ -209,7 +198,7 @@ void testHubBusBeforeInit(const AtamsTestHarness::TestOptions_t &options)
   static_cast<void>(options);
 
   AtamsTestHarness::Router router;
-  Atams::Bus               bus(addHubDevice(router));
+  Atams::Bus               bus(AtamsTestHarness::addHubDevice(router));
   Atams::Node              node(1U);
   Atams::Error_t           error {Atams::ERROR_NONE};
 
@@ -244,7 +233,7 @@ void testHubBusInitInProgress(const AtamsTestHarness::TestOptions_t &options)
   static_cast<void>(options);
 
   AtamsTestHarness::Router router;
-  Atams::Bus               bus(addHubDevice(router));
+  Atams::Bus               bus(AtamsTestHarness::addHubDevice(router));
   Atams::Node              node(1U);
 
   HARNESS_REQUIRE_EQ(node.init(Atams::MapTest::hubMemoryMap), Atams::ERROR_NONE);
@@ -266,7 +255,7 @@ void testHubBusConfigInProgress(const AtamsTestHarness::TestOptions_t &options)
   static_cast<void>(options);
 
   AtamsTestHarness::Router router;
-  Atams::Bus               bus(addHubDevice(router));
+  Atams::Bus               bus(AtamsTestHarness::addHubDevice(router));
   Atams::Node              node(1U);
 
   HARNESS_REQUIRE_EQ(bus.beginSetNodeConfigProcess(s_nodeConfig), Atams::ERROR_NONE);

@@ -1096,9 +1096,9 @@ Atams::AbortedResponseDetails_t Node::getAbortedResponseDetails(void)
  * the initialised Memory Map. This allows the Hub to confirm that the physical Node device is running a Memory Map
  * that is identical to the one used by this Node instance.
  *
- * @retval @c true  The Node's genInfo matches the initialised Memory Map's genInfo, and the values are non-null.
- * @retval @c false The Memory Map is not initialised, the retrieved genInfo is null, or the genInfo does not match
- *                  the initialised Memory Map.
+ * @retval @c ERROR_NONE                The Node's genInfo matches the initialised Memory Map's genInfo, and the values are non-null.
+ * @retval @c ERROR_MEMORY_MAP          The Memory Map is not initialised, or the genInfo variables could not be retrieved.
+ * @retval @c ERROR_MEMORY_MAP_MISMATCH The retrieved genInfo is null, or does not match the initialised Memory Map.
  *
  * @note This function does not complete the full genInfo validation process on its own. It only compares values already
  *       held in internal variable storage against the initialised Memory Map; it does not retrieve those values from the
@@ -1131,7 +1131,7 @@ Atams::Error_t Node::validateGenInfo(void)
   else if ((genInfo == nullGenInfo        ) ||
            (genInfo != memoryMap_->genInfo) )
   {
-    error = Atams::ERROR_GEN_INFO_MISMATCH;
+    error = Atams::ERROR_MEMORY_MAP_MISMATCH;
   }
 
   return (error);

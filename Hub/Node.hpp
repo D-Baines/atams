@@ -232,17 +232,17 @@ public NodeCallbackHandler
 
   struct RequestPacket_t 
   {
-    uint8_t   buffer[HubPlatform::MAX_BUS_PACKET_SIZE_PRE_FRAMING] {0U};
+    uint8_t   buffer[HubPlatform::MAX_BUS_PACKET_SIZE_PRE_FRAMING] {};
     uint16_t  length                                               {PACKET_HEADER_SIZE};
     WriteList writeList;
   };
 
   struct RequestChangeConfig_t
   {
-    Atams::Access_t         accessRequest;
-    Atams::RequestPattern_t requestPattern;
+    Atams::Access_t         accessRequest          {Atams::ACCESS_NONE};
+    Atams::RequestPattern_t requestPattern         {Atams::REQUEST_INACTIVE};
     Atams::DatagramHeader_t newDatagramHeader;
-    uint8_t                 newDatagramBuffer[DATAGRAM_SIZE_HEADER + MAX_TYPE_SIZE];
+    uint8_t                 newDatagramBuffer[DATAGRAM_SIZE_HEADER + MAX_TYPE_SIZE] {};
     uint8_t                 newDatagramLength      {0U};
     Atams::DatagramHeader_t currentDatagramHeader;
     uint8_t                 currentDatagramLength  {0U};
@@ -283,9 +283,9 @@ public NodeCallbackHandler
   AbortedResponseDetails_t abortedResponseDetails_ {Atams::VAR_ID_NULL, Atams::ERROR_NONE};
 
   RequestPacket_t          requestPacket_;
-  uint8_t                  requestSnapshot_[HubPlatform::MAX_BUS_PACKET_SIZE_PRE_FRAMING] {0U};
+  uint8_t                  requestSnapshot_[HubPlatform::MAX_BUS_PACKET_SIZE_PRE_FRAMING] {};
   uint16_t                 requestSnapshotLength_  {Atams::PACKET_HEADER_SIZE};
-  uint8_t                  responseBuffer_[HubPlatform::MAX_BUS_PACKET_SIZE_PRE_FRAMING];
+  uint8_t                  responseBuffer_[HubPlatform::MAX_BUS_PACKET_SIZE_PRE_FRAMING]  {};
   Var_t                    varStorage_[HubPlatform::NODE_NUMBER_OF_VARS];
 
   /*-- Private Function Declarations ------------------------------------------------*/

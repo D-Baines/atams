@@ -1,0 +1,168 @@
+/**
+  ******************************************************************************
+  * @file    BusInitTests.cpp
+  *
+  * @author  D. Baines
+  *
+  * @brief   Tests of the Hub Bus init process over the router.
+  *
+  * @details Bus init checks that each Node device runs the same Memory Map as its Hub
+  *          Node, and collects the Node's packet size limit. With one Node at the
+  *          default ID, the Node's bus IDs already match, so the ID setting and NVM
+  *          store steps are not reached; they are removed by the sync redesign.
+  *
+  * @version v1.0
+  ******************************************************************************
+  * @attention
+  *
+  * Copyright (c) D. Baines
+  * All rights reserved.
+  *
+  * This software is licensed under terms that can be found in the LICENSE file
+  * in the root directory of this software component.
+  * If no LICENSE file comes with this software, it is provided AS-IS.
+  *
+  ******************************************************************************
+  */
+
+/*************************************************************************************/
+/* INCLUDES                                                                          */
+/*************************************************************************************/
+
+#include <stdint.h>
+
+#include "Harness/Assertions.hpp"
+#include "Harness/HarnessTypedefs.hpp"
+#include "Harness/HubTestUtilities.hpp"
+#include "Harness/Router.hpp"
+#include "Harness/StepLoop.hpp"
+#include "Hub/Bus.hpp"
+#include "Hub/Node.hpp"
+#include "Maps/Hub/MapTest/MapTest.hpp"
+#include "Node/CommsCore/CommsCore.hpp"
+#include "Node/Developer/FramingConstants.hpp"
+#include "TestHelpers.hpp"
+
+/*************************************************************************************/
+/* NAMESPACE                                                                         */
+/*************************************************************************************/
+
+namespace AtamsTests {
+
+/*************************************************************************************/
+/* PRIVATE CONSTANTS                                                                 */
+/*************************************************************************************/
+
+/* The Node library's default ID, so its bus IDs already match a one-Node Bus */
+static constexpr uint8_t TEST_NODE_ID {Atams::BlockUniversal::DEFAULT_NODE_ID};
+
+static constexpr uint16_t NODE_PACKET_LIMIT {Atams::NodePlatform::MAX_BUS_PACKET_SIZE_PRE_FRAMING};
+
+/* The collected limit can only be seen if it differs from the Hub's limit and the limit used before Bus init */
+static_assert(NODE_PACKET_LIMIT < Atams::HubPlatform::MAX_BUS_PACKET_SIZE_PRE_FRAMING,
+              "The harness Node packet limit must be below the Hub's");
+static_assert(NODE_PACKET_LIMIT != Atams::MINIMUM_MAXIMUM_BUS_PACKET_SIZE_PRE_FRAMING,
+              "The harness Node packet limit must differ from the limit used before Bus init");
+
+/*************************************************************************************/
+/* PRIVATE FUNCTION DEFINITIONS                                                      */
+/*************************************************************************************/
+
+/**
+ * @brief Add one Node to the Bus, with its Hub Node using hubMemoryMap and the Node library
+ *        initialised with the test map, then add the Node library to the loop.
+ */
+static void setUpOneNodeBus(AtamsTestHarness::Router         &router,
+                            AtamsTestHarness::StepLoop       &loop,
+                            Atams::Bus                       &bus,
+                            Atams::Node                      &hubNode,
+                            const Atams::Node::MemoryMap_t   &hubMemoryMap)
+{
+  attachAndInitNode(router);
+
+  HARNESS_REQUIRE_EQ(hubNode.init(hubMemoryMap),  Atams::ERROR_NONE);
+  HARNESS_REQUIRE_EQ(bus.addNodeToBus(hubNode),   Atams::ERROR_NONE);
+
+  loop.addNode(Atams::updateCommsPolling, Atams::updateCommsBlocking);
+}
+
+/**
+ * @brief Check Bus init completes and leaves the Hub Node with the Node's packet limit.
+ */
+static void checkBusInitCompletes(Atams::Bus &bus, AtamsTestHarness::StepLoop &loop, Atams::Node &hubNode)
+{
+  Atams::Error_t error {Atams::ERROR_NONE};
+
+  HARNESS_CHECK_EQ(AtamsTestHarness::runBusInit(bus, loop, error), Atams::PROCESS_COMPLETE);
+  HARNESS_CHECK_EQ(error, Atams::ERROR_NONE);
+
+  HARNESS_CHECK_EQ(bus.getBusInitState(error), Atams::PROCESS_COMPLETE);
+  HARNESS_CHECK_EQ(error, Atams::ERROR_NONE);
+
+  HARNESS_CHECK_EQ(hubNode.validateGenInfo(),         Atams::ERROR_NONE);
+  HARNESS_CHECK_EQ(hubNode.getNodeMaxPacketSize(),    NODE_PACKET_LIMIT);
+  HARNESS_CHECK_EQ(hubNode.getEffectivePacketLimit(), NODE_PACKET_LIMIT);
+}
+
+/*************************************************************************************/
+/* PUBLIC FUNCTION DEFINITIONS                                                       */
+/*************************************************************************************/
+
+/**
+ * @brief Bus init completes when the Node runs the Hub Node's Memory Map, and completes
+ *        again when repeated.
+ */
+void testBusInitComplete(const AtamsTestHarness::TestOptions_t &options)
+{
+  AtamsTestHarness::Router   router;
+  Atams::Bus                 bus(AtamsTestHarness::addHubDevice(router));
+  Atams::Node                hubNode(TEST_NODE_ID);
+  AtamsTestHarness::StepLoop loop(router, options.mode);
+
+  setUpOneNodeBus(router, loop, bus, hubNode, Atams::MapTest::hubMemoryMap);
+
+  loop.start();
+
+  checkBusInitCompletes(bus, loop, hubNode);
+  checkBusInitCompletes(bus, loop, hubNode);
+
+  loop.stop();
+}
+
+/**
+ * @brief Bus init fails with ERROR_MEMORY_MAP_MISMATCH when the Hub Node's Memory Map is valid
+ *        but differs from the Node's.
+ */
+void testBusInitMapMismatch(const AtamsTestHarness::TestOptions_t &options)
+{
+  /* The same map generated at a different time: valid on the Hub, but not the Node's map */
+  Atams::HubSharedMemoryMap_t regeneratedSharedMap(Atams::MapTest::hubMemoryMap.sharedMap);
+  regeneratedSharedMap.genInfo.genDay++;
+
+  const Atams::Node::MemoryMap_t regeneratedMap(regeneratedSharedMap);
+
+  AtamsTestHarness::Router   router;
+  Atams::Bus                 bus(AtamsTestHarness::addHubDevice(router));
+  Atams::Node                hubNode(TEST_NODE_ID);
+  AtamsTestHarness::StepLoop loop(router, options.mode);
+  Atams::Error_t             error {Atams::ERROR_NONE};
+
+  setUpOneNodeBus(router, loop, bus, hubNode, regeneratedMap);
+
+  loop.start();
+
+  HARNESS_CHECK_EQ(AtamsTestHarness::runBusInit(bus, loop, error), Atams::PROCESS_ERROR);
+  HARNESS_CHECK_EQ(error, Atams::ERROR_MEMORY_MAP_MISMATCH);
+
+  HARNESS_CHECK_EQ(bus.getBusInitState(error), Atams::PROCESS_ERROR);
+  HARNESS_CHECK_EQ(error, Atams::ERROR_MEMORY_MAP_MISMATCH);
+
+  loop.stop();
+}
+
+} /* End Namespace - AtamsTests */
+
+
+/**
+  * @}End of File
+  */

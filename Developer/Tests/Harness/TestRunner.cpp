@@ -277,6 +277,8 @@ static int runTestExecutable(const int argc, char *argv[])
     settings.seed = static_cast<uint32_t>(randomDevice());
   }
 
+  std::printf("Build: %s\n", ATAMS_TESTS_BUILD_NAME);
+
   std::printf("Seed: %u (rerun with --seed %u)\n",
               static_cast<unsigned int>(settings.seed),
               static_cast<unsigned int>(settings.seed));

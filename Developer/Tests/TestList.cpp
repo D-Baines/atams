@@ -45,6 +45,10 @@ void testRouterConnection(const AtamsTestHarness::TestOptions_t &options);
 void testRouterTrafficLog(const AtamsTestHarness::TestOptions_t &options);
 void testRouterWaitForTraffic(const AtamsTestHarness::TestOptions_t &options);
 
+/* StepLoopTests.cpp */
+void testStepLoopPolling(const AtamsTestHarness::TestOptions_t &options);
+void testStepLoopThreaded(const AtamsTestHarness::TestOptions_t &options);
+
 /* HubNodeTests.cpp */
 void testHubNodeNoMemoryMap(const AtamsTestHarness::TestOptions_t &options);
 void testHubNodeInit(const AtamsTestHarness::TestOptions_t &options);
@@ -61,6 +65,16 @@ void testHubBusInitRefused(const AtamsTestHarness::TestOptions_t &options);
 void testHubBusBeforeInit(const AtamsTestHarness::TestOptions_t &options);
 void testHubBusInitInProgress(const AtamsTestHarness::TestOptions_t &options);
 void testHubBusConfigInProgress(const AtamsTestHarness::TestOptions_t &options);
+
+/* NodeLibraryTests.cpp */
+void testNodeInit(const AtamsTestHarness::TestOptions_t &options);
+void testNodeInitFunctions(const AtamsTestHarness::TestOptions_t &options);
+void testNodeInitPlatform(const AtamsTestHarness::TestOptions_t &options);
+void testNodeVarErrors(const AtamsTestHarness::TestOptions_t &options);
+
+/* BusInitTests.cpp */
+void testBusInitComplete(const AtamsTestHarness::TestOptions_t &options);
+void testBusInitMapMismatch(const AtamsTestHarness::TestOptions_t &options);
 
 } /* End Namespace - AtamsTests */
 
@@ -86,6 +100,10 @@ static const TestCase_t s_testList[] =
   {"RouterTrafficLog",     &AtamsTests::testRouterTrafficLog},
   {"RouterWaitForTraffic", &AtamsTests::testRouterWaitForTraffic},
 
+  /* StepLoop checks */
+  {"StepLoopPolling",      &AtamsTests::testStepLoopPolling,  AtamsTestHarness::MODES_POLLING},
+  {"StepLoopThreaded",     &AtamsTests::testStepLoopThreaded, AtamsTestHarness::MODES_THREADED},
+
   /* Hub Node class, no bus traffic */
   {"HubNodeNoMemoryMap",   &AtamsTests::testHubNodeNoMemoryMap},
   {"HubNodeInit",          &AtamsTests::testHubNodeInit},
@@ -102,6 +120,16 @@ static const TestCase_t s_testList[] =
   {"HubBusBeforeInit",       &AtamsTests::testHubBusBeforeInit},
   {"HubBusInitInProgress",   &AtamsTests::testHubBusInitInProgress},
   {"HubBusConfigInProgress", &AtamsTests::testHubBusConfigInProgress},
+
+  /* Node library, no bus traffic */
+  {"NodeInit",          &AtamsTests::testNodeInit},
+  {"NodeInitFunctions", &AtamsTests::testNodeInitFunctions},
+  {"NodeInitPlatform",  &AtamsTests::testNodeInitPlatform},
+  {"NodeVarErrors",     &AtamsTests::testNodeVarErrors},
+
+  /* Bus init over the router */
+  {"BusInitComplete",    &AtamsTests::testBusInitComplete,    AtamsTestHarness::MODES_BOTH},
+  {"BusInitMapMismatch", &AtamsTests::testBusInitMapMismatch, AtamsTestHarness::MODES_POLLING},
 };
 
 static const TestList_t s_testListInfo {s_testList, static_cast<uint16_t>(sizeof(s_testList) / sizeof(s_testList[0U]))};

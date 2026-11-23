@@ -25,6 +25,7 @@
 /*************************************************************************************/
 
 #include <stdint.h>
+#include <vector>
 
 #include "Harness/Assertions.hpp"
 #include "Harness/HarnessTypedefs.hpp"
@@ -170,6 +171,27 @@ static void checkMapRefused(const Atams::HubSharedMemoryMap_t &sharedMap, const 
 }
 
 /**
+ * @brief Copy the test map's variable info list so a test can alter it.
+ */
+static std::vector<Atams::HubVarInfo_t> copyVarInfoList(void)
+{
+  const Atams::HubSharedMemoryMap_t &sharedMap {Atams::MapTest::hubMemoryMap.sharedMap};
+
+  return (std::vector<Atams::HubVarInfo_t>(sharedMap.varInfoList, sharedMap.varInfoList + sharedMap.varInfoListLength));
+}
+
+/**
+ * @brief Check a copy of the test map that uses varInfoList is refused with expectedError.
+ */
+static void checkVarInfoListRefused(const std::vector<Atams::HubVarInfo_t> &varInfoList, const Atams::Error_t expectedError)
+{
+  Atams::HubSharedMemoryMap_t sharedMap(Atams::MapTest::hubMemoryMap.sharedMap);
+  sharedMap.varInfoList = varInfoList.data();
+
+  checkMapRefused(sharedMap, expectedError);
+}
+
+/**
  * @brief Check setVar<T>() accepts matchingVarID and refuses the writeable variables of every other type.
  */
 template <typename T>
@@ -283,6 +305,15 @@ void testHubNodeInit(const AtamsTestHarness::TestOptions_t &options)
   Atams::HubSharedMemoryMap_t wrongChecksum(goodSharedMap);
   wrongChecksum.genInfo.genChecksum++;
   checkMapRefused(wrongChecksum, Atams::ERROR_MEMORY_MAP);
+
+  /* Universal Block type and access differ from the library's BlockUniversal */
+  std::vector<Atams::HubVarInfo_t> universalTypeChanged {copyVarInfoList()};
+  universalTypeChanged[Atams::BlockUniversal::VAR_COBS_ERROR_COUNT].type = Atams::TYPE_UINT8;
+  checkVarInfoListRefused(universalTypeChanged, Atams::ERROR_MEMORY_MAP);
+
+  std::vector<Atams::HubVarInfo_t> universalAccessChanged {copyVarInfoList()};
+  universalAccessChanged[Atams::BlockUniversal::VAR_NODE_ID].externalAccess = Atams::ACCESS_READ;
+  checkVarInfoListRefused(universalAccessChanged, Atams::ERROR_MEMORY_MAP);
 }
 
 /**

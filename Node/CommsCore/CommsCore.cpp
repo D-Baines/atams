@@ -484,6 +484,15 @@ static inline void setAbortMessageType(ChannelResponse &response, const MessageT
   }
 }
 
+static void incrementErrorCount(const Atams::VarID_t errorCountVarID)
+{
+  uint32_t errorCount {0U};
+
+  static_cast<void>(Atams::getVar(errorCountVarID, errorCount));
+  if (errorCount < UINT32_MAX) errorCount++;
+  static_cast<void>(Atams::setVar(errorCountVarID, errorCount));
+}
+
 static void processEncodedMeshPacket(const NodePlatform::CommsPeripheralID_t commsChannel,
                                      const uint8_t * const                   packetBuffer,
                                      const uint16_t                          packetLength)
@@ -491,11 +500,13 @@ static void processEncodedMeshPacket(const NodePlatform::CommsPeripheralID_t com
   static uint8_t  s_decodedPacket[NodePlatform::MAX_BUS_PACKET_SIZE_PRE_FRAMING];
   static uint16_t s_decodedLength {0U};
 
-  if (decodeBusPacket(packetBuffer,
-                      packetLength,
-                      &s_decodedPacket[0U],
-                      sizeof(s_decodedPacket),
-                      s_decodedLength         ) == Atams::ERROR_NONE)
+  const Atams::Error_t decodeError {decodeBusPacket(packetBuffer,
+                                                    packetLength,
+                                                    &s_decodedPacket[0U],
+                                                    sizeof(s_decodedPacket),
+                                                    s_decodedLength         )};
+
+  if (decodeError == Atams::ERROR_NONE)
   {
     const MessageType_t messageType     {static_cast<MessageType_t>(s_decodedPacket[HEADER_INDEX_MSG_TYPE])};
     const uint8_t       packetNodeID    {s_decodedPacket[HEADER_INDEX_NODE_ID]};
@@ -560,13 +571,13 @@ static void processEncodedMeshPacket(const NodePlatform::CommsPeripheralID_t com
         break;
     }
   }
-  else
+  else if (decodeError == Atams::ERROR_DECODE_CHECKSUM)
   {
-    uint32_t crcErrorCount {0U};
-
-    static_cast<void>(Atams::getVar(BlockUniversal::VAR_CRC_ERROR_COUNT, crcErrorCount));
-    if (crcErrorCount < UINT32_MAX) crcErrorCount++;
-    static_cast<void>(Atams::setVar(BlockUniversal::VAR_CRC_ERROR_COUNT, crcErrorCount));
+    incrementErrorCount(BlockUniversal::VAR_CRC_ERROR_COUNT);
+  }
+  else if (decodeError == Atams::ERROR_DECODE_FRAMING)
+  {
+    incrementErrorCount(BlockUniversal::VAR_COBS_ERROR_COUNT);
   }
 }
 
@@ -1124,7 +1135,7 @@ Atams::Error_t getVarImpl(const Atams::VarID_t varID, T &outputRef)
  *                       or retyped since the data was last stored (see NVMVarEntryHeader_t). Any other error means no
  *                       NVM data was loaded and all variables are at their defaults - either the stored data was
  *                       corrupt/absent, or @c ERROR_NVM_FORMAT_VERSION_MISMATCH if it was written by an incompatible
- *                       version of the Atams library.
+ *                       version of the Atams library. Only meaningful when this function returns @c ERROR_NONE.
  *
  * @retval @c ERROR_NONE                   Initialisation successful; Node is ready for operation.
  * @retval @c ERROR_MEMORY_MAP             Memory Map validation failed (Invalid structure, length, universal block, or checksum).
@@ -1162,7 +1173,7 @@ Atams::Error_t initSingleCore(const MemoryMap_t &memoryMap, Atams::Error_t &nvmE
  *                       or retyped since the data was last stored (see NVMVarEntryHeader_t). Any other error means no
  *                       NVM data was loaded and all variables are at their defaults - either the stored data was
  *                       corrupt/absent, or @c ERROR_NVM_FORMAT_VERSION_MISMATCH if it was written by an incompatible
- *                       version of the Atams library.
+ *                       version of the Atams library. Only meaningful when this function returns @c ERROR_NONE.
  *
  * @retval @c ERROR_NONE                   Initialisation successful; Node is ready for operation.
  * @retval @c ERROR_MEMORY_MAP             Memory Map validation failed (Invalid structure, length, universal block, or checksum).
