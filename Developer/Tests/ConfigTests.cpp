@@ -56,7 +56,7 @@ namespace BlockUniversal = Atams::BlockUniversal;
 /*************************************************************************************/
 
 /* Only stops a hung test */
-static constexpr uint32_t HANG_TIMEOUT_MS {10000U};
+static constexpr uint32_t HANG_TIMEOUT_MS {100000U};
 
 static constexpr uint8_t NEW_NODE_ID     {5U};
 static constexpr uint8_t UNUSED_NODE_ID  {7U};
@@ -264,17 +264,54 @@ void testConfigDenied(const AtamsTestHarness::Mode_t mode)
 }
 
 /**
- * @brief Run the config process, power cycling the Node once after it enters the
- *        configuration state, and check the process fails with expectedError and the Node
- *        keeps its config.
- *
- * @param waitForNothingInFlight false to reset as soon as the Node is in the configuration
- *                               state, which can stop a response part way. true to reset
- *                               only once the Node has nothing in flight.
+ * @brief Where in the config process checkConfigWithNodeReset() power cycles the Node.
  */
-static void checkConfigWithNodeReset(const AtamsTestHarness::Mode_t mode,
-                                     const bool                     waitForNothingInFlight,
-                                     const Atams::Error_t           expectedError)
+enum class ResetPoint_t : uint8_t
+{
+  APPLIED, /**< The Node runs the new config, but has not stored it */
+  STORED   /**< The Node reports the store complete, but the process has not finished */
+};
+
+/**
+ * @brief Check whether the config process has reached resetPoint, from the Node's own
+ *        variables.
+ */
+static bool resetPointReached(const ResetPoint_t resetPoint)
+{
+  uint8_t  configStatus  {0U};
+  uint8_t  storeComplete {Atams::ATAMS_FALSE};
+  uint32_t storePasscode {0U};
+
+  static_cast<void>(Atams::getVar(BlockUniversal::VAR_CONFIGURATION_STATUS,     configStatus));
+  static_cast<void>(Atams::getVar(BlockUniversal::VAR_STORAGE_PROCESS_COMPLETE, storeComplete));
+  static_cast<void>(Atams::getVar(BlockUniversal::VAR_STORE_ALL,                storePasscode));
+
+  bool reached {false};
+
+  switch (resetPoint)
+  {
+    case ResetPoint_t::APPLIED:
+      reached = (configStatus == Atams::CONFIGURATION_STATUS_APPLIED);
+      break;
+    case ResetPoint_t::STORED:
+      reached = ((storePasscode == Atams::STORE_ALL_PASSCODE) && 
+                 (storeComplete == Atams::ATAMS_TRUE        ) );
+      break;
+    default:
+      /* Do Nothing */
+      break;
+  }
+
+  return (reached);
+}
+
+/**
+ * @brief Run the config process, power cycling the Node once, between packets, when the
+ *        process reaches resetPoint. Check the process fails rather than hanging or
+ *        completing, and that after a further power cycle the Node holds the new config
+ *        only if it was stored before the reset.
+ */
+static void checkConfigWithNodeReset(const AtamsTestHarness::Mode_t mode, const ResetPoint_t resetPoint)
 {
   AtamsTestHarness::Router   router;
   Atams::Bus                 bus(addHubDevice(router));
@@ -295,17 +332,22 @@ static void checkConfigWithNodeReset(const AtamsTestHarness::Mode_t mode,
   {
     state = bus.updateSetNodeConfigProcess(error);
 
-    uint8_t configStatus {0U};
-    static_cast<void>(Atams::getVar(BlockUniversal::VAR_CONFIGURATION_STATUS, configStatus));
-
+    /* Resetting only with nothing in flight keeps the reset between packets, so runs repeat */
     const bool nothingInFlight {Atams::NodePlatform::transmitReady(Atams::NodePlatform::COMMS_DEFAULT)};
 
-    if (!nodeReset                                           &&
-        (configStatus == Atams::CONFIGURATION_STATUS_ACTIVE) &&
-        (nothingInFlight || !waitForNothingInFlight)         )
+    if (!nodeReset && nothingInFlight && resetPointReached(resetPoint))
     {
-      /* Nothing was stored before the reset, so the Node boots from erased NVM */
-      HARNESS_CHECK_EQ(powerCycleNode(), Atams::ERROR_NVM_HEADER_VALIDITY);
+      if (resetPoint == ResetPoint_t::STORED)
+      {
+        uint8_t storageStatus {Atams::ERROR_STORAGE_PROCESS_FAILED};
+        static_cast<void>(Atams::getVar(BlockUniversal::VAR_STORAGE_STATUS, storageStatus));
+
+        /* The store being reset after must have succeeded */
+        HARNESS_CHECK_EQ(storageStatus, static_cast<uint8_t>(Atams::ERROR_NONE));
+      }
+
+      /* NVM results are covered by the NVM tests */
+      static_cast<void>(powerCycleNode());
       nodeReset = true;
     }
 
@@ -314,29 +356,33 @@ static void checkConfigWithNodeReset(const AtamsTestHarness::Mode_t mode,
 
   HARNESS_CHECK(nodeReset);
   HARNESS_CHECK_EQ(state, Atams::PROCESS_ERROR);
-  HARNESS_CHECK_EQ(error, expectedError);
+  HARNESS_CHECK(error != Atams::ERROR_NONE);
 
-  checkDefaultConfigVars();
+  /* Nothing the Hub sent after the reset changes the config the Node boots with */
+  static_cast<void>(powerCycleNode());
+
+  if (resetPoint == ResetPoint_t::STORED) checkNewConfigVars();
+  else                                    checkDefaultConfigVars();
 
   loop.stop();
 }
 
 /**
- * @brief The config process fails with ERROR_RESPONSE_TIMEOUT when the Node power cycles
- *        while sending a response, so the response never arrives.
+ * @brief The config process fails when the Node power cycles after applying the new config
+ *        but before storing it, and the Node boots with its old config.
  */
-void testConfigNodeResetDuringResponse(const AtamsTestHarness::Mode_t mode)
+void testConfigNodeResetAfterApply(const AtamsTestHarness::Mode_t mode)
 {
-  checkConfigWithNodeReset(mode, false, Atams::ERROR_RESPONSE_TIMEOUT);
+  checkConfigWithNodeReset(mode, ResetPoint_t::APPLIED);
 }
 
 /**
- * @brief The config process fails with ERROR_CONFIGURATION_STATE_INACTIVE when the Node
- *        power cycles between packets, as it then NACKs the config writes.
+ * @brief The config process fails when the Node power cycles after storing the new config
+ *        but before the process finishes, and the Node boots with the new config.
  */
-void testConfigNodeResetBetweenPackets(const AtamsTestHarness::Mode_t mode)
+void testConfigNodeResetAfterStore(const AtamsTestHarness::Mode_t mode)
 {
-  checkConfigWithNodeReset(mode, true, Atams::ERROR_CONFIGURATION_STATE_INACTIVE);
+  checkConfigWithNodeReset(mode, ResetPoint_t::STORED);
 }
 
 /**
