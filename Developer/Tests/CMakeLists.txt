@@ -101,6 +101,7 @@ add_executable(AtamsHostTests
     HarnessSelfTests.cpp
     RouterTests.cpp
     StepLoopTests.cpp
+    CircularBufferTests.cpp
     HubNodeTests.cpp
     HubBusTests.cpp
     NodeLibraryTests.cpp

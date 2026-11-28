@@ -139,7 +139,7 @@ private HubPlatform::BusPeripheral
 
   Atams::Error_t beginSetNodeConfigProcess(const Atams::NodeConfig_t &userConfig);
 
-  Atams::ProcessState_t updateSetNodeConfigProcess(Atams::Error_t &error); 
+  Atams::ProcessState_t updateSetNodeConfigProcess(Atams::Error_t &error);
 
   /*-- Private ----------------------------------------------------------------------*/
 

@@ -14,7 +14,7 @@ from   Modules.AtamsCRC32 import *
 from   pathlib            import Path
 
 FRAMEWORK_NAME           = "Atams"
-NUMBER_OF_UNIVERSAL_VARS = 30
+NUMBER_OF_UNIVERSAL_VARS = 31
 
 # Accepted values for the optional "Widget" column - anything else (including blank/"-")
 # falls back to WIDGET_INPUT (write access) or WIDGET_VALUE (read-only access), same lenient
@@ -68,7 +68,8 @@ UNIVERSAL_VAR_NAMES = ["ATAMS_VERSION_MAJOR",
                        "WATCHDOG_FAULT_ACTIVE",
                        "WATCHDOG_RESET",
                        "CRC_ERROR_COUNT",
-                       "COBS_ERROR_COUNT"]
+                       "COBS_ERROR_COUNT",
+                       "RX_OVERFLOW_COUNT"]
 
 # Mirror Atams::NVM_HEADER_SIZE / Atams::NVM_FOOTER_SIZE / Atams::NVM_VAR_ENTRY_HEADER_SIZE
 # (Shared/AtamsTypedefs.hpp) - safe to hardcode since all three are sums of fixed-width primitive

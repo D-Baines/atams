@@ -105,6 +105,7 @@ static constexpr Atams::HubVarInfo_t s_dummyVarInfoList[]
   BlockUniversal::varInfoList[BlockUniversal::VAR_WATCHDOG_RESET],
   BlockUniversal::varInfoList[BlockUniversal::VAR_CRC_ERROR_COUNT],
   BlockUniversal::varInfoList[BlockUniversal::VAR_COBS_ERROR_COUNT],
+  BlockUniversal::varInfoList[BlockUniversal::VAR_RX_OVERFLOW_COUNT],
 };
 
 static constexpr Node::MemoryMap_t s_dummyMemoryMap
@@ -1189,7 +1190,7 @@ Atams::Error_t Bus::beginUpdateCyclePrivate(void)
   if (error == Atams::ERROR_NONE)
   {
     clearAllBusErrors();
-    circularBuffer_.reset();
+    circularBuffer_.discardContents();
     txReady_ = true;
     txSemaphore_.waitWithTimeout(0U);
     updateNodeIndex_ = 0U;
@@ -1217,7 +1218,7 @@ Atams::Error_t Bus::beginSingleNodeUpdateCyclePrivate(Atams::Node &node)
   {
     static_cast<NodeCallbackHandler&>(node).clearBusError();
     static_cast<NodeCallbackHandler&>(node).clearAbortDetails();
-    circularBuffer_.reset();
+    circularBuffer_.discardContents();
     txReady_ = true;
     txSemaphore_.waitWithTimeout(0U);
     activeSyncCount_++;
@@ -1374,9 +1375,10 @@ Bus::PollResult Bus::pollForResponse(Atams::Node               &node,
     uint32_t currentTime {HubPlatform::getMillis()};
     uint32_t elapsedTime {currentTime - process.prevEventTime};
 
-    const bool packetTaken {circularBuffer_.getPacket(rxBuffer_, sizeof(rxBuffer_), rxLength_) == CircularBuffer::ERROR_NONE};
+    const CircularBuffer::Error_t bufferStatus {circularBuffer_.getPacket(rxBuffer_, sizeof(rxBuffer_), rxLength_)};
+    const bool packetTaken {(bufferStatus == CircularBuffer::ERROR_NONE) || (bufferStatus == CircularBuffer::ERROR_PACKET_TOO_LONG)};
 
-    if (packetTaken && validateAndStoreResponsePacket(node, expectedResponse))
+    if ((bufferStatus == CircularBuffer::ERROR_NONE) && validateAndStoreResponsePacket(node, expectedResponse))
     {
       result = Bus::PollResult::READY;
       process.prevEventTime = currentTime;
@@ -1406,10 +1408,7 @@ Bus::PollResult Bus::pollForResponse(Atams::Node               &node,
 
 void Bus::rxCallback(uint8_t *rxBufferPtr, const uint16_t rxBufferLength)
 {
-  if (circularBuffer_.pushHead(rxBufferPtr, rxBufferLength) == CircularBuffer::ERROR_FULL)
-  {
-    circularBuffer_.reset();
-  }
+  static_cast<void>(circularBuffer_.pushHead(rxBufferPtr, rxBufferLength));
   rxSemaphore_.release();
 }
 
@@ -1504,7 +1503,7 @@ void Bus::triggerNextRequestAsync(void)
   }
   else
   {
-    circularBuffer_.reset();
+    circularBuffer_.discardContents();
     updateProcessHandler_.specificState = Bus::UpdateState::SEND_REQUESTS;
   }
 }

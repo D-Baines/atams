@@ -50,7 +50,8 @@ namespace Atams { namespace MapTest {
 /* PUBLIC CONSTANTS                                                                  */
 /*************************************************************************************/
 
-/* Minimum NodePlatform::NVM_STORAGE_SIZE required to store this map's NVMStorage variables. */
+/* Bytes of NVM data this map stores. NodePlatform::NVM_STORAGE_SIZE must be at least
+   REQUIRED_NVM_SIZE + NodePlatform::NVM_UNIT_SIZE (the last NVM unit is padded). */
 inline constexpr uint32_t REQUIRED_NVM_SIZE {314U};
 
 /* Autogen's own mirrored size constants (used to compute REQUIRED_NVM_SIZE above) must match

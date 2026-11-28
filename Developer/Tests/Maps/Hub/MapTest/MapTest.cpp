@@ -41,14 +41,14 @@ static constexpr GenInfo_t s_genInfo
 {
   /* .atamsVersionMajor = */ 0U,
   /* .atamsVersionMinor = */ 1U,
-  /* .genDay            = */ 14U,
+  /* .genDay            = */ 28U,
   /* .genMonth          = */ 11U,
   /* .genYear           = */ 2026U,
-  /* .genHour           = */ 18U,
-  /* .genMinute         = */ 49U,
-  /* .genSecond         = */ 7U,
+  /* .genHour           = */ 21U,
+  /* .genMinute         = */ 9U,
+  /* .genSecond         = */ 50U,
   /* .genChecksum       = */ 2728499568U,
-  /* .noOfVars          = */ 139U
+  /* .noOfVars          = */ 140U
 };
 
 static_assert(0U == Atams::ATAMS_VERSION_MAJOR, "Autogen VERSION_MAJOR out of sync with Atams::ATAMS_VERSION_MAJOR");
@@ -88,6 +88,7 @@ static constexpr HubVarInfo_t s_varInfoList[]
   BlockUniversal::varInfoList[BlockUniversal::VAR_WATCHDOG_RESET],
   BlockUniversal::varInfoList[BlockUniversal::VAR_CRC_ERROR_COUNT],
   BlockUniversal::varInfoList[BlockUniversal::VAR_COBS_ERROR_COUNT],
+  BlockUniversal::varInfoList[BlockUniversal::VAR_RX_OVERFLOW_COUNT],
 
   /*--------------------------- User Var Info ---------------------------*/
 

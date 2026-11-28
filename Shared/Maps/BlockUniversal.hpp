@@ -43,7 +43,7 @@ namespace Atams { namespace BlockUniversal {
 
 /*------------------------ Data Block Info -------------------------*/
 
-inline constexpr uint16_t NUMBER_OF_VARS {30U};
+inline constexpr uint16_t NUMBER_OF_VARS {31U};
 
 /*-------------------------- Var ID List ---------------------------*/
 
@@ -77,6 +77,7 @@ inline constexpr VarID_t VAR_WATCHDOG_FAULT_ACTIVE    {26U};
 inline constexpr VarID_t VAR_WATCHDOG_RESET           {27U};
 inline constexpr VarID_t VAR_CRC_ERROR_COUNT          {28U};
 inline constexpr VarID_t VAR_COBS_ERROR_COUNT         {29U};
+inline constexpr VarID_t VAR_RX_OVERFLOW_COUNT        {30U};
 
 /*------------------------- Defaults List --------------------------*/
 
@@ -305,6 +306,13 @@ inline constexpr VarInfo_t varInfoList[] =
     /* .externalAccess = */ Atams::ACCESS_READ,
     /* .NVMStorage     = */ Atams::ATAMS_FALSE,
     /* .nvmHash        = */ 0x589F311DU,
+  },
+  /* [BlockUniversal::VAR_RX_OVERFLOW_COUNT] = */
+  {
+    /* .type           = */ Atams::TYPE_UINT32,
+    /* .externalAccess = */ Atams::ACCESS_READ,
+    /* .NVMStorage     = */ Atams::ATAMS_FALSE,
+    /* .nvmHash        = */ 0x492FDA25U,
   },
 };
 

@@ -609,12 +609,15 @@ void testUpdateCycleRandom(const AtamsTestHarness::Mode_t mode)
     const TestNodeInterface_t &testNode {*getTestNodes()[nodeIndex]};
     uint32_t                   crcErrorCount  {UINT32_MAX};
     uint32_t                   cobsErrorCount {UINT32_MAX};
+    uint32_t                   overflowCount  {UINT32_MAX};
 
-    HARNESS_CHECK_EQ(testNode.getVarUint32(Atams::BlockUniversal::VAR_CRC_ERROR_COUNT,  crcErrorCount),  Atams::ERROR_NONE);
-    HARNESS_CHECK_EQ(testNode.getVarUint32(Atams::BlockUniversal::VAR_COBS_ERROR_COUNT, cobsErrorCount), Atams::ERROR_NONE);
+    HARNESS_CHECK_EQ(testNode.getVarUint32(Atams::BlockUniversal::VAR_CRC_ERROR_COUNT,   crcErrorCount),  Atams::ERROR_NONE);
+    HARNESS_CHECK_EQ(testNode.getVarUint32(Atams::BlockUniversal::VAR_COBS_ERROR_COUNT,  cobsErrorCount), Atams::ERROR_NONE);
+    HARNESS_CHECK_EQ(testNode.getVarUint32(Atams::BlockUniversal::VAR_RX_OVERFLOW_COUNT, overflowCount),  Atams::ERROR_NONE);
 
     HARNESS_CHECK_EQ(crcErrorCount,  nodeStates[nodeIndex].expectedCrcErrorCount);
     HARNESS_CHECK_EQ(cobsErrorCount, nodeStates[nodeIndex].expectedCobsErrorCount);
+    HARNESS_CHECK_EQ(overflowCount,  0U);
     HARNESS_CHECK_EQ(hubNodes[nodeIndex].getFatalErrorCount(), 0U);
   }
 }

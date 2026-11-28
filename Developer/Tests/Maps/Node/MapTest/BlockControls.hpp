@@ -49,26 +49,26 @@ inline constexpr uint16_t NUMBER_OF_VARS {20U};
 
 /*-------------------------- Var ID List ---------------------------*/
 
-inline constexpr VarID_t VAR_VALUE_UNITS                                          {75U};
-inline constexpr VarID_t VAR_BAR_INT_LIMITS                                       {76U};
-inline constexpr VarID_t VAR_BAR_FLOAT_LIMITS                                     {77U};
-inline constexpr VarID_t VAR_BAR_MIN_ONLY                                         {78U};
-inline constexpr VarID_t VAR_BAR_NO_LIMITS                                        {79U};
-inline constexpr VarID_t VAR_STATUS_UINT8                                         {80U};
-inline constexpr VarID_t VAR_STATUS_INT8                                          {81U};
-inline constexpr VarID_t VAR_FLAG                                                 {82U};
-inline constexpr VarID_t VAR_A_VERY_LONG_VARIABLE_NAME_FOR_TESTING_TITLE_CLIPPING {83U};
-inline constexpr VarID_t VAR_INPUT_LIMITS                                         {84U};
-inline constexpr VarID_t VAR_DROPDOWN_MODE                                        {85U};
-inline constexpr VarID_t VAR_SLIDER_UINT8                                         {86U};
-inline constexpr VarID_t VAR_SLIDER_FLOAT                                         {87U};
-inline constexpr VarID_t VAR_SLIDER_NO_LIMITS                                     {88U};
-inline constexpr VarID_t VAR_COMMAND_OPTIONS                                      {89U};
-inline constexpr VarID_t VAR_COMMAND_PLAIN                                        {90U};
-inline constexpr VarID_t VAR_DEVICE_TICK                                          {91U};
-inline constexpr VarID_t VAR_TEST_SAWTOOTH                                        {92U};
-inline constexpr VarID_t VAR_TEST_SINE                                            {93U};
-inline constexpr VarID_t VAR_TEST_COSINE                                          {94U};
+inline constexpr VarID_t VAR_VALUE_UNITS                                          {76U};
+inline constexpr VarID_t VAR_BAR_INT_LIMITS                                       {77U};
+inline constexpr VarID_t VAR_BAR_FLOAT_LIMITS                                     {78U};
+inline constexpr VarID_t VAR_BAR_MIN_ONLY                                         {79U};
+inline constexpr VarID_t VAR_BAR_NO_LIMITS                                        {80U};
+inline constexpr VarID_t VAR_STATUS_UINT8                                         {81U};
+inline constexpr VarID_t VAR_STATUS_INT8                                          {82U};
+inline constexpr VarID_t VAR_FLAG                                                 {83U};
+inline constexpr VarID_t VAR_A_VERY_LONG_VARIABLE_NAME_FOR_TESTING_TITLE_CLIPPING {84U};
+inline constexpr VarID_t VAR_INPUT_LIMITS                                         {85U};
+inline constexpr VarID_t VAR_DROPDOWN_MODE                                        {86U};
+inline constexpr VarID_t VAR_SLIDER_UINT8                                         {87U};
+inline constexpr VarID_t VAR_SLIDER_FLOAT                                         {88U};
+inline constexpr VarID_t VAR_SLIDER_NO_LIMITS                                     {89U};
+inline constexpr VarID_t VAR_COMMAND_OPTIONS                                      {90U};
+inline constexpr VarID_t VAR_COMMAND_PLAIN                                        {91U};
+inline constexpr VarID_t VAR_DEVICE_TICK                                          {92U};
+inline constexpr VarID_t VAR_TEST_SAWTOOTH                                        {93U};
+inline constexpr VarID_t VAR_TEST_SINE                                            {94U};
+inline constexpr VarID_t VAR_TEST_COSINE                                          {95U};
 
 /*------------------------- Defaults List --------------------------*/
 

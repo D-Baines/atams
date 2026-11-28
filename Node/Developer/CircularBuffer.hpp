@@ -8,7 +8,7 @@
   *
   * @details Defines NodeCommsLockPolicy, which delegates to the Platform 
   *          functions acquireCommsBufferLock / releaseCommsBufferLock, and aliases
-  *          CircularBufferBase<NodeCommsLockPolicy> as CircularBuffer for use
+  *          CircularBufferBase<CIRCULAR_BUFFER_SIZE, NodeCommsLockPolicy> as CircularBuffer for use
   *          within the Node library.
   *
   *          The lock argument identifies which comms peripheral to lock, enabling
@@ -54,8 +54,6 @@ class NodeCommsLockPolicy
   
   using ArgumentType_t = NodePlatform::CommsPeripheralID_t;
 
-  static constexpr uint16_t BUFFER_SIZE {NodePlatform::CIRCULAR_BUFFER_SIZE};
-
   void setArgument(ArgumentType_t id) { id_ = id; }
 
   void acquireLock(void) { NodePlatform::acquireCommsBufferLock(id_); }
@@ -70,7 +68,7 @@ class NodeCommsLockPolicy
 /* TYPE ALIAS                                                                        */
 /*************************************************************************************/
 
-using CircularBuffer = CircularBufferBase<NodeCommsLockPolicy>;
+using CircularBuffer = CircularBufferBase<NodePlatform::CIRCULAR_BUFFER_SIZE, NodeCommsLockPolicy>;
 
 } /* End Namespace - Atams */
 

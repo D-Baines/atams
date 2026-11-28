@@ -57,6 +57,11 @@ void testRouterWaitForTraffic(const AtamsTestHarness::Mode_t mode);
 /* StepLoopTests.cpp */
 void testStepLoop(const AtamsTestHarness::Mode_t mode);
 
+/* CircularBufferTests.cpp */
+void testCircularBufferPackets(const AtamsTestHarness::Mode_t mode);
+void testCircularBufferTooLong(const AtamsTestHarness::Mode_t mode);
+void testCircularBufferOverflow(const AtamsTestHarness::Mode_t mode);
+
 /* HubNodeTests.cpp */
 void testHubNodeNoMemoryMap(const AtamsTestHarness::Mode_t mode);
 void testHubNodeInit(const AtamsTestHarness::Mode_t mode);
@@ -124,6 +129,11 @@ static int32_t runTests(void)
   /* StepLoop checks */
   runTest("StepLoop",             &testStepLoop,             MODE_POLLING);
   runTest("StepLoop",             &testStepLoop,             MODE_THREADED);
+
+  /* Shared circular buffer, no bus traffic */
+  runTest("CircularBufferPackets",  &testCircularBufferPackets,  MODE_POLLING);
+  runTest("CircularBufferTooLong",  &testCircularBufferTooLong,  MODE_POLLING);
+  runTest("CircularBufferOverflow", &testCircularBufferOverflow, MODE_POLLING);
 
   /* Hub Node class, no bus traffic */
   runTest("HubNodeNoMemoryMap",   &testHubNodeNoMemoryMap,   MODE_POLLING);

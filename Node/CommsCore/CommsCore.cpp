@@ -243,10 +243,7 @@ static void receiveCallback(const NodePlatform::CommsPeripheralID_t commsChannel
   if ((commsChannel   < NodePlatform::NUMBER_OF_COMMS_PERIPHERALS) &&
       (rxBufferLength > 0U                                       ) )
   {
-    if (s_circularBuffers[commsChannel].pushHead(rxBufferPtr, rxBufferLength) == CircularBuffer::ERROR_FULL)
-    {
-      s_circularBuffers[commsChannel].reset();
-    }
+    static_cast<void>(s_circularBuffers[commsChannel].pushHead(rxBufferPtr, rxBufferLength));
     NodePlatform::releaseWaitOnReceiveSemaphore();
   }
 }
@@ -590,7 +587,8 @@ static bool processRawMeshData(void)
   static uint8_t  s_requestPacketBuffer[NodePlatform::MAX_BUS_PACKET_SIZE];
   static uint16_t s_requestPacketLength {0U};
 
-  bool packetTaken {false};
+  bool     packetTaken   {false};
+  uint32_t overflowCount {0U};
 
   for (uint8_t commsChannel {0U}; commsChannel < NodePlatform::NUMBER_OF_COMMS_PERIPHERALS; commsChannel++)
   {
@@ -607,16 +605,27 @@ static bool processRawMeshData(void)
                                s_requestPacketBuffer,
                                s_requestPacketLength);
     }
-    else if (bufferStatus == CircularBuffer::ERROR_OUTPUT_BUFFER_LENGTH)
+    else if (bufferStatus == CircularBuffer::ERROR_PACKET_TOO_LONG)
     {
       packetTaken = true;
     }
-    else if (bufferStatus == CircularBuffer::ERROR_NO_EOL_BUFFER_FULL)
-    {
-      s_circularBuffers[commsChannel].reset();
-    }
+
+    const uint32_t channelOverflowCount {s_circularBuffers[commsChannel].getOverflowCount()};
+
+    overflowCount = (channelOverflowCount > (UINT32_MAX - overflowCount)) ? 
+                    UINT32_MAX                                            : 
+                    (overflowCount + channelOverflowCount)                ;
   }
 
+  uint32_t storedOverflowCount {0U};
+
+  static_cast<void>(Atams::getVar(BlockUniversal::VAR_RX_OVERFLOW_COUNT, storedOverflowCount));
+
+  if (overflowCount != storedOverflowCount) 
+  {
+    static_cast<void>(Atams::setVar(BlockUniversal::VAR_RX_OVERFLOW_COUNT, overflowCount));
+  }
+  
   return (packetTaken);
 }
 
@@ -1537,7 +1546,7 @@ Atams::Error_t storeAll(void)
 
   for (CircularBuffer &circularBuffer : s_circularBuffers)
   {
-    circularBuffer.reset();
+    circularBuffer.discardContents();
   }
 
   return (error);

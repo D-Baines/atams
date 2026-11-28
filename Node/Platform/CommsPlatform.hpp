@@ -59,7 +59,8 @@ constexpr uint16_t MAX_BUS_PACKET_SIZE {Atams::MINIMUM_MAXIMUM_BUS_PACKET_SIZE};
 
 /**
  * @brief The circular buffer size used for receiving Atams packets.
- *        A minimum size of 3 * Atams::MAX_BUS_PACKET_SIZE is recommended.
+ *        Must hold MAX_BUS_PACKET_SIZE plus all bytes that can arrive between two Node updates
+ *        (bus bytes per second x longest update gap). A few KB suits most applications.
  */
 constexpr uint16_t CIRCULAR_BUFFER_SIZE {1024U};
 

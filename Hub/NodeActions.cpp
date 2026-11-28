@@ -179,7 +179,7 @@ void NodeActions::beginReadUniversalBlock(Node &node)
   beginReadMultiVarsOrderedImpl(busReadMultiVars_,
                                 node,
                                 BlockUniversal::VAR_ATAMS_VERSION_MAJOR,
-                                BlockUniversal::VAR_COBS_ERROR_COUNT);
+                                BlockUniversal::VAR_RX_OVERFLOW_COUNT);
 }
 
 void NodeActions::beginReadMultiVarsOrdered(Node &node, Atams::VarID_t firstVarID, Atams::VarID_t lastVarID)

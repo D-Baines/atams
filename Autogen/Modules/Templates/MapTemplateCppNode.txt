@@ -98,6 +98,7 @@ static constexpr NodeVarInfo_t s_varInfoList[]
   BlockUniversal::varInfoList[BlockUniversal::VAR_WATCHDOG_RESET],
   BlockUniversal::varInfoList[BlockUniversal::VAR_CRC_ERROR_COUNT],
   BlockUniversal::varInfoList[BlockUniversal::VAR_COBS_ERROR_COUNT],
+  BlockUniversal::varInfoList[BlockUniversal::VAR_RX_OVERFLOW_COUNT],
 
   /*--------------------------- User Var Info ---------------------------*/
 
