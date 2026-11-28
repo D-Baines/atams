@@ -49,13 +49,17 @@ namespace AtamsTests {
 /** @brief Router device of each Node added by addTestNodes(), by Node index */
 typedef std::vector<AtamsTestHarness::DeviceID_t> TestNodeDevices_t;
 
-/** @brief Hub update cycle run functions, each with a polling and a blocking version */
+/** @brief Hub update cycle run functions. The blocking versions need threaded mode, as in
+ *         polling mode nothing would update the Nodes while the Hub blocks */
 enum UpdateCycleFunction_t : uint8_t
 {
-  UPDATE_CYCLE_SYNC                = 0U,
-  UPDATE_CYCLE_ASYNC               = 1U,
-  UPDATE_CYCLE_SINGLE_NODE         = 2U,
-  NUMBER_OF_UPDATE_CYCLE_FUNCTIONS = 3U
+  UPDATE_CYCLE_SYNC                 = 0U,
+  UPDATE_CYCLE_SYNC_BLOCKING        = 1U,
+  UPDATE_CYCLE_ASYNC                = 2U,
+  UPDATE_CYCLE_ASYNC_BLOCKING       = 3U,
+  UPDATE_CYCLE_SINGLE_NODE          = 4U,
+  UPDATE_CYCLE_SINGLE_NODE_BLOCKING = 5U,
+  NUMBER_OF_UPDATE_CYCLE_FUNCTIONS  = 6U
 };
 
 /*************************************************************************************/

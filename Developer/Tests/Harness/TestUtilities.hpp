@@ -33,6 +33,7 @@
 /*************************************************************************************/
 
 #include <stdint.h>
+#include <type_traits>
 
 /*************************************************************************************/
 /* NAMESPACE                                                                         */
@@ -45,6 +46,29 @@ namespace AtamsTestHarness {
 /*************************************************************************************/
 
 uint32_t getMillis(void);
+
+/*************************************************************************************/
+/* PUBLIC TEMPLATE FUNCTION DEFINITIONS                                              */
+/*************************************************************************************/
+
+/**
+ * @brief  Return value + 1. Integers wrap at their maximum: the addition is done in
+ *         unsigned arithmetic, so a signed maximum is never overflowed.
+ */
+template <typename T>
+T getIncrementedValue(const T value)
+{
+  if constexpr (std::is_floating_point_v<T>)
+  {
+    return (value + static_cast<T>(1));
+  }
+  else
+  {
+    using Unsigned_t = std::make_unsigned_t<T>;
+
+    return (static_cast<T>(static_cast<Unsigned_t>(static_cast<Unsigned_t>(value) + 1U)));
+  }
+}
 
 /*************************************************************************************/
 /* CLASS DEFINITIONS                                                                 */

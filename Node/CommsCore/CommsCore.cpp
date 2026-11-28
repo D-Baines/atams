@@ -119,9 +119,10 @@ static NVMUnitHandler        s_nvmUnitHandler;
 /* PRIVATE VARIABLES                                                                 */
 /*************************************************************************************/
 
-static uint16_t         s_validVarCount       {0U};
-static NodeCommsState_t s_nodeCommsState      {NODE_STATE_UNINITIALISED};
-static bool             s_appCoreInitRequired {true};
+static uint16_t         s_validVarCount         {0U};
+static NodeCommsState_t s_nodeCommsState        {NODE_STATE_UNINITIALISED};
+static bool             s_appCoreInitRequired   {true};
+static bool             s_packetTakenLastUpdate {false}; /* updateCommsBlocking() skips its wait after taking a packet */
 
 static ChannelSyncPacket s_commsChannelSyncPackets[NodePlatform::NUMBER_OF_COMMS_PERIPHERALS];
 static ChannelResponse   s_commsChannelResponses[NodePlatform::NUMBER_OF_COMMS_PERIPHERALS];
@@ -154,7 +155,8 @@ static void invalidateMemoryMap(void)
 
 static void resetCommsState(void)
 {
-  s_nodeCommsState = Atams::NODE_STATE_UNINITIALISED;
+  s_nodeCommsState        = Atams::NODE_STATE_UNINITIALISED;
+  s_packetTakenLastUpdate = false;
 
   for (CircularBuffer &circularBuffer : s_circularBuffers)
   {
@@ -581,10 +583,14 @@ static void processEncodedMeshPacket(const NodePlatform::CommsPeripheralID_t com
   }
 }
 
-static void processRawMeshData(void)
+/* Returns true if a packet was taken from any channel's circular buffer, including one discarded as too
+ * long, as more packets may already be buffered behind it */
+static bool processRawMeshData(void)
 {
   static uint8_t  s_requestPacketBuffer[NodePlatform::MAX_BUS_PACKET_SIZE];
   static uint16_t s_requestPacketLength {0U};
+
+  bool packetTaken {false};
 
   for (uint8_t commsChannel {0U}; commsChannel < NodePlatform::NUMBER_OF_COMMS_PERIPHERALS; commsChannel++)
   {
@@ -594,16 +600,24 @@ static void processRawMeshData(void)
 
     if (bufferStatus == CircularBuffer::ERROR_NONE)
     {
+      packetTaken = true;
+
       /* Process the packet that has been copied into the request packet buffer */
       processEncodedMeshPacket(static_cast<NodePlatform::CommsPeripheralID_t>(commsChannel),
                                s_requestPacketBuffer,
                                s_requestPacketLength);
+    }
+    else if (bufferStatus == CircularBuffer::ERROR_OUTPUT_BUFFER_LENGTH)
+    {
+      packetTaken = true;
     }
     else if (bufferStatus == CircularBuffer::ERROR_NO_EOL_BUFFER_FULL)
     {
       s_circularBuffers[commsChannel].reset();
     }
   }
+
+  return (packetTaken);
 }
 
 static Atams::Error_t getMemoryMapIsValid(void)
@@ -1324,12 +1338,12 @@ void updateCommsPolling(void)
 
     case Atams::NODE_STATE_INITIALISED:
       NodePlatform::update();
-      processRawMeshData();
+      static_cast<void>(processRawMeshData());
       break;
 
     case Atams::NODE_STATE_ACTIVE:
       NodePlatform::update();
-      processRawMeshData();
+      static_cast<void>(processRawMeshData());
       s_watchdogHandler.update(currentTime);
       s_sharedData.watchdogFault.store(s_watchdogHandler.getWatchdogFault(), std::memory_order_relaxed);
       break;
@@ -1383,14 +1397,16 @@ void updateCommsBlocking(void)
       /* Do Nothing - Wait for successful initialization */
       break;
 
+    /* Binary semaphore releases collapse, so after taking a packet another may already be buffered with
+     * no release left for it: check for it before waiting */
     case Atams::NODE_STATE_INITIALISED:
-      NodePlatform::acquireWaitOnReceiveSempahore(WatchdogHandler::WATCHDOG_UPDATE_PERIOD);
-      processRawMeshData();
+      if (s_packetTakenLastUpdate == false) NodePlatform::acquireWaitOnReceiveSempahore(WatchdogHandler::WATCHDOG_UPDATE_PERIOD);
+      s_packetTakenLastUpdate = processRawMeshData();
       break;
 
     case Atams::NODE_STATE_ACTIVE:
-      NodePlatform::acquireWaitOnReceiveSempahore(WatchdogHandler::WATCHDOG_UPDATE_PERIOD);
-      processRawMeshData();
+      if (s_packetTakenLastUpdate == false) NodePlatform::acquireWaitOnReceiveSempahore(WatchdogHandler::WATCHDOG_UPDATE_PERIOD);
+      s_packetTakenLastUpdate = processRawMeshData();
       s_watchdogHandler.update(currentTime);
       s_sharedData.watchdogFault.store(s_watchdogHandler.getWatchdogFault(), std::memory_order_relaxed);
       break;

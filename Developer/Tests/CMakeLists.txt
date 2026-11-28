@@ -106,6 +106,7 @@ add_executable(AtamsHostTests
     NodeLibraryTests.cpp
     BusInitTests.cpp
     ConfigTests.cpp
+    UpdateCycleRandomTests.cpp
     TestHelpers.cpp
     TestNodeList.cpp
     # The router decodes logged packets with the Shared COBS utilities

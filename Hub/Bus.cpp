@@ -1323,8 +1323,15 @@ bool Bus::awaitTxReady(Bus::ProcessHandlerBase &process, const bool blocking)
   }
   else if (blocking)
   {
-    txSemaphore_.waitWithTimeout(HubPlatform::BUS_TRANSMIT_TIMEOUT - elapsedTime);
-    
+    /* The fast path above doesn't consume the release of a transmission it saw complete, so a wait can
+     * return on that old release while the current transmission is still in progress: wait again. */
+    while ((!txReady_) && (elapsedTime < HubPlatform::BUS_TRANSMIT_TIMEOUT))
+    {
+      txSemaphore_.waitWithTimeout(HubPlatform::BUS_TRANSMIT_TIMEOUT - elapsedTime);
+
+      elapsedTime = HubPlatform::getMillis() - process.prevEventTime;
+    }
+
     if (!txReady_)
     {
       process.terminate(Atams::ERROR_PLATFORM);
@@ -1367,8 +1374,9 @@ Bus::PollResult Bus::pollForResponse(Atams::Node               &node,
     uint32_t currentTime {HubPlatform::getMillis()};
     uint32_t elapsedTime {currentTime - process.prevEventTime};
 
-    if ((circularBuffer_.getPacket(rxBuffer_, sizeof(rxBuffer_), rxLength_) == CircularBuffer::ERROR_NONE) &&
-        (validateAndStoreResponsePacket(node, expectedResponse)             == true                      ) )
+    const bool packetTaken {circularBuffer_.getPacket(rxBuffer_, sizeof(rxBuffer_), rxLength_) == CircularBuffer::ERROR_NONE};
+
+    if (packetTaken && validateAndStoreResponsePacket(node, expectedResponse))
     {
       result = Bus::PollResult::READY;
       process.prevEventTime = currentTime;
@@ -1383,7 +1391,9 @@ Bus::PollResult Bus::pollForResponse(Atams::Node               &node,
       break;
     }
 
-    if (blocking)
+    /* A packet that wasn't the response (e.g. the Hub's own echo) may have others behind it, already
+     * buffered, whose receive releases collapsed into one: check them before waiting */
+    if (blocking && !packetTaken)
     {
       uint32_t remainingTime {HubPlatform::BUS_RESPONSE_TIMEOUT - elapsedTime};
       rxSemaphore_.waitWithTimeout(remainingTime);

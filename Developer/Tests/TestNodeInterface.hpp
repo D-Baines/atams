@@ -15,6 +15,13 @@
   *          rename makes a different type in each copy: Error_t values cross it as uint8_t
   *          and VarID_t values as uint16_t.
   *
+  *          The update functions also run the Node test app after each library update:
+  *          when the Hub writes a new value to a BlockTypes or BlockTypesNvm
+  *          VAR_WRITE_<type> variable, the app stores it again as value + 1
+  *          (AtamsTestHarness::getIncrementedValue). Reading the variable back then
+  *          proves the Node received the write. A repeated write of the same value
+  *          leaves value + 1 unchanged.
+  *
   * @version v1.0
   ******************************************************************************
   * @attention
@@ -59,8 +66,10 @@ struct TestNodeInterface_t
   /* initSingleCore() with the Node test map. Returns the Error_t value */
   uint8_t  (*init)(void);
 
+  /* updateCommsPolling(), then the Node test app */
   void     (*pollingUpdate)(void);
 
+  /* updateCommsBlocking(), then the Node test app */
   void     (*blockingUpdate)(void);
 
   /* Return the copy's Platform to power-on. Called by the runner before every test */

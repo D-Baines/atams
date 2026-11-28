@@ -95,6 +95,9 @@ void testConfigNodeResetAfterApply(const AtamsTestHarness::Mode_t mode);
 void testConfigNodeResetAfterStore(const AtamsTestHarness::Mode_t mode);
 void testConfigWriteOutsideConfigState(const AtamsTestHarness::Mode_t mode);
 
+/* UpdateCycleRandomTests.cpp */
+void testUpdateCycleRandom(const AtamsTestHarness::Mode_t mode);
+
 /*************************************************************************************/
 /* PRIVATE FUNCTION DEFINITIONS                                                      */
 /*************************************************************************************/
@@ -164,6 +167,8 @@ static int32_t runTests(void)
   /* Several Nodes, given their IDs with the config process */
   runTest("BusInitAllTestNodes", &testBusInitAllTestNodes, MODE_POLLING);
   runTest("BusInitAllTestNodes", &testBusInitAllTestNodes, MODE_THREADED);
+  runTest("UpdateCycleRandom",   &testUpdateCycleRandom,   MODE_POLLING);
+  runTest("UpdateCycleRandom",   &testUpdateCycleRandom,   MODE_THREADED);
 
   return (AtamsTestHarness::finishTests());
 }

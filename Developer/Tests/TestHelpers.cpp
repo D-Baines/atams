@@ -255,12 +255,11 @@ Atams::ProcessState_t runNodeConfig(Atams::Bus                 &bus,
 
 /**
  * @brief  Begin an update cycle with the chosen cycle function and run it until it is no
- *         longer in progress. Threaded mode uses the blocking version of each run function.
- *         Response buffers are not processed: call Bus::processResponseBuffers() after a
- *         synchronous cycle.
+ *         longer in progress. Response buffers are not processed: call
+ *         Bus::processResponseBuffers() after the cycle.
  *
  * @param hubNode       The Node a single-Node cycle runs on. Unused by the other functions.
- * @param cycleFunction Which update cycle to run.
+ * @param cycleFunction Which update cycle to run. Blocking functions need threaded mode.
  * @param[out] error    The cycle error, as the run function reports it.
  *
  * @return The final process state.
@@ -272,9 +271,17 @@ Atams::ProcessState_t runUpdateCycle(Atams::Bus                  &bus,
                                      Atams::Error_t              &error)
 {
   const AtamsTestHarness::Deadline deadline(HANG_TIMEOUT_MS);
-  const bool                       blocking {loop.isThreaded()};
 
-  if (cycleFunction == UPDATE_CYCLE_SINGLE_NODE)
+  const bool blocking {(cycleFunction == UPDATE_CYCLE_SYNC_BLOCKING)  ||
+                       (cycleFunction == UPDATE_CYCLE_ASYNC_BLOCKING) ||
+                       (cycleFunction == UPDATE_CYCLE_SINGLE_NODE_BLOCKING)};
+
+  if (blocking && (loop.isThreaded() == false))
+  {
+    HARNESS_FAIL("runUpdateCycle() given a blocking cycle function in polling mode");
+  }
+
+  if ((cycleFunction == UPDATE_CYCLE_SINGLE_NODE) || (cycleFunction == UPDATE_CYCLE_SINGLE_NODE_BLOCKING))
   {
     HARNESS_REQUIRE_EQ(bus.beginSingleNodeUpdateCycle(hubNode), Atams::ERROR_NONE);
   }
@@ -289,18 +296,12 @@ Atams::ProcessState_t runUpdateCycle(Atams::Bus                  &bus,
 
     switch (cycleFunction)
     {
-      case UPDATE_CYCLE_SYNC:
-        state = blocking ? bus.runUpdateCycleSyncBlocking(error) : bus.runUpdateCycleSync(error);
-        break;
-
-      case UPDATE_CYCLE_ASYNC:
-        state = blocking ? bus.runUpdateCycleAsyncBlocking(error) : bus.runUpdateCycleAsync(error);
-        break;
-
-      case UPDATE_CYCLE_SINGLE_NODE:
-        state = blocking ? bus.runSingleNodeUpdateCycleBlocking(error, hubNode) :
-                           bus.runSingleNodeUpdateCycle(error, hubNode);
-        break;
+      case UPDATE_CYCLE_SYNC:                 state = bus.runUpdateCycleSync(error);                        break;
+      case UPDATE_CYCLE_SYNC_BLOCKING:        state = bus.runUpdateCycleSyncBlocking(error);                break;
+      case UPDATE_CYCLE_ASYNC:                state = bus.runUpdateCycleAsync(error);                       break;
+      case UPDATE_CYCLE_ASYNC_BLOCKING:       state = bus.runUpdateCycleAsyncBlocking(error);               break;
+      case UPDATE_CYCLE_SINGLE_NODE:          state = bus.runSingleNodeUpdateCycle(error, hubNode);         break;
+      case UPDATE_CYCLE_SINGLE_NODE_BLOCKING: state = bus.runSingleNodeUpdateCycleBlocking(error, hubNode); break;
 
       default:
         HARNESS_FAIL("runUpdateCycle() given an invalid cycle function");
@@ -321,10 +322,13 @@ const char * getUpdateCycleFunctionName(const UpdateCycleFunction_t cycleFunctio
 {
   switch (cycleFunction)
   {
-    case UPDATE_CYCLE_SYNC:        return ("Sync");
-    case UPDATE_CYCLE_ASYNC:       return ("Async");
-    case UPDATE_CYCLE_SINGLE_NODE: return ("SingleNode");
-    default:                       return ("Invalid");
+    case UPDATE_CYCLE_SYNC:                 return ("Sync");
+    case UPDATE_CYCLE_SYNC_BLOCKING:        return ("SyncBlocking");
+    case UPDATE_CYCLE_ASYNC:                return ("Async");
+    case UPDATE_CYCLE_ASYNC_BLOCKING:       return ("AsyncBlocking");
+    case UPDATE_CYCLE_SINGLE_NODE:          return ("SingleNode");
+    case UPDATE_CYCLE_SINGLE_NODE_BLOCKING: return ("SingleNodeBlocking");
+    default:                                return ("Invalid");
   }
 }
 
