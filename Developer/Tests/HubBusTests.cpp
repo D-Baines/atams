@@ -31,12 +31,12 @@
 #include <vector>
 
 #include "Harness/Assertions.hpp"
-#include "Harness/HarnessTypedefs.hpp"
-#include "Harness/HubTestUtilities.hpp"
 #include "Harness/Router.hpp"
+#include "Harness/StepLoop.hpp"
 #include "Hub/Bus.hpp"
 #include "Hub/Node.hpp"
 #include "Maps/Hub/MapTest/MapTest.hpp"
+#include "TestHelpers.hpp"
 
 /*************************************************************************************/
 /* NAMESPACE                                                                         */
@@ -121,12 +121,12 @@ static void checkRefusedWhileInProgress(Atams::Bus &bus, Atams::Node &node)
 /**
  * @brief Nodes can be added once each until the Bus is full, and removed if they are on the Bus.
  */
-void testHubBusNodeList(const AtamsTestHarness::TestOptions_t &options)
+void testHubBusNodeList(const AtamsTestHarness::Mode_t mode)
 {
-  static_cast<void>(options);
+  static_cast<void>(mode);
 
   AtamsTestHarness::Router router;
-  Atams::Bus               bus(AtamsTestHarness::addHubDevice(router));
+  Atams::Bus               bus(addHubDevice(router));
   Atams::Node              extraNode;
 
   /* On the heap, as each Node is about 75 KB */
@@ -165,12 +165,12 @@ void testHubBusNodeList(const AtamsTestHarness::TestOptions_t &options)
 /**
  * @brief Bus init cannot begin without Nodes, or until every Node has a Memory Map.
  */
-void testHubBusInitRefused(const AtamsTestHarness::TestOptions_t &options)
+void testHubBusInitRefused(const AtamsTestHarness::Mode_t mode)
 {
-  static_cast<void>(options);
+  static_cast<void>(mode);
 
   AtamsTestHarness::Router router;
-  Atams::Bus               bus(AtamsTestHarness::addHubDevice(router));
+  Atams::Bus               bus(addHubDevice(router));
   Atams::Node              node1(1U);
   Atams::Node              node2(2U);
 
@@ -193,12 +193,12 @@ void testHubBusInitRefused(const AtamsTestHarness::TestOptions_t &options)
 /**
  * @brief Before Bus init, nothing that relies on an earlier step can run.
  */
-void testHubBusBeforeInit(const AtamsTestHarness::TestOptions_t &options)
+void testHubBusBeforeInit(const AtamsTestHarness::Mode_t mode)
 {
-  static_cast<void>(options);
+  static_cast<void>(mode);
 
   AtamsTestHarness::Router router;
-  Atams::Bus               bus(AtamsTestHarness::addHubDevice(router));
+  Atams::Bus               bus(addHubDevice(router));
   Atams::Node              node(1U);
   Atams::Error_t           error {Atams::ERROR_NONE};
 
@@ -228,12 +228,12 @@ void testHubBusBeforeInit(const AtamsTestHarness::TestOptions_t &options)
 /**
  * @brief While Bus init is in progress, the Node list cannot change and no other process can begin.
  */
-void testHubBusInitInProgress(const AtamsTestHarness::TestOptions_t &options)
+void testHubBusInitInProgress(const AtamsTestHarness::Mode_t mode)
 {
-  static_cast<void>(options);
+  static_cast<void>(mode);
 
   AtamsTestHarness::Router router;
-  Atams::Bus               bus(AtamsTestHarness::addHubDevice(router));
+  Atams::Bus               bus(addHubDevice(router));
   Atams::Node              node(1U);
 
   HARNESS_REQUIRE_EQ(node.init(Atams::MapTest::hubMemoryMap), Atams::ERROR_NONE);
@@ -250,12 +250,12 @@ void testHubBusInitInProgress(const AtamsTestHarness::TestOptions_t &options)
  * @brief The Node config process can begin on an empty Bus. While it is in progress, the Node list
  *        cannot change and no other process can begin.
  */
-void testHubBusConfigInProgress(const AtamsTestHarness::TestOptions_t &options)
+void testHubBusConfigInProgress(const AtamsTestHarness::Mode_t mode)
 {
-  static_cast<void>(options);
+  static_cast<void>(mode);
 
   AtamsTestHarness::Router router;
-  Atams::Bus               bus(AtamsTestHarness::addHubDevice(router));
+  Atams::Bus               bus(addHubDevice(router));
   Atams::Node              node(1U);
 
   HARNESS_REQUIRE_EQ(bus.beginSetNodeConfigProcess(s_nodeConfig), Atams::ERROR_NONE);

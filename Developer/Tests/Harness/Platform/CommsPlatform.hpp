@@ -50,8 +50,15 @@ namespace Atams { namespace NodePlatform {
 /* PUBLIC CONSTANTS                                                                  */
 /*************************************************************************************/
 
-/** @brief Between the protocol minimum (64) and the harness Hub's size (128), so tests can tell which limit applies */
-constexpr uint16_t MAX_BUS_PACKET_SIZE {96U};
+/* Each renamed Node copy sets its own size from the Tests CMakeLists.txt. The default is the
+   plain copy's size, which the test executable also sees when it includes these headers. */
+#ifndef ATAMS_TESTS_NODE_MAX_BUS_PACKET_SIZE
+/* Between the protocol minimum (64) and the harness Hub's size (128), so tests can tell which limit applies */
+#define ATAMS_TESTS_NODE_MAX_BUS_PACKET_SIZE 96U
+#endif
+
+/** @brief This Node copy's packet size */
+constexpr uint16_t MAX_BUS_PACKET_SIZE {ATAMS_TESTS_NODE_MAX_BUS_PACKET_SIZE};
 
 /** @brief The recommended minimum of 3 * MAX_BUS_PACKET_SIZE */
 constexpr uint16_t CIRCULAR_BUFFER_SIZE {3U * MAX_BUS_PACKET_SIZE};
@@ -126,6 +133,8 @@ Atams::Error_t resetNode(void);
 /*************************************************************************************/
 
 void attachToRouter(AtamsTestHarness::Router &router, const AtamsTestHarness::DeviceID_t device);
+
+void setConfigurationAllowed(const bool allowed);
 
 void resetForNextTest(void);
 

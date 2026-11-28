@@ -398,6 +398,8 @@ class NodeActions
   static Atams::Error_t setBusIDsRead(Atams::Node &node);
 
   static Atams::Error_t setBusIDsCheck(NodeActions &processHandler, Atams::Node &node, bool &allIDsValid);
+
+  static Atams::Error_t getMissingDataError(Atams::Node *nodePtr, const Atams::Error_t error);
 };
 
 } /* End Namespace - Atams */

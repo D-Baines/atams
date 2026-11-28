@@ -1,0 +1,185 @@
+/**
+  ******************************************************************************
+  * @file    TestRunner.cpp
+  *
+  * @author  D. Baines
+  *
+  * @brief   main() and the full list of Atams host tests, in run order.
+  *
+  * @details runTests() calls every test. A test that should run in both modes is
+  *          listed twice, once per mode. To add a test, declare its function below
+  *          and add a runTest() line to runTests().
+  *
+  * @version v1.0
+  ******************************************************************************
+  * @attention
+  *
+  * Copyright (c) D. Baines
+  * All rights reserved.
+  *
+  * This software is licensed under terms that can be found in the LICENSE file
+  * in the root directory of this software component.
+  * If no LICENSE file comes with this software, it is provided AS-IS.
+  *
+  ******************************************************************************
+  */
+
+/*************************************************************************************/
+/* INCLUDES                                                                          */
+/*************************************************************************************/
+
+#include <stdint.h>
+
+#include "Harness/RunTest.hpp"
+#include "Harness/StepLoop.hpp"
+
+/*************************************************************************************/
+/* NAMESPACE                                                                         */
+/*************************************************************************************/
+
+namespace AtamsTests {
+
+/*************************************************************************************/
+/* TEST FUNCTION DECLARATIONS                                                        */
+/*************************************************************************************/
+
+/* HarnessSelfTests.cpp */
+void testHarnessClockDeadline(const AtamsTestHarness::Mode_t mode);
+
+/* RouterTests.cpp */
+void testRouterBroadcast(const AtamsTestHarness::Mode_t mode);
+void testRouterChunking(const AtamsTestHarness::Mode_t mode);
+void testRouterConnection(const AtamsTestHarness::Mode_t mode);
+void testRouterCancelTransmissions(const AtamsTestHarness::Mode_t mode);
+void testRouterTrafficLog(const AtamsTestHarness::Mode_t mode);
+void testRouterWaitForTraffic(const AtamsTestHarness::Mode_t mode);
+
+/* StepLoopTests.cpp */
+void testStepLoop(const AtamsTestHarness::Mode_t mode);
+
+/* HubNodeTests.cpp */
+void testHubNodeNoMemoryMap(const AtamsTestHarness::Mode_t mode);
+void testHubNodeInit(const AtamsTestHarness::Mode_t mode);
+void testHubNodeVarErrors(const AtamsTestHarness::Mode_t mode);
+void testHubNodeRequestErrors(const AtamsTestHarness::Mode_t mode);
+void testHubNodeRequestRepeat(const AtamsTestHarness::Mode_t mode);
+void testHubNodePacketLimits(const AtamsTestHarness::Mode_t mode);
+void testHubNodeClearRequests(const AtamsTestHarness::Mode_t mode);
+void testHubNodeFlags(const AtamsTestHarness::Mode_t mode);
+
+/* HubBusTests.cpp */
+void testHubBusNodeList(const AtamsTestHarness::Mode_t mode);
+void testHubBusInitRefused(const AtamsTestHarness::Mode_t mode);
+void testHubBusBeforeInit(const AtamsTestHarness::Mode_t mode);
+void testHubBusInitInProgress(const AtamsTestHarness::Mode_t mode);
+void testHubBusConfigInProgress(const AtamsTestHarness::Mode_t mode);
+
+/* NodeLibraryTests.cpp */
+void testNodeInit(const AtamsTestHarness::Mode_t mode);
+void testNodeInitFunctions(const AtamsTestHarness::Mode_t mode);
+void testNodeInitPlatform(const AtamsTestHarness::Mode_t mode);
+void testNodeVarErrors(const AtamsTestHarness::Mode_t mode);
+
+/* BusInitTests.cpp */
+void testBusInitComplete(const AtamsTestHarness::Mode_t mode);
+void testBusInitMapMismatch(const AtamsTestHarness::Mode_t mode);
+void testBusInitNoNodeAtID(const AtamsTestHarness::Mode_t mode);
+void testBusInitAllTestNodes(const AtamsTestHarness::Mode_t mode);
+
+/* ConfigTests.cpp */
+void testConfigApplied(const AtamsTestHarness::Mode_t mode);
+void testConfigStoredInNVM(const AtamsTestHarness::Mode_t mode);
+void testConfigWrongCurrentID(const AtamsTestHarness::Mode_t mode);
+void testConfigDenied(const AtamsTestHarness::Mode_t mode);
+void testConfigNodeResetDuringResponse(const AtamsTestHarness::Mode_t mode);
+void testConfigNodeResetBetweenPackets(const AtamsTestHarness::Mode_t mode);
+void testConfigWriteOutsideConfigState(const AtamsTestHarness::Mode_t mode);
+
+/*************************************************************************************/
+/* PRIVATE FUNCTION DEFINITIONS                                                      */
+/*************************************************************************************/
+
+static int32_t runTests(void)
+{
+  using AtamsTestHarness::runTest;
+  using AtamsTestHarness::MODE_POLLING;
+  using AtamsTestHarness::MODE_THREADED;
+
+  AtamsTestHarness::startTests();
+
+  /* Platform checks */
+  runTest("HarnessClockDeadline", &testHarnessClockDeadline, MODE_POLLING);
+
+  /* Router checks */
+  runTest("RouterBroadcast",      &testRouterBroadcast,      MODE_POLLING);
+  runTest("RouterChunking",       &testRouterChunking,       MODE_POLLING);
+  runTest("RouterConnection",     &testRouterConnection,     MODE_POLLING);
+  runTest("RouterCancelTransmissions", &testRouterCancelTransmissions, MODE_POLLING);
+  runTest("RouterTrafficLog",     &testRouterTrafficLog,     MODE_POLLING);
+  runTest("RouterWaitForTraffic", &testRouterWaitForTraffic, MODE_POLLING);
+
+  /* StepLoop checks */
+  runTest("StepLoop",             &testStepLoop,             MODE_POLLING);
+  runTest("StepLoop",             &testStepLoop,             MODE_THREADED);
+
+  /* Hub Node class, no bus traffic */
+  runTest("HubNodeNoMemoryMap",   &testHubNodeNoMemoryMap,   MODE_POLLING);
+  runTest("HubNodeInit",          &testHubNodeInit,          MODE_POLLING);
+  runTest("HubNodeVarErrors",     &testHubNodeVarErrors,     MODE_POLLING);
+  runTest("HubNodeRequestErrors", &testHubNodeRequestErrors, MODE_POLLING);
+  runTest("HubNodeRequestRepeat", &testHubNodeRequestRepeat, MODE_POLLING);
+  runTest("HubNodePacketLimits",  &testHubNodePacketLimits,  MODE_POLLING);
+  runTest("HubNodeClearRequests", &testHubNodeClearRequests, MODE_POLLING);
+  runTest("HubNodeFlags",         &testHubNodeFlags,         MODE_POLLING);
+
+  /* Hub Bus class, no bus traffic */
+  runTest("HubBusNodeList",         &testHubBusNodeList,         MODE_POLLING);
+  runTest("HubBusInitRefused",      &testHubBusInitRefused,      MODE_POLLING);
+  runTest("HubBusBeforeInit",       &testHubBusBeforeInit,       MODE_POLLING);
+  runTest("HubBusInitInProgress",   &testHubBusInitInProgress,   MODE_POLLING);
+  runTest("HubBusConfigInProgress", &testHubBusConfigInProgress, MODE_POLLING);
+
+  /* Node library, no bus traffic */
+  runTest("NodeInit",          &testNodeInit,          MODE_POLLING);
+  runTest("NodeInitFunctions", &testNodeInitFunctions, MODE_POLLING);
+  runTest("NodeInitPlatform",  &testNodeInitPlatform,  MODE_POLLING);
+  runTest("NodeVarErrors",     &testNodeVarErrors,     MODE_POLLING);
+
+  /* Bus init over the router */
+  runTest("BusInitComplete",    &testBusInitComplete,    MODE_POLLING);
+  runTest("BusInitComplete",    &testBusInitComplete,    MODE_THREADED);
+  runTest("BusInitMapMismatch", &testBusInitMapMismatch, MODE_POLLING);
+  runTest("BusInitNoNodeAtID",  &testBusInitNoNodeAtID,  MODE_POLLING);
+
+  /* Node config process, one Node */
+  runTest("ConfigApplied",        &testConfigApplied,        MODE_POLLING);
+  runTest("ConfigApplied",        &testConfigApplied,        MODE_THREADED);
+  runTest("ConfigStoredInNVM",    &testConfigStoredInNVM,    MODE_POLLING);
+  runTest("ConfigWrongCurrentID", &testConfigWrongCurrentID, MODE_POLLING);
+  runTest("ConfigDenied",         &testConfigDenied,         MODE_POLLING);
+  runTest("ConfigNodeResetDuringResponse", &testConfigNodeResetDuringResponse, MODE_POLLING);
+  runTest("ConfigNodeResetBetweenPackets", &testConfigNodeResetBetweenPackets, MODE_POLLING);
+  runTest("ConfigWriteOutsideConfigState", &testConfigWriteOutsideConfigState, MODE_POLLING);
+
+  /* Several Nodes, given their IDs with the config process */
+  runTest("BusInitAllTestNodes", &testBusInitAllTestNodes, MODE_POLLING);
+  runTest("BusInitAllTestNodes", &testBusInitAllTestNodes, MODE_THREADED);
+
+  return (AtamsTestHarness::finishTests());
+}
+
+} /* End Namespace - AtamsTests */
+
+/*************************************************************************************/
+/* MAIN                                                                              */
+/*************************************************************************************/
+
+/* main() must return int */
+int main(void)
+{
+  return (AtamsTests::runTests());
+}
+
+/**
+  * @}End of File
+  */

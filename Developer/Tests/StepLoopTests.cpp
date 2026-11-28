@@ -34,7 +34,6 @@
 #include <thread>
 
 #include "Harness/Assertions.hpp"
-#include "Harness/HarnessTypedefs.hpp"
 #include "Harness/Router.hpp"
 #include "Harness/StepLoop.hpp"
 #include "Harness/TestUtilities.hpp"
@@ -103,78 +102,63 @@ static void addFakeNodes(AtamsTestHarness::StepLoop &loop)
 /*************************************************************************************/
 
 /**
- * @brief In polling mode, each step() runs every Node's polling update once and no
- *        blocking update.
+ * @brief Polling mode: each step() runs every Node's polling update once and no
+ *        blocking update. Threaded mode: every Node's blocking update runs on its own
+ *        thread until stop(), which joins the threads, and no polling update runs.
  */
-void testStepLoopPolling(const AtamsTestHarness::TestOptions_t &options)
+void testStepLoop(const AtamsTestHarness::Mode_t mode)
 {
-  static_cast<void>(options);
-
   AtamsTestHarness::Router   router;
-  AtamsTestHarness::StepLoop loop(router, AtamsTestHarness::MODE_POLLING);
+  AtamsTestHarness::StepLoop loop(router, mode);
 
   resetCallCounts();
   addFakeNodes(loop);
 
-  HARNESS_CHECK(!loop.isThreaded());
+  HARNESS_CHECK_EQ(loop.isThreaded(), (mode == AtamsTestHarness::MODE_THREADED));
 
   loop.start();
 
-  for (uint32_t stepCount {0U}; stepCount < POLLING_STEPS; stepCount++)
+  if (mode == AtamsTestHarness::MODE_POLLING)
   {
-    loop.step();
+    for (uint32_t stepCount {0U}; stepCount < POLLING_STEPS; stepCount++)
+    {
+      loop.step();
+    }
+
+    loop.stop();
+
+    for (uint16_t nodeIndex {0U}; nodeIndex < NUMBER_OF_FAKE_NODES; nodeIndex++)
+    {
+      HARNESS_CHECK_EQ(s_pollingCalls[nodeIndex].load(),  POLLING_STEPS);
+      HARNESS_CHECK_EQ(s_blockingCalls[nodeIndex].load(), 0U);
+    }
   }
-
-  loop.stop();
-
-  for (uint16_t nodeIndex {0U}; nodeIndex < NUMBER_OF_FAKE_NODES; nodeIndex++)
+  else
   {
-    HARNESS_CHECK_EQ(s_pollingCalls[nodeIndex].load(),  POLLING_STEPS);
-    HARNESS_CHECK_EQ(s_blockingCalls[nodeIndex].load(), 0U);
-  }
-}
+    const AtamsTestHarness::Deadline deadline(THREAD_RUN_TIMEOUT_MS);
 
-/**
- * @brief In threaded mode, every Node's blocking update runs on its own thread until
- *        stop(), which joins the threads, and no polling update runs.
- */
-void testStepLoopThreaded(const AtamsTestHarness::TestOptions_t &options)
-{
-  static_cast<void>(options);
+    while (((s_blockingCalls[0U] == 0U) || (s_blockingCalls[1U] == 0U)) && (!deadline.expired()))
+    {
+      loop.step();
+    }
 
-  AtamsTestHarness::Router   router;
-  AtamsTestHarness::StepLoop loop(router, AtamsTestHarness::MODE_THREADED);
+    loop.stop();
 
-  resetCallCounts();
-  addFakeNodes(loop);
+    uint32_t callsAtStop[NUMBER_OF_FAKE_NODES] {};
 
-  HARNESS_CHECK(loop.isThreaded());
+    for (uint16_t nodeIndex {0U}; nodeIndex < NUMBER_OF_FAKE_NODES; nodeIndex++)
+    {
+      callsAtStop[nodeIndex] = s_blockingCalls[nodeIndex].load();
+    }
 
-  loop.start();
+    std::this_thread::sleep_for(std::chrono::milliseconds(AFTER_STOP_WAIT_MS));
 
-  const AtamsTestHarness::Deadline deadline(THREAD_RUN_TIMEOUT_MS);
-
-  while (((s_blockingCalls[0U] == 0U) || (s_blockingCalls[1U] == 0U)) && (!deadline.expired()))
-  {
-    loop.step();
-  }
-
-  loop.stop();
-
-  uint32_t callsAtStop[NUMBER_OF_FAKE_NODES] {};
-
-  for (uint16_t nodeIndex {0U}; nodeIndex < NUMBER_OF_FAKE_NODES; nodeIndex++)
-  {
-    callsAtStop[nodeIndex] = s_blockingCalls[nodeIndex].load();
-  }
-
-  std::this_thread::sleep_for(std::chrono::milliseconds(AFTER_STOP_WAIT_MS));
-
-  for (uint16_t nodeIndex {0U}; nodeIndex < NUMBER_OF_FAKE_NODES; nodeIndex++)
-  {
-    HARNESS_CHECK(callsAtStop[nodeIndex] > 0U);
-    HARNESS_CHECK_EQ(s_blockingCalls[nodeIndex].load(), callsAtStop[nodeIndex]);
-    HARNESS_CHECK_EQ(s_pollingCalls[nodeIndex].load(),  0U);
+    for (uint16_t nodeIndex {0U}; nodeIndex < NUMBER_OF_FAKE_NODES; nodeIndex++)
+    {
+      HARNESS_CHECK(callsAtStop[nodeIndex] > 0U);
+      HARNESS_CHECK_EQ(s_blockingCalls[nodeIndex].load(), callsAtStop[nodeIndex]);
+      HARNESS_CHECK_EQ(s_pollingCalls[nodeIndex].load(),  0U);
+    }
   }
 }
 

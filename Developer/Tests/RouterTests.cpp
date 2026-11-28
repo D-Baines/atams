@@ -32,9 +32,9 @@
 #include <vector>
 
 #include "Harness/Assertions.hpp"
-#include "Harness/HarnessTypedefs.hpp"
 #include "Harness/Router.hpp"
 #include "Harness/RouterCallbackHandler.hpp"
+#include "Harness/StepLoop.hpp"
 #include "Harness/TestUtilities.hpp"
 #include "Shared/AtamsTypedefs.hpp"
 #include "Shared/Utilities/COBS.hpp"
@@ -54,6 +54,9 @@ static constexpr uint16_t MAX_DRAIN_UPDATES {1000U};
 
 /* Maximum chunk length used when chunking is enabled in these tests */
 static constexpr uint16_t CHUNK_MAX_LENGTH {5U};
+
+/* Seed for the router's random chunk lengths, fixed so every run splits the bytes the same way */
+static constexpr uint32_t CHUNK_SEED {12345U};
 
 /*************************************************************************************/
 /* PRIVATE CLASS DEFINITIONS                                                         */
@@ -192,20 +195,23 @@ static void drain(AtamsTestHarness::Router &router)
 }
 
 /**
- * @brief Send the transmissions from one device to another with chunking on, and
- *        record what arrives in receiver.
+ * @brief Send the transmissions from one device with chunking on, and record what
+ *        arrives at two receivers.
+ *
+ * @note  The first transmission must be longer than CHUNK_MAX_LENGTH.
  */
 static void runChunkedTransfer(const uint32_t                           seed,
                                const std::vector<std::vector<uint8_t>> &transmissions,
-                               RecordingDevice                         &receiver)
+                               RecordingDevice                         &firstReceiver,
+                               RecordingDevice                         &secondReceiver)
 {
   AtamsTestHarness::Router router;
   RecordingDevice          sender;
 
   const AtamsTestHarness::DeviceID_t senderDevice {addRecordingDevice(router, "Sender", sender)};
-  static_cast<void>(addRecordingDevice(router, "Receiver", receiver));
+  static_cast<void>(addRecordingDevice(router, "Receiver1", firstReceiver));
+  static_cast<void>(addRecordingDevice(router, "Receiver2", secondReceiver));
 
-  router.setEcho(false);
   HARNESS_REQUIRE(router.setChunking(true, seed, CHUNK_MAX_LENGTH));
 
   for (const std::vector<uint8_t> &transmission : transmissions)
@@ -215,8 +221,9 @@ static void runChunkedTransfer(const uint32_t                           seed,
 
   router.update();
 
-  /* One piece per update, so the first update must not deliver everything */
-  HARNESS_CHECK(receiver.getReceivedBytes().size() <= CHUNK_MAX_LENGTH);
+  /* Check one piece went on the bus, and the first transmission has not completed */
+  HARNESS_CHECK_EQ(firstReceiver.getChunkLengths().size(), 1U);
+  HARNESS_CHECK_EQ(sender.getTransmitCompleteCount(), 0U);
 
   drain(router);
 
@@ -229,12 +236,12 @@ static void runChunkedTransfer(const uint32_t                           seed,
 /*************************************************************************************/
 
 /**
- * @brief Every device hears every transmission, only after update(), echo follows
- *        setEcho(), and transmit completion fires once per transmission.
+ * @brief Every device, the sender included, hears every transmission, only after
+ *        update(), and transmit completion fires once per transmission.
  */
-void testRouterBroadcast(const AtamsTestHarness::TestOptions_t &options)
+void testRouterBroadcast(const AtamsTestHarness::Mode_t mode)
 {
-  static_cast<void>(options);
+  static_cast<void>(mode);
 
   AtamsTestHarness::Router router;
   RecordingDevice          hubRecorder;
@@ -265,7 +272,7 @@ void testRouterBroadcast(const AtamsTestHarness::TestOptions_t &options)
   HARNESS_CHECK(!router.waitForTraffic(0U));
 
   /* Check every device heard the transmission */
-  HARNESS_CHECK(hubRecorder.getReceivedBytes()   == hubBytes); /* Echo is on by default */
+  HARNESS_CHECK(hubRecorder.getReceivedBytes()   == hubBytes); /* Echo */
   HARNESS_CHECK(node1Recorder.getReceivedBytes() == hubBytes);
   HARNESS_CHECK(node2Recorder.getReceivedBytes() == hubBytes);
 
@@ -276,13 +283,12 @@ void testRouterBroadcast(const AtamsTestHarness::TestOptions_t &options)
   HARNESS_CHECK_EQ(hubRecorder.getTransmitCompleteCount(),   1U);
   HARNESS_CHECK_EQ(node1Recorder.getTransmitCompleteCount(), 0U);
 
-  /* Without echo the sender hears nothing */
-  router.setEcho(false);
+  /* A second sender */
   HARNESS_REQUIRE(router.transmit(node1, node1Bytes.data(), static_cast<uint16_t>(node1Bytes.size())));
   router.update();
 
-  /* Check sender received nothing new, others received it after the earlier bytes */
-  HARNESS_CHECK(node1Recorder.getReceivedBytes() == hubBytes);
+  /* Check every device, the sender included, received it after the earlier bytes */
+  HARNESS_CHECK(node1Recorder.getReceivedBytes() == (std::vector<uint8_t>{0x01U, 0x02U, 0x03U, 0x04U, 0x05U}));
   HARNESS_CHECK(node2Recorder.getReceivedBytes() == (std::vector<uint8_t>{0x01U, 0x02U, 0x03U, 0x04U, 0x05U}));
   HARNESS_CHECK(hubRecorder.getReceivedBytes()   == (std::vector<uint8_t>{0x01U, 0x02U, 0x03U, 0x04U, 0x05U}));
 
@@ -296,7 +302,7 @@ void testRouterBroadcast(const AtamsTestHarness::TestOptions_t &options)
   router.update();
 
   /* Check injected bytes are delivered */
-  HARNESS_CHECK(node1Recorder.getReceivedBytes() == (std::vector<uint8_t>{0x01U, 0x02U, 0x03U, 0x06U, 0x07U}));
+  HARNESS_CHECK(node1Recorder.getReceivedBytes() == (std::vector<uint8_t>{0x01U, 0x02U, 0x03U, 0x04U, 0x05U, 0x06U, 0x07U}));
 
   /* Invalid arguments */
   HARNESS_CHECK(!router.transmit(hub, nullptr, 1U));
@@ -308,11 +314,15 @@ void testRouterBroadcast(const AtamsTestHarness::TestOptions_t &options)
 }
 
 /**
- * @brief Chunked delivery arrives intact and in order, in pieces no longer than the
- *        maximum, over several updates, and the same seed gives the same pieces.
+ * @brief Chunked sending puts one piece on the bus per update, every receiver gets the
+ *        same pieces intact and in order, no piece is longer than the maximum, a
+ *        transmission completes only after its last piece, and the same seed gives the
+ *        same pieces.
  */
-void testRouterChunking(const AtamsTestHarness::TestOptions_t &options)
+void testRouterChunking(const AtamsTestHarness::Mode_t mode)
 {
+  static_cast<void>(mode);
+
   const std::vector<std::vector<uint8_t>> transmissions
   {
     {0x10U, 0x11U, 0x12U, 0x13U, 0x14U, 0x15U, 0x16U, 0x17U, 0x18U, 0x19U, 0x1AU, 0x00U},
@@ -327,34 +337,43 @@ void testRouterChunking(const AtamsTestHarness::TestOptions_t &options)
     expected.insert(expected.end(), transmission.begin(), transmission.end());
   }
 
-  RecordingDevice first;
-  RecordingDevice second;
+  RecordingDevice firstRunReceiver1;
+  RecordingDevice firstRunReceiver2;
+  RecordingDevice secondRunReceiver1;
+  RecordingDevice secondRunReceiver2;
 
-  runChunkedTransfer(options.seed, transmissions, first);
-  runChunkedTransfer(options.seed, transmissions, second);
+  runChunkedTransfer(CHUNK_SEED, transmissions, firstRunReceiver1,  firstRunReceiver2);
+  runChunkedTransfer(CHUNK_SEED, transmissions, secondRunReceiver1, secondRunReceiver2);
 
   /* Check bytes arrive intact and in order */
-  HARNESS_CHECK(first.getReceivedBytes() == expected);
+  HARNESS_CHECK(firstRunReceiver1.getReceivedBytes() == expected);
+
+  /* Check every receiver gets the same pieces */
+  HARNESS_CHECK(firstRunReceiver2.getReceivedBytes() == expected);
+  HARNESS_CHECK(firstRunReceiver2.getChunkLengths()  == firstRunReceiver1.getChunkLengths());
 
   /* Check transmissions were split into multiple pieces */
-  HARNESS_CHECK(first.getChunkLengths().size() > transmissions.size());
+  HARNESS_CHECK(firstRunReceiver1.getChunkLengths().size() > transmissions.size());
 
   /* Check every piece is within the maximum chunk length */
-  for (const uint16_t chunkLength : first.getChunkLengths())
+  for (const uint16_t chunkLength : firstRunReceiver1.getChunkLengths())
   {
     HARNESS_CHECK((chunkLength >= 1U) && (chunkLength <= CHUNK_MAX_LENGTH));
   }
 
   /* Check same seed gives the same pieces */
-  HARNESS_CHECK(second.getChunkLengths() == first.getChunkLengths());
+  HARNESS_CHECK(secondRunReceiver1.getChunkLengths() == firstRunReceiver1.getChunkLengths());
 }
 
 /**
  * @brief Disconnected devices neither send nor receive but their transmissions still
- *        complete, and disconnecting or stopping receive drops bytes still waiting.
+ *        complete, and a device disconnected or not receiving misses the pieces put on
+ *        the bus meanwhile.
  */
-void testRouterConnection(const AtamsTestHarness::TestOptions_t &options)
+void testRouterConnection(const AtamsTestHarness::Mode_t mode)
 {
+  static_cast<void>(mode);
+
   AtamsTestHarness::Router router;
   RecordingDevice          hubRecorder;
   RecordingDevice          node1Recorder;
@@ -367,8 +386,6 @@ void testRouterConnection(const AtamsTestHarness::TestOptions_t &options)
   const std::vector<uint8_t> bytes {0x01U, 0x02U, 0x03U, 0x04U, 0x05U, 0x06U, 0x07U, 0x08U,
                                     0x09U, 0x0AU, 0x0BU, 0x0CU, 0x0DU, 0x0EU, 0x0FU, 0x00U};
 
-  router.setEcho(false);
-
   /* Disconnected receiver */
   HARNESS_CHECK(router.isConnected(node1));
   HARNESS_REQUIRE(router.setConnected(node1, false));
@@ -378,11 +395,14 @@ void testRouterConnection(const AtamsTestHarness::TestOptions_t &options)
   HARNESS_CHECK(node1Recorder.getReceivedBytes().empty());
   HARNESS_CHECK(node2Recorder.getReceivedBytes() == bytes);
 
-  /* Disconnected sender reaches no one, but its transmission completes */
+  /* Disconnected sender reaches no one, itself included, but its transmission completes */
+  hubRecorder.clear();
+  node2Recorder.clear();
   HARNESS_REQUIRE(router.transmit(node1, bytes.data(), static_cast<uint16_t>(bytes.size())));
   router.update();
-  HARNESS_CHECK_EQ(hubRecorder.getReceivedBytes().size(), 0U);
-  HARNESS_CHECK_EQ(node2Recorder.getReceivedBytes().size(), bytes.size());
+  HARNESS_CHECK(hubRecorder.getReceivedBytes().empty());
+  HARNESS_CHECK(node1Recorder.getReceivedBytes().empty());
+  HARNESS_CHECK(node2Recorder.getReceivedBytes().empty());
   HARNESS_CHECK_EQ(node1Recorder.getTransmitCompleteCount(), 1U);
   HARNESS_CHECK(!router.getTrafficLog().back().senderConnected);
 
@@ -392,26 +412,31 @@ void testRouterConnection(const AtamsTestHarness::TestOptions_t &options)
   router.update();
   HARNESS_CHECK(node1Recorder.getReceivedBytes() == bytes);
 
-  /* Disconnecting part way through a chunked delivery drops the rest */
+  /* Disconnected for one piece of a chunked transmission: that piece is missed */
   node1Recorder.clear();
   node2Recorder.clear();
-  HARNESS_REQUIRE(router.setChunking(true, options.seed, CHUNK_MAX_LENGTH));
+  HARNESS_REQUIRE(router.setChunking(true, CHUNK_SEED, CHUNK_MAX_LENGTH));
   HARNESS_REQUIRE(router.transmit(hub, bytes.data(), static_cast<uint16_t>(bytes.size())));
   router.update();
   HARNESS_REQUIRE(router.setConnected(node1, false));
+  router.update();
   HARNESS_REQUIRE(router.setConnected(node1, true));
   drain(router);
-  HARNESS_CHECK((node1Recorder.getReceivedBytes().size() >= 1U) && (node1Recorder.getReceivedBytes().size() <= CHUNK_MAX_LENGTH));
   HARNESS_CHECK(node2Recorder.getReceivedBytes() == bytes);
+  HARNESS_REQUIRE_EQ(node2Recorder.getChunkLengths().size(), node1Recorder.getChunkLengths().size() + 1U);
+  HARNESS_CHECK_EQ(node1Recorder.getReceivedBytes().size(), bytes.size() - node2Recorder.getChunkLengths()[1U]);
 
-  /* Stopping receive part way through a chunked delivery drops the rest */
+  /* Not receiving for one piece of a chunked transmission: that piece is missed */
   node1Recorder.clear();
+  node2Recorder.clear();
   HARNESS_REQUIRE(router.transmit(hub, bytes.data(), static_cast<uint16_t>(bytes.size())));
   router.update();
   HARNESS_REQUIRE(router.setReceiving(node1, false));
+  router.update();
   HARNESS_REQUIRE(router.setReceiving(node1, true));
   drain(router);
-  HARNESS_CHECK((node1Recorder.getReceivedBytes().size() >= 1U) && (node1Recorder.getReceivedBytes().size() <= CHUNK_MAX_LENGTH));
+  HARNESS_REQUIRE_EQ(node2Recorder.getChunkLengths().size(), node1Recorder.getChunkLengths().size() + 1U);
+  HARNESS_CHECK_EQ(node1Recorder.getReceivedBytes().size(), bytes.size() - node2Recorder.getChunkLengths()[1U]);
 
   /* Invalid arguments */
   HARNESS_CHECK(!router.setChunking(true, 0U, 0U));
@@ -420,12 +445,69 @@ void testRouterConnection(const AtamsTestHarness::TestOptions_t &options)
 }
 
 /**
+ * @brief cancelTransmissions() stops a device's transmission part way onto the bus and
+ *        drops its queued ones, with no transmit completion, marks them cancelled in the
+ *        traffic log, and leaves other devices' transmissions alone.
+ */
+void testRouterCancelTransmissions(const AtamsTestHarness::Mode_t mode)
+{
+  static_cast<void>(mode);
+
+  AtamsTestHarness::Router router;
+  RecordingDevice          hubRecorder;
+  RecordingDevice          nodeRecorder;
+
+  const AtamsTestHarness::DeviceID_t hub  {addRecordingDevice(router, "Hub",  hubRecorder)};
+  const AtamsTestHarness::DeviceID_t node {addRecordingDevice(router, "Node", nodeRecorder)};
+
+  /* Longer than CHUNK_MAX_LENGTH, so the first update cannot send all of it */
+  const std::vector<uint8_t> nodeBytes {0x01U, 0x02U, 0x03U, 0x04U, 0x05U, 0x06U, 0x07U, 0x08U, 0x00U};
+  const std::vector<uint8_t> hubBytes  {0x11U, 0x12U, 0x00U};
+
+  HARNESS_REQUIRE(router.setChunking(true, CHUNK_SEED, CHUNK_MAX_LENGTH));
+
+  HARNESS_REQUIRE(router.transmit(node, nodeBytes.data(), static_cast<uint16_t>(nodeBytes.size())));
+  HARNESS_REQUIRE(router.transmit(node, nodeBytes.data(), static_cast<uint16_t>(nodeBytes.size())));
+  HARNESS_REQUIRE(router.transmit(hub,  hubBytes.data(),  static_cast<uint16_t>(hubBytes.size())));
+
+  router.update();
+
+  const std::vector<uint8_t> firstPiece {hubRecorder.getReceivedBytes()};
+
+  HARNESS_REQUIRE(router.cancelTransmissions(node));
+
+  drain(router);
+
+  /* Check only the first piece of the Node's packets reached the bus, followed by the Hub's packet */
+  std::vector<uint8_t> expected {firstPiece};
+  expected.insert(expected.end(), hubBytes.begin(), hubBytes.end());
+
+  HARNESS_CHECK(hubRecorder.getReceivedBytes() == expected);
+  HARNESS_CHECK(nodeRecorder.getReceivedBytes() == expected);
+
+  /* Check the cancelled transmissions never complete, and the Hub's does */
+  HARNESS_CHECK_EQ(nodeRecorder.getTransmitCompleteCount(), 0U);
+  HARNESS_CHECK_EQ(hubRecorder.getTransmitCompleteCount(),  1U);
+
+  /* Check the traffic log marks only the cancelled transmissions */
+  const std::vector<AtamsTestHarness::TrafficLogEntry> log {router.getTrafficLog()};
+
+  HARNESS_REQUIRE_EQ(log.size(), 3U);
+  HARNESS_CHECK(log[0U].cancelled);
+  HARNESS_CHECK(log[1U].cancelled);
+  HARNESS_CHECK(!log[2U].cancelled);
+
+  /* Invalid argument */
+  HARNESS_CHECK(!router.cancelTransmissions(AtamsTestHarness::ROUTER_DEVICE_ID_NONE));
+}
+
+/**
  * @brief The traffic log records every transmission with its sender and bytes,
  *        decodes packet headers, and keeps only the newest entries.
  */
-void testRouterTrafficLog(const AtamsTestHarness::TestOptions_t &options)
+void testRouterTrafficLog(const AtamsTestHarness::Mode_t mode)
 {
-  static_cast<void>(options);
+  static_cast<void>(mode);
 
   AtamsTestHarness::Router router;
 
@@ -490,9 +572,9 @@ void testRouterTrafficLog(const AtamsTestHarness::TestOptions_t &options)
  * @brief waitForTraffic() times out when nothing is sent, and wakes promptly when
  *        another thread transmits.
  */
-void testRouterWaitForTraffic(const AtamsTestHarness::TestOptions_t &options)
+void testRouterWaitForTraffic(const AtamsTestHarness::Mode_t mode)
 {
-  static_cast<void>(options);
+  static_cast<void>(mode);
 
   AtamsTestHarness::Router router;
 

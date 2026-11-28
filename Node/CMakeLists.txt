@@ -34,6 +34,13 @@ if(NOT DEFINED ATAMS_NODE_CORE)
     set(ATAMS_NODE_CORE COMMS)
 endif()
 
+# Optional: suffix added to the Node target names (AtamsNodeComms<suffix>,
+# Atams::NodeComms<suffix>, and the same for App), so one build can add this folder more
+# than once with different binary folders. Defaults to empty.
+if(NOT DEFINED ATAMS_NODE_TARGET_SUFFIX)
+    set(ATAMS_NODE_TARGET_SUFFIX "")
+endif()
+
 if(NOT ATAMS_NODE_CORE MATCHES "^(COMMS|APP|BOTH)$")
     message(FATAL_ERROR "ATAMS_NODE_CORE is '${ATAMS_NODE_CORE}'. Valid values are COMMS, APP or BOTH.")
 endif()
@@ -120,16 +127,16 @@ file(GLOB_RECURSE ATAMS_NODE_MAPS_SOURCES
 set(ATAMS_NODE_TARGETS "")
 
 if(ATAMS_NODE_BUILD_COMMS)
-    add_library(AtamsNodeComms ${ATAMS_NODE_SHARED_SOURCES} ${ATAMS_NODE_COMMS_SOURCES} ${ATAMS_NODE_MAPS_SOURCES})
-    list(APPEND ATAMS_NODE_TARGETS AtamsNodeComms)
+    add_library(AtamsNodeComms${ATAMS_NODE_TARGET_SUFFIX} ${ATAMS_NODE_SHARED_SOURCES} ${ATAMS_NODE_COMMS_SOURCES} ${ATAMS_NODE_MAPS_SOURCES})
+    list(APPEND ATAMS_NODE_TARGETS AtamsNodeComms${ATAMS_NODE_TARGET_SUFFIX})
 
     # Selects the Comms Core includes in the generated Memory Map files
-    target_compile_definitions(AtamsNodeComms PRIVATE COMMS_CORE_DETECT=1)
+    target_compile_definitions(AtamsNodeComms${ATAMS_NODE_TARGET_SUFFIX} PRIVATE COMMS_CORE_DETECT=1)
 endif()
 
 if(ATAMS_NODE_BUILD_APP)
-    add_library(AtamsNodeApp ${ATAMS_NODE_SHARED_SOURCES} ${ATAMS_NODE_APP_SOURCES} ${ATAMS_NODE_MAPS_SOURCES})
-    list(APPEND ATAMS_NODE_TARGETS AtamsNodeApp)
+    add_library(AtamsNodeApp${ATAMS_NODE_TARGET_SUFFIX} ${ATAMS_NODE_SHARED_SOURCES} ${ATAMS_NODE_APP_SOURCES} ${ATAMS_NODE_MAPS_SOURCES})
+    list(APPEND ATAMS_NODE_TARGETS AtamsNodeApp${ATAMS_NODE_TARGET_SUFFIX})
 endif()
 
 # Optional extras for the Platform files, applied to every Node target:
@@ -159,8 +166,8 @@ foreach(ATAMS_NODE_TARGET ${ATAMS_NODE_TARGETS})
 endforeach()
 
 if(ATAMS_NODE_BUILD_COMMS)
-    add_library(Atams::NodeComms ALIAS AtamsNodeComms)
+    add_library(Atams::NodeComms${ATAMS_NODE_TARGET_SUFFIX} ALIAS AtamsNodeComms${ATAMS_NODE_TARGET_SUFFIX})
 endif()
 if(ATAMS_NODE_BUILD_APP)
-    add_library(Atams::NodeApp ALIAS AtamsNodeApp)
+    add_library(Atams::NodeApp${ATAMS_NODE_TARGET_SUFFIX} ALIAS AtamsNodeApp${ATAMS_NODE_TARGET_SUFFIX})
 endif()

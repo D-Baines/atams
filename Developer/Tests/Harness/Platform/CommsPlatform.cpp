@@ -100,6 +100,8 @@ public AtamsTestHarness::RouterCallbackHandler
 
   bool isTransmitBusy(void);
 
+  void resetHardware(void);
+
   void reset(void);
 
   private:
@@ -142,6 +144,7 @@ static bool                              s_nvmUnitWritten[NVM_NUMBER_OF_UNITS];
 
 /* Mirrors the library's configuration state, so it is not cleared between tests */
 static std::atomic<bool>                 s_inConfigurationState {false};
+static std::atomic<bool>                 s_configurationAllowed {true};
 
 /*************************************************************************************/
 /* CommsPeripheral - PUBLIC FUNCTION DEFINITIONS                                     */
@@ -222,6 +225,26 @@ bool CommsPeripheral::isTransmitBusy(void)
   std::lock_guard<std::mutex> lock(transmitMutex_);
 
   return (transmitBusy_);
+}
+
+/**
+ * @brief Stops reception and any transmission, as a reset of the peripheral would. Bytes
+ *        not yet on the bus are never sent, and the cancelled transmission never completes.
+ *        Stays attached to the router.
+ */
+void CommsPeripheral::resetHardware(void)
+{
+  if (routerPtr_ == nullptr) return; /* Early Return */
+
+  stopReceive();
+
+  static_cast<void>(routerPtr_->cancelTransmissions(device_));
+
+  std::lock_guard<std::mutex> lock(transmitMutex_);
+
+  transmitBusy_      = false;
+  transmitBufferPtr_ = nullptr;
+  transmitCopy_.clear();
 }
 
 /**
@@ -439,6 +462,9 @@ bool writeToNVM(const uint32_t writeIndex, const uint8_t (&nvmUnit)[NodePlatform
  */
 bool enterConfigurationState(void)
 {
+  /* A refused entry is not paired with an exit */
+  if (!s_configurationAllowed.load()) return (false); /* Early Return */
+
   if (s_inConfigurationState.exchange(true))
   {
     AtamsTestHarness::reportBackgroundFailure(__FILE__, __LINE__, "enterConfigurationState: already in the configuration state");
@@ -464,13 +490,20 @@ void setBitrate(const Atams::BitrateOption_t bitrateOption)
 }
 
 /**
- * @brief No harness test resets a Node yet, so an unexpected reset fails the test.
+ * @brief Resets the Node's hardware: reception stops and any transmission stops part way,
+ *        so bytes not yet on the bus are never sent. NVM and the router attachment are kept.
+ *
+ * @details A real reset does not return. The harness cannot stop the library's thread, so
+ *          this returns and the library carries on, but hears nothing and so stays silent
+ *          until it is re-initialised, which is the boot. Tests power cycle the Node with
+ *          this followed by initSingleCore(). Only call from a test while no thread is
+ *          running the Node library's update functions.
  */
 Atams::Error_t resetNode(void)
 {
-  AtamsTestHarness::reportBackgroundFailure(__FILE__, __LINE__, "resetNode: not supported by the harness");
+  s_commsPeripheral.resetHardware();
 
-  return (Atams::ERROR_PLATFORM);
+  return (Atams::ERROR_NONE);
 }
 
 /*************************************************************************************/
@@ -486,12 +519,23 @@ void attachToRouter(AtamsTestHarness::Router &router, const AtamsTestHarness::De
 }
 
 /**
+ * @brief Sets whether enterConfigurationState() allows entry, as a Node application that
+ *        refuses configuration would. Allowed by default.
+ */
+void setConfigurationAllowed(const bool allowed)
+{
+  s_configurationAllowed.store(allowed);
+}
+
+/**
  * @brief Returns the Platform to its power-on state. Called by the test runner before each
  *        test, when no Node or router threads are running.
  */
 void resetForNextTest(void)
 {
   s_commsPeripheral.reset();
+
+  s_configurationAllowed.store(true);
 
   std::lock_guard<std::mutex> lock(s_nvmMutex);
 

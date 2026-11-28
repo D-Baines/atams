@@ -90,7 +90,7 @@ DeviceID_t Router::addDevice(const char *name)
  *
  * @param  device     The device.
  * @param  handlerPtr The handler, or nullptr for none. Must stay valid until replaced or
- *                    cleared. Clearing also drops any bytes still waiting for delivery.
+ *                    cleared. A device with no handler receives nothing.
  *
  * @return false if the device ID is invalid.
  *
@@ -107,18 +107,15 @@ bool Router::setCallbackHandler(const DeviceID_t device, RouterCallbackHandler *
 
   devices_[device].handlerPtr = handlerPtr;
 
-  if (handlerPtr == nullptr) devices_[device].stream.clear();
-
   return (true);
 }
 
 /**
- * @brief  Start or stop a device receiving. A device that is not receiving drops the
- *         bytes sent to it, but its transmissions still complete.
+ * @brief  Start or stop a device receiving. A device that is not receiving misses the
+ *         bytes put on the bus, but its transmissions still complete.
  *
  * @param  device    The device.
- * @param  receiving true to receive. Stopping also drops any bytes still waiting for
- *                   delivery to the device.
+ * @param  receiving true to receive.
  *
  * @return false if the device ID is invalid.
  *
@@ -134,17 +131,15 @@ bool Router::setReceiving(const DeviceID_t device, const bool receiving)
 
   devices_[device].receiving = receiving;
 
-  if (!receiving) devices_[device].stream.clear();
-
   return (true);
 }
 
 /**
  * @brief  Connect a device to, or disconnect it from, the bus.
  *
- * @details A disconnected device receives nothing, and its transmissions reach no one
- *          but still complete. Disconnecting drops any bytes still waiting for delivery
- *          to the device, as unplugging a cable part way through a packet would.
+ * @details A disconnected device misses the bytes put on the bus, as unplugging a cable
+ *          part way through a packet would, and its transmissions reach no one but still
+ *          complete.
  *
  * @return false if the device ID is invalid.
  *
@@ -161,8 +156,6 @@ bool Router::setConnected(const DeviceID_t device, const bool connected)
 
   devices_[device].connected = connected;
 
-  if (!connected) devices_[device].stream.clear();
-
   return (true);
 }
 
@@ -178,25 +171,14 @@ bool Router::isConnected(const DeviceID_t device) const
 }
 
 /**
- * @brief Set whether a device receives its own transmissions. On by default.
- */
-void Router::setEcho(const bool enabled)
-{
-  std::lock_guard<std::mutex> lock(stateMutex_);
-
-  echoEnabled_ = enabled;
-}
-
-/**
- * @brief  Turn chunked delivery on or off.
+ * @brief  Turn chunked sending on or off.
  *
- * @details While on, each update() delivers one piece of each receiver's waiting bytes,
- *          with a random length from 1 to maxChunkLength. While off, each update()
- *          delivers every transmission it puts on the bus whole. Intended to be set
- *          before any traffic; turning chunking off drops any bytes still waiting for
- *          chunked delivery.
+ * @details While on, each update() puts one piece of the oldest transmission on the bus,
+ *          with a random length from 1 to maxChunkLength. While off, each update() puts
+ *          every queued transmission on the bus whole. Turning chunking off part way
+ *          through a transmission puts the rest of it on the bus at the next update().
  *
- * @param  enabled        true to chunk deliveries.
+ * @param  enabled        true to chunk sending.
  * @param  seed           Seeds the piece lengths, so a run can be repeated exactly.
  * @param  maxChunkLength Longest piece delivered. Ignored when disabled.
  *
@@ -214,10 +196,6 @@ bool Router::setChunking(const bool enabled, const uint32_t seed, const uint16_t
   {
     maxChunkLength_ = maxChunkLength;
     random_.seed(seed);
-  }
-  else
-  {
-    for (uint8_t device = 0U; device < deviceCount_; device++) devices_[device].stream.clear();
   }
 
   return (true);
@@ -254,6 +232,7 @@ bool Router::transmit(const DeviceID_t sender, const uint8_t *bytesPtr, const ui
 
     Transmission transmission;
 
+    transmission.sequence        = entry.sequence;
     transmission.sender          = sender;
     transmission.senderConnected = entry.senderConnected;
     transmission.bytes           = entry.bytes;
@@ -271,15 +250,53 @@ bool Router::transmit(const DeviceID_t sender, const uint8_t *bytesPtr, const ui
 }
 
 /**
- * @brief Deliver queued transmissions.
+ * @brief  Stop a device's transmissions, as a reset of its peripheral would.
  *
- * @details Puts every queued transmission on the bus in transmit order, delivering it
- *          to every connected, receiving device with a callback handler (and to the
- *          sender only when echo is on), then calls the sender's
- *          onRouterTransmitComplete() once per transmission. Receive callbacks are
+ * @details Drops every queued transmission from the sender, including one part way onto
+ *          the bus with chunking on, whose receivers keep only the pieces already sent.
+ *          No transmit complete callback is called for them, and their traffic log
+ *          entries are marked cancelled.
+ *
+ * @return false if the device ID is invalid.
+ *
+ * @note   Waits for any update() in progress to finish its callbacks. Must not be called
+ *         from a handler callback.
+ */
+bool Router::cancelTransmissions(const DeviceID_t sender)
+{
+  std::lock_guard<std::mutex> deliveryLock(deliveryMutex_);
+  std::lock_guard<std::mutex> lock(stateMutex_);
+
+  if (!isValidDevice(sender)) return (false); /* Early Return */
+
+  std::deque<Transmission>::iterator transmissionIt {transmitQueue_.begin()};
+
+  while (transmissionIt != transmitQueue_.end())
+  {
+    if (transmissionIt->sender == sender)
+    {
+      markCancelledInLog(transmissionIt->sequence);
+      transmissionIt = transmitQueue_.erase(transmissionIt);
+    }
+    else
+    {
+      transmissionIt++;
+    }
+  }
+
+  return (true);
+}
+
+/**
+ * @brief Put queued transmissions on the bus.
+ *
+ * @details With chunking off, puts every queued transmission on the bus whole, in
+ *          transmit order. With chunking on, puts one piece of the oldest transmission
+ *          on the bus. Each piece goes to every connected, receiving device with a
+ *          callback handler, the sender included. Once all of a transmission is on the
+ *          bus, the sender's onRouterTransmitComplete() is called. Receive callbacks are
  *          called before transmit complete callbacks, as echoed bytes arrive before a
- *          transmission ends on real hardware. With chunking on, receivers get one
- *          piece of their waiting bytes.
+ *          transmission ends on real hardware.
  *
  *          Callbacks are called with deliveryMutex_ held but not stateMutex_, so they
  *          may call transmit().
@@ -294,51 +311,24 @@ void Router::update(void)
   {
     std::lock_guard<std::mutex> lock(stateMutex_);
 
-    for (const Transmission &transmission : transmitQueue_)
+    bool busFree {true};
+
+    /* Chunked sending puts one piece on the bus per update, so the loop ends after one pass */
+    while (busFree && !transmitQueue_.empty())
     {
-      RouterCallbackHandler *senderHandlerPtr {devices_[transmission.sender].handlerPtr};
+      Transmission  &transmission {transmitQueue_.front()};
+      const uint16_t maxLength    {chunkingEnabled_ ? getRandomChunkLength() : static_cast<uint16_t>(transmission.bytes.size())};
 
-      if (senderHandlerPtr != nullptr) transmitCompletes.push_back(senderHandlerPtr);
-
-      if (!transmission.senderConnected) continue;
-
-      for (uint8_t device = 0U; device < deviceCount_; device++)
+      if (putOnBus(transmission, maxLength, deliveries))
       {
-        Device &receiver {devices_[device]};
+        RouterCallbackHandler *senderHandlerPtr {devices_[transmission.sender].handlerPtr};
 
-        if (!isReceiver(receiver)) continue;
+        if (senderHandlerPtr != nullptr) transmitCompletes.push_back(senderHandlerPtr);
 
-        if (!echoEnabled_ && (device == transmission.sender)) continue;
-
-        if (chunkingEnabled_)
-        {
-          receiver.stream.insert(receiver.stream.end(), transmission.bytes.begin(), transmission.bytes.end());
-        }
-        else
-        {
-          deliveries.push_back(Delivery{receiver.handlerPtr, transmission.bytes});
-        }
+        transmitQueue_.pop_front();
       }
-    }
 
-    transmitQueue_.clear();
-
-    if (chunkingEnabled_)
-    {
-      for (uint8_t device = 0U; device < deviceCount_; device++)
-      {
-        Device &receiver {devices_[device]};
-
-        if (receiver.stream.empty()) continue;
-
-        const uint16_t waitingLength {static_cast<uint16_t>(receiver.stream.size())};
-        const uint16_t randomLength  {getRandomChunkLength()};
-        const uint16_t chunkLength   {(randomLength < waitingLength) ? randomLength : waitingLength};
-
-        deliveries.push_back(Delivery{receiver.handlerPtr,
-                                        std::vector<uint8_t>(receiver.stream.begin(), receiver.stream.begin() + chunkLength)});
-        receiver.stream.erase(receiver.stream.begin(), receiver.stream.begin() + chunkLength);
-      }
+      busFree = !chunkingEnabled_;
     }
   }
 
@@ -362,8 +352,8 @@ void Router::update(void)
  *
  * @param  timeoutMs Longest time to wait. 0 checks without waiting.
  *
- * @return true if a transmission is queued or bytes are waiting for chunked delivery.
- *         Returns as soon as either is true, including straight away.
+ * @return true if a transmission is queued or part way onto the bus. Returns as soon as
+ *         one is, including straight away.
  */
 bool Router::waitForTraffic(const uint32_t timeoutMs)
 {
@@ -408,12 +398,13 @@ void Router::printTrafficLog(const uint16_t lastEntries) const
   {
     const TrafficLogEntry &entry {trafficLog_[entryIndex]};
 
-    printf("#%-6u %8u ms  %-10s %3u bytes%s\n",
+    printf("#%-6u %8u ms  %-10s %3u bytes%s%s\n",
            static_cast<unsigned>(entry.sequence),
            static_cast<unsigned>(entry.timeMs),
            devices_[entry.sender].name,
            static_cast<unsigned>(entry.bytes.size()),
-           entry.senderConnected ? "" : "  (sender disconnected)");
+           entry.senderConnected ? "" : "  (sender disconnected)",
+           entry.cancelled       ? "  (cancelled)"          : "");
 
     for (const PacketInfo_t &packet : entry.packets)
     {
@@ -470,14 +461,51 @@ bool Router::isReceiver(const Device &device) const
  */
 bool Router::hasPendingTraffic(void) const
 {
-  if (!transmitQueue_.empty()) return (true); /* Early Return */
+  return (!transmitQueue_.empty());
+}
 
-  for (uint8_t device = 0U; device < deviceCount_; device++)
+/**
+ * @brief  Put up to maxLength more bytes of a transmission on the bus, adding a delivery
+ *         of them for every receiver. A disconnected sender's bytes reach no one.
+ *
+ * @return true once all of the transmission is on the bus.
+ *
+ * @note   Caller must hold stateMutex_.
+ */
+bool Router::putOnBus(Transmission &transmission, const uint16_t maxLength, std::vector<Delivery> &deliveries)
+{
+  const uint16_t remainingLength {static_cast<uint16_t>(transmission.bytes.size() - transmission.sentLength)};
+  const uint16_t pieceLength     {(maxLength < remainingLength) ? maxLength : remainingLength};
+
+  const std::vector<uint8_t>::const_iterator pieceStart {transmission.bytes.begin() + transmission.sentLength};
+  const std::vector<uint8_t>::const_iterator pieceEnd   {pieceStart + pieceLength};
+
+  if (transmission.senderConnected)
   {
-    if (!devices_[device].stream.empty()) return (true); /* Early Return */
+    for (uint8_t device = 0U; device < deviceCount_; device++)
+    {
+      const Device &receiver {devices_[device]};
+
+      if (isReceiver(receiver)) deliveries.push_back(Delivery{receiver.handlerPtr, std::vector<uint8_t>(pieceStart, pieceEnd)});
+    }
   }
 
-  return (false);
+  transmission.sentLength = static_cast<uint16_t>(transmission.sentLength + pieceLength);
+
+  return (transmission.sentLength == transmission.bytes.size());
+}
+
+/**
+ * @brief  Mark a transmission's traffic log entry as cancelled, if it is still in the log.
+ *
+ * @note   Caller must hold stateMutex_.
+ */
+void Router::markCancelledInLog(const uint32_t sequence)
+{
+  for (TrafficLogEntry &entry : trafficLog_)
+  {
+    if (entry.sequence == sequence) entry.cancelled = true;
+  }
 }
 
 /**

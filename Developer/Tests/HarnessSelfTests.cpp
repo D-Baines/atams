@@ -28,7 +28,7 @@
 #include <thread>
 
 #include "Harness/Assertions.hpp"
-#include "Harness/HarnessTypedefs.hpp"
+#include "Harness/StepLoop.hpp"
 #include "Harness/TestUtilities.hpp"
 
 /*************************************************************************************/
@@ -45,9 +45,9 @@ namespace AtamsTests {
  * @brief The platform clock moves forward and sleeps last at least as long as asked,
  *        so test timeouts behave as expected.
  */
-void testHarnessClockDeadline(const AtamsTestHarness::TestOptions_t &options)
+void testHarnessClockDeadline(const AtamsTestHarness::Mode_t mode)
 {
-  static_cast<void>(options);
+  static_cast<void>(mode);
 
   const uint32_t             startTime {AtamsTestHarness::getMillis()};
   AtamsTestHarness::Deadline deadline(20U);

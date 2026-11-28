@@ -534,7 +534,7 @@ template<typename T>
 void NodeActions::cancelConfigProcess(ProcessHandler<T> &process, Atams::Error_t error)
 {
   process.specificState = T::CANCEL_CONFIG;
-  process.cancelError   = error;
+  process.cancelError   = getMissingDataError(process.nodePtr, error); /* Before the cancel's own cycles replace the bus error */
   process.clearUniversalRequests(); /* Stop any parent requests before exiting config */
   beginConfigStateExit(*process.nodePtr, false, std::nullopt);
 }
@@ -910,6 +910,25 @@ Atams::Error_t NodeActions::setBusIDsCheck(NodeActions &actionsHandler, Atams::N
   return (error);
 }
 
+/* Data that never arrived is reported as the Node's bus error instead, when it has one (e.g. a NACK or a response
+   timeout), as that is the cause. Any other error is returned unchanged. */
+Atams::Error_t NodeActions::getMissingDataError(Atams::Node *nodePtr, const Atams::Error_t error)
+{
+  const bool dataMissing {(error == Atams::ERROR_ACK_NOT_RECEIVED  ) || 
+                          (error == Atams::ERROR_NEW_DATA_NOT_READY) };
+
+  Atams::Error_t reportedError {error};
+
+  if ((dataMissing                                ) && 
+      (nodePtr                != nullptr          ) && 
+      (nodePtr->getBusError() != Atams::ERROR_NONE) )
+  {
+    reportedError = nodePtr->getBusError();
+  }
+
+  return (reportedError);
+}
+
 void NodeActions::beginReadMultiVarsOrderedImpl(ReadMultiVarsContext &context, Node &node, Atams::VarID_t firstVarID, Atams::VarID_t lastVarID)
 {
   context.groupStart = firstVarID;
@@ -1069,7 +1088,7 @@ void NodeActions::ProcessHandler<T>::resetAndAssignNode(Node &node)
 template <typename T>
 void NodeActions::ProcessHandler<T>::terminate(Atams::Error_t exitError)
 {
-  this->error_        = exitError;
+  this->error_        = getMissingDataError(this->nodePtr, exitError);
   this->specificState = T::ERROR;
   this->processState_ = Atams::PROCESS_ERROR;
   this->clearUniversalRequests();

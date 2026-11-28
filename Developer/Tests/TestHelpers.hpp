@@ -4,7 +4,8 @@
   *
   * @author  D. Baines
   *
-  * @brief   Helpers shared by test files that use the Node library.
+  * @brief   Helpers shared by test files to set up the Hub and Node libraries and
+  *          run Hub processes.
   *
   * @version v1.0
   ******************************************************************************
@@ -27,7 +28,13 @@
 /* INCLUDES                                                                          */
 /*************************************************************************************/
 
+#include <stdint.h>
+#include <vector>
+
 #include "Harness/Router.hpp"
+#include "Harness/StepLoop.hpp"
+#include "Hub/Bus.hpp"
+#include "Hub/Node.hpp"
 
 /*************************************************************************************/
 /* NAMESPACE                                                                         */
@@ -36,12 +43,58 @@
 namespace AtamsTests {
 
 /*************************************************************************************/
+/* PUBLIC TYPEDEFS                                                                   */
+/*************************************************************************************/
+
+/** @brief Router device of each Node added by addTestNodes(), by Node index */
+typedef std::vector<AtamsTestHarness::DeviceID_t> TestNodeDevices_t;
+
+/** @brief Hub update cycle run functions, each with a polling and a blocking version */
+enum UpdateCycleFunction_t : uint8_t
+{
+  UPDATE_CYCLE_SYNC                = 0U,
+  UPDATE_CYCLE_ASYNC               = 1U,
+  UPDATE_CYCLE_SINGLE_NODE         = 2U,
+  NUMBER_OF_UPDATE_CYCLE_FUNCTIONS = 3U
+};
+
+/*************************************************************************************/
 /* PUBLIC FUNCTION DECLARATIONS                                                      */
 /*************************************************************************************/
+
+Atams::HubPlatform::BusPeripheral::UserData_t addHubDevice(AtamsTestHarness::Router &router);
 
 void attachNode(AtamsTestHarness::Router &router);
 
 void attachAndInitNode(AtamsTestHarness::Router &router);
+
+Atams::Error_t powerCycleNode(void);
+
+TestNodeDevices_t addTestNodes(AtamsTestHarness::Router   &router,
+                               AtamsTestHarness::StepLoop &loop,
+                               const uint16_t              nodeCount);
+
+void configureTestNodes(AtamsTestHarness::Router       &router,
+                        AtamsTestHarness::StepLoop     &loop,
+                        Atams::Bus                     &bus,
+                        const TestNodeDevices_t        &devices,
+                        std::vector<Atams::Node>       &hubNodes,
+                        const Atams::Node::MemoryMap_t &hubMemoryMap);
+
+Atams::ProcessState_t runBusInit(Atams::Bus &bus, AtamsTestHarness::StepLoop &loop, Atams::Error_t &error);
+
+Atams::ProcessState_t runNodeConfig(Atams::Bus                 &bus,
+                                    AtamsTestHarness::StepLoop &loop,
+                                    const Atams::NodeConfig_t  &config,
+                                    Atams::Error_t             &error);
+
+Atams::ProcessState_t runUpdateCycle(Atams::Bus                  &bus,
+                                     AtamsTestHarness::StepLoop  &loop,
+                                     Atams::Node                 &hubNode,
+                                     const UpdateCycleFunction_t  cycleFunction,
+                                     Atams::Error_t              &error);
+
+const char * getUpdateCycleFunctionName(const UpdateCycleFunction_t cycleFunction);
 
 } /* End Namespace - AtamsTests */
 

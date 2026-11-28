@@ -370,7 +370,8 @@ Atams::ProcessState_t Bus::updateBusInitProcess(Atams::Error_t &error)
     return (processState); /* Early Return */
   }
 
-  /* Cycle error ignored - missed responses are expected (e.g. during flash writes) and handled by the sub-processes */
+  /* Cycle error not checked here - missed responses are expected (e.g. during flash writes) and handled by the
+     sub-processes, which report the Node's bus error from the cycle if data they need never arrives */
   if ((initState != Bus::InitState::START                                                        ) &&
       (runSingleNodeUpdateCycleCore(stepError, *initNodePtr, false) == Atams::PROCESS_IN_PROGRESS) )
   {
@@ -863,7 +864,8 @@ Atams::ProcessState_t Bus::updateSetNodeConfigProcess(Atams::Error_t &error)
     return (processState); /* Early Return */
   }
 
-  /* Cycle error ignored - missed responses are expected (e.g. during flash writes) and handled by the sub-processes */
+  /* Cycle error not checked here - missed responses are expected (e.g. during flash writes) and handled by the
+     sub-processes, which report the Node's bus error from the cycle if data they need never arrives */
   if ((configUpdateState != Bus::ConfigUpdateState::START                           ) &&
       (runSingleNodeUpdateCycleCore(stepError, dummyNode_, false) == Atams::PROCESS_IN_PROGRESS) )
   {

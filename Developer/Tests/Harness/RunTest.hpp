@@ -1,20 +1,14 @@
 /**
   ******************************************************************************
-  * @file    TestRunner.hpp
+  * @file    RunTest.hpp
   *
   * @author  D. Baines
   *
-  * @brief   Test runner for the Atams host test harness.
+  * @brief   Runs test functions and records their results.
   *
-  * @details TestRunner.cpp holds main(). It runs the tests in the registry returned
-  *          by getTestList() one after another in this process, each in the modes
-  *          it selects, and reports a result line per run.
-  *
-  *          Arguments:
-  *            --test <name>  Run only this test
-  *            --seed <N>     Seed for randomised tests (random if absent)
-  *            --list         Print the registered tests
-  *            --help         Print usage
+  * @details runTests() in Developer/Tests/TestRunner.cpp calls startTests() first,
+  *          runTest() once per test run, then finishTests() for the totals and the
+  *          exit code.
   *
   * @version v1.0
   ******************************************************************************
@@ -37,7 +31,9 @@
 /* INCLUDES                                                                          */
 /*************************************************************************************/
 
-#include "HarnessTypedefs.hpp"
+#include <stdint.h>
+
+#include "StepLoop.hpp"
 
 /*************************************************************************************/
 /* NAMESPACE                                                                         */
@@ -46,11 +42,21 @@
 namespace AtamsTestHarness {
 
 /*************************************************************************************/
+/* PUBLIC TYPEDEFS                                                                   */
+/*************************************************************************************/
+
+/** @brief Test function signature */
+typedef void (*TestFunction_t)(const Mode_t mode);
+
+/*************************************************************************************/
 /* PUBLIC FUNCTION DECLARATIONS                                                      */
 /*************************************************************************************/
 
-/* Defined in Developer/Tests/TestList.cpp */
-const TestList_t & getTestList(void);
+void startTests(void);
+
+void runTest(const char *name, const TestFunction_t function, const Mode_t mode);
+
+int32_t finishTests(void);
 
 } /* End Namespace - AtamsTestHarness */
 

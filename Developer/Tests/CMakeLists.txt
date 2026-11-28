@@ -55,21 +55,48 @@ set(ATAMS_HUB_MAPS_DIR      "${CMAKE_CURRENT_SOURCE_DIR}/Maps/Hub")
 set(ATAMS_HUB_USER_INCLUDES "${CMAKE_CURRENT_SOURCE_DIR}")
 add_subdirectory("${ATAMS_ROOT_DIR}/Hub" AtamsHub)
 
+# Node library copies, one per test Node. Each is the whole Node library built again,
+# because the library keeps its state in file-scope statics. Renamed copies are compiled
+# with -DAtams=<namespace>, which only that copy sees, and every copy gets
+# TestNodeInterface.cpp so tests can reach it. To add a copy, add a line below and add it
+# to TestNodeList.cpp.
 set(ATAMS_NODE_PLATFORM_DIR  "${CMAKE_CURRENT_SOURCE_DIR}/Harness/Platform")
 set(ATAMS_NODE_MAPS_DIR      "${CMAKE_CURRENT_SOURCE_DIR}/Maps/Node")
 set(ATAMS_NODE_USER_INCLUDES "${CMAKE_CURRENT_SOURCE_DIR}")
+set(ATAMS_NODE_USER_SOURCES  "${CMAKE_CURRENT_SOURCE_DIR}/TestNodeInterface.cpp")
 set(ATAMS_NODE_CORE          COMMS)
-add_subdirectory("${ATAMS_ROOT_DIR}/Node" AtamsNode)
+
+set(ATAMS_TESTS_NODE_TARGETS "")
+
+# SUFFIX is empty for the plain copy (namespace Atams, packet size from the harness
+# CommsPlatform.hpp default, which the test executable also sees)
+function(atams_tests_add_node SUFFIX NAMESPACE MAX_BUS_PACKET_SIZE)
+    set(ATAMS_NODE_TARGET_SUFFIX "${SUFFIX}")
+    add_subdirectory("${ATAMS_ROOT_DIR}/Node" "AtamsNode${SUFFIX}")
+
+    if(NOT SUFFIX STREQUAL "")
+        target_compile_definitions(AtamsNodeComms${SUFFIX} PRIVATE
+            Atams=${NAMESPACE}
+            ATAMS_TESTS_NODE_MAX_BUS_PACKET_SIZE=${MAX_BUS_PACKET_SIZE}U
+        )
+    endif()
+
+    set(ATAMS_TESTS_NODE_TARGETS ${ATAMS_TESTS_NODE_TARGETS} AtamsNodeComms${SUFFIX} PARENT_SCOPE)
+endfunction()
+
+atams_tests_add_node(""  Atams      96)  # The harness CommsPlatform.hpp default
+atams_tests_add_node("1" AtamsNode1 64)  # The protocol minimum
+atams_tests_add_node("2" AtamsNode2 128) # The harness Hub's size
+atams_tests_add_node("3" AtamsNode3 256) # Above the Hub's size, so the Hub's limit applies
 
 add_executable(AtamsHostTests
     Harness/Assertions.cpp
     Harness/BinarySemaphore.cpp
-    Harness/HubTestUtilities.cpp
     Harness/Router.cpp
+    Harness/RunTest.cpp
     Harness/StepLoop.cpp
-    Harness/TestRunner.cpp
     Harness/TestUtilities.cpp
-    TestList.cpp
+    TestRunner.cpp
     NodeTestMap.cpp
     HarnessSelfTests.cpp
     RouterTests.cpp
@@ -78,7 +105,9 @@ add_executable(AtamsHostTests
     HubBusTests.cpp
     NodeLibraryTests.cpp
     BusInitTests.cpp
+    ConfigTests.cpp
     TestHelpers.cpp
+    TestNodeList.cpp
     # The router decodes logged packets with the Shared COBS utilities
     "${ATAMS_ROOT_DIR}/Shared/Utilities/COBS.cpp"
 )
@@ -89,11 +118,11 @@ target_include_directories(AtamsHostTests PRIVATE
     "${ATAMS_ROOT_DIR}"
 )
 
-target_link_libraries(AtamsHostTests PRIVATE Atams::Hub Atams::NodeComms Threads::Threads)
+target_link_libraries(AtamsHostTests PRIVATE Atams::Hub ${ATAMS_TESTS_NODE_TARGETS} Threads::Threads)
 
 target_compile_definitions(AtamsHostTests PRIVATE ATAMS_TESTS_BUILD_NAME="${ATAMS_TESTS_BUILD_NAME}")
 
-foreach(ATAMS_TESTS_TARGET AtamsHostTests AtamsHub AtamsNodeComms)
+foreach(ATAMS_TESTS_TARGET AtamsHostTests AtamsHub ${ATAMS_TESTS_NODE_TARGETS})
     if(MSVC)
         target_compile_options(${ATAMS_TESTS_TARGET} PRIVATE /W4)
     else()

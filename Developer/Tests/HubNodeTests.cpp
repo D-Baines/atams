@@ -28,7 +28,7 @@
 #include <vector>
 
 #include "Harness/Assertions.hpp"
-#include "Harness/HarnessTypedefs.hpp"
+#include "Harness/StepLoop.hpp"
 #include "Hub/Node.hpp"
 #include "Maps/Hub/MapTest/MapTest.hpp"
 
@@ -245,9 +245,9 @@ static void fillPacketWithStreams(Atams::Node &node, const Atams::Access_t acces
 /**
  * @brief A Node without a Memory Map refuses every variable, before init() and after deinit().
  */
-void testHubNodeNoMemoryMap(const AtamsTestHarness::TestOptions_t &options)
+void testHubNodeNoMemoryMap(const AtamsTestHarness::Mode_t mode)
 {
-  static_cast<void>(options);
+  static_cast<void>(mode);
 
   Atams::Node node(TEST_NODE_ID);
 
@@ -264,9 +264,9 @@ void testHubNodeNoMemoryMap(const AtamsTestHarness::TestOptions_t &options)
 /**
  * @brief validateMemoryMap() and init() accept the test map and refuse maps that have been altered.
  */
-void testHubNodeInit(const AtamsTestHarness::TestOptions_t &options)
+void testHubNodeInit(const AtamsTestHarness::Mode_t mode)
 {
-  static_cast<void>(options);
+  static_cast<void>(mode);
 
   const Atams::HubSharedMemoryMap_t &goodSharedMap {Atams::MapTest::hubMemoryMap.sharedMap};
 
@@ -319,9 +319,9 @@ void testHubNodeInit(const AtamsTestHarness::TestOptions_t &options)
 /**
  * @brief setVar() and getVar() refuse invalid variable IDs, types and access.
  */
-void testHubNodeVarErrors(const AtamsTestHarness::TestOptions_t &options)
+void testHubNodeVarErrors(const AtamsTestHarness::Mode_t mode)
 {
-  static_cast<void>(options);
+  static_cast<void>(mode);
 
   Atams::Node node(TEST_NODE_ID);
 
@@ -358,9 +358,9 @@ void testHubNodeVarErrors(const AtamsTestHarness::TestOptions_t &options)
  * @brief setRequestPattern(), and the functions that call it, refuse invalid arguments and leave the
  *        request packet unchanged.
  */
-void testHubNodeRequestErrors(const AtamsTestHarness::TestOptions_t &options)
+void testHubNodeRequestErrors(const AtamsTestHarness::Mode_t mode)
 {
-  static_cast<void>(options);
+  static_cast<void>(mode);
 
   const Atams::Access_t         invalidAccess  {static_cast<Atams::Access_t>(Atams::ACCESS_WRITE + 1U)};
   const Atams::RequestPattern_t invalidPattern {Atams::NUMBER_OF_REQUEST_PATTERNS};
@@ -400,9 +400,9 @@ void testHubNodeRequestErrors(const AtamsTestHarness::TestOptions_t &options)
  * @brief Repeating a request adds nothing to the request packet or the write list, and changing it
  *        replaces the original request.
  */
-void testHubNodeRequestRepeat(const AtamsTestHarness::TestOptions_t &options)
+void testHubNodeRequestRepeat(const AtamsTestHarness::Mode_t mode)
 {
-  static_cast<void>(options);
+  static_cast<void>(mode);
 
   const uint16_t headerLength  {Atams::PACKET_HEADER_SIZE + Atams::DATAGRAM_SIZE_HEADER};
   const uint16_t payloadLength {sizeof(uint8_t)};
@@ -438,9 +438,9 @@ void testHubNodeRequestRepeat(const AtamsTestHarness::TestOptions_t &options)
  * @brief Before Bus init, requests are refused once the request packet or the expected response would
  *        exceed the protocol minimum packet size.
  */
-void testHubNodePacketLimits(const AtamsTestHarness::TestOptions_t &options)
+void testHubNodePacketLimits(const AtamsTestHarness::Mode_t mode)
 {
-  static_cast<void>(options);
+  static_cast<void>(mode);
 
   const uint16_t       fullLength    {Atams::PACKET_HEADER_SIZE + (UINT32_DATAGRAMS_THAT_FIT * UINT32_DATAGRAM_LENGTH)};
   const Atams::VarID_t overflowVarID {getUint32FillVarID(UINT32_DATAGRAMS_THAT_FIT)};
@@ -487,9 +487,9 @@ void testHubNodePacketLimits(const AtamsTestHarness::TestOptions_t &options)
  * @brief clearRequestPatterns() only removes requests inside a valid range, and
  *        clearAllRequestPatterns() removes them all.
  */
-void testHubNodeClearRequests(const AtamsTestHarness::TestOptions_t &options)
+void testHubNodeClearRequests(const AtamsTestHarness::Mode_t mode)
 {
-  static_cast<void>(options);
+  static_cast<void>(mode);
 
   const Atams::VarID_t varBefore {BlockPacketFill::VAR_WRITE_UINT32_1};
   const Atams::VarID_t varFirst  {BlockPacketFill::VAR_WRITE_UINT32_2};
@@ -533,9 +533,9 @@ void testHubNodeClearRequests(const AtamsTestHarness::TestOptions_t &options)
  * @brief With no responses received, the data ready and write ack flags are false and no new data
  *        can be read.
  */
-void testHubNodeFlags(const AtamsTestHarness::TestOptions_t &options)
+void testHubNodeFlags(const AtamsTestHarness::Mode_t mode)
 {
-  static_cast<void>(options);
+  static_cast<void>(mode);
 
   bool     dataReady      {true};
   bool     ackReceived    {true};

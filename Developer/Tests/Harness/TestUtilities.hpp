@@ -8,7 +8,8 @@
   *
   * @details Includes no Atams headers, so it can be used anywhere in the harness,
   *          including the harness Platform files compiled inside the Atams libraries.
-  *          Utilities that drive the Hub library belong in HubTestUtilities instead.
+  *          Helpers that set up or drive the Atams libraries belong in
+  *          Developer/Tests/TestHelpers instead.
   *
   * @version v1.0
   ******************************************************************************

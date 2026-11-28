@@ -32,8 +32,8 @@
 #include <vector>
 
 #include "Harness/Assertions.hpp"
-#include "Harness/HarnessTypedefs.hpp"
 #include "Harness/Router.hpp"
+#include "Harness/StepLoop.hpp"
 #include "Maps/Hub/MapTest/MapTest.hpp"
 #include "Node/CommsCore/CommsCore.hpp"
 #include "NodeTestMap.hpp"
@@ -171,9 +171,9 @@ static void checkGetVarTypes(const Atams::VarID_t matchingVarID)
 /**
  * @brief initSingleCore() accepts the test map and refuses maps that have been altered.
  */
-void testNodeInit(const AtamsTestHarness::TestOptions_t &options)
+void testNodeInit(const AtamsTestHarness::Mode_t mode)
 {
-  static_cast<void>(options);
+  static_cast<void>(mode);
 
   const Atams::NodeSharedMemoryMap_t &goodSharedMap {getNodeTestMap().sharedMap};
 
@@ -249,9 +249,9 @@ void testNodeInit(const AtamsTestHarness::TestOptions_t &options)
 /**
  * @brief initSingleCore() refuses a map whose generated init functions fail.
  */
-void testNodeInitFunctions(const AtamsTestHarness::TestOptions_t &options)
+void testNodeInitFunctions(const AtamsTestHarness::Mode_t mode)
 {
-  static_cast<void>(options);
+  static_cast<void>(mode);
 
   const Atams::MemoryMap_t &goodMap {getNodeTestMap()};
 
@@ -269,9 +269,9 @@ void testNodeInitFunctions(const AtamsTestHarness::TestOptions_t &options)
 /**
  * @brief initSingleCore() returns ERROR_PLATFORM and leaves no Memory Map when reception cannot start.
  */
-void testNodeInitPlatform(const AtamsTestHarness::TestOptions_t &options)
+void testNodeInitPlatform(const AtamsTestHarness::Mode_t mode)
 {
-  static_cast<void>(options);
+  static_cast<void>(mode);
 
   AtamsTestHarness::Router router;
   Atams::Error_t           nvmError {Atams::ERROR_NONE};
@@ -288,9 +288,9 @@ void testNodeInitPlatform(const AtamsTestHarness::TestOptions_t &options)
 /**
  * @brief setVar() and getVar() refuse invalid variable IDs and types.
  */
-void testNodeVarErrors(const AtamsTestHarness::TestOptions_t &options)
+void testNodeVarErrors(const AtamsTestHarness::Mode_t mode)
 {
-  static_cast<void>(options);
+  static_cast<void>(mode);
 
   AtamsTestHarness::Router router;
   Atams::Error_t           nvmError {Atams::ERROR_NONE};

@@ -6,20 +6,23 @@
   *
   * @brief   Simulated shared bus connecting the harness Hub and Node Platforms.
   *
-  * @details Every device on the router hears every transmission from every other
-  *          device, and by default its own transmissions too (echo). Delivery is
-  *          queued: transmit() only records the bytes, and update() delivers them to
-  *          the receivers and then reports transmit completion to the sender, as an
-  *          interrupt or DMA driven peripheral would.
+  * @details Every device on the router hears every transmission, including its own
+  *          (echo), as on a real shared bus. Delivery is
+  *          queued: transmit() only records the bytes, and update() puts them on the
+  *          bus, delivering them to the receivers, then reports transmit completion to
+  *          the sender, as an interrupt or DMA driven peripheral would.
   *
   *          Each device's events go to the RouterCallbackHandler object registered
   *          for it with setCallbackHandler(), normally the harness Platform object
   *          for that device.
   *
-  *          Optional seeded chunking cuts each receiver's byte stream at random
-  *          points, delivering one piece per receiver per update(). Pieces can end
-  *          part way through a packet or span the end of one packet and the start of
-  *          the next. The router never reassembles packets.
+  *          Optional seeded chunking makes sending take time, as on a real bus: each
+  *          update() puts the next random-length piece of the oldest transmission on
+  *          the bus, every receiver gets that same piece, and the sender's transmit
+  *          completion comes after the last piece. Later transmissions wait until the
+  *          bus is free. Receivers see packets arrive in pieces, and
+  *          cancelTransmissions() can stop a transmission part way, as a reset would.
+  *          The router never reassembles packets.
   *
   *          Every transmission is kept in a capped traffic log. Packet headers are
   *          decoded where possible for display only; decoding never affects delivery.
@@ -94,6 +97,7 @@ struct TrafficLogEntry
   uint32_t                  timeMs          {0U};    /* AtamsTestHarness::getMillis() when transmit() was called */
   DeviceID_t                sender          {0U};
   bool                      senderConnected {false}; /* false if the transmission was sent while disconnected and reached no one */
+  bool                      cancelled       {false}; /* true if cancelTransmissions() dropped it before all of it was on the bus */
   std::vector<uint8_t>      bytes;
   std::vector<PacketInfo_t> packets;                 /* One entry per frame; bytes after the last terminator form a final undecoded entry */
 };
@@ -119,7 +123,7 @@ class Router
 
   /*-- Public Function Declarations -------------------------------------------------*/
 
-  /* Default Constructor - no devices, echo on, chunking off */
+  /* Default Constructor - no devices, chunking off */
   Router(void) = default;
 
   /* Default Destructor */
@@ -147,11 +151,11 @@ class Router
 
   bool isConnected(const DeviceID_t device) const;
 
-  void setEcho(const bool enabled);
-
   bool setChunking(const bool enabled, const uint32_t seed, const uint16_t maxChunkLength);
 
   bool transmit(const DeviceID_t sender, const uint8_t *bytesPtr, const uint16_t length);
+
+  bool cancelTransmissions(const DeviceID_t sender);
 
   void update(void);
 
@@ -171,14 +175,15 @@ class Router
     bool                   connected  {true};
     bool                   receiving  {false};
     RouterCallbackHandler *handlerPtr {nullptr};
-    std::deque<uint8_t>    stream;                /* Bytes waiting for delivery while chunking */
   };
 
   struct Transmission
   {
+    uint32_t             sequence        {0U};    /* Matches its traffic log entry */
     DeviceID_t           sender          {0U};
     bool                 senderConnected {false};
     std::vector<uint8_t> bytes;
+    uint16_t             sentLength      {0U};    /* Bytes already put on the bus */
   };
 
   struct Delivery
@@ -195,6 +200,10 @@ class Router
 
   bool hasPendingTraffic(void) const;
 
+  bool putOnBus(Transmission &transmission, const uint16_t maxLength, std::vector<Delivery> &deliveries);
+
+  void markCancelledInLog(const uint32_t sequence);
+
   uint16_t getRandomChunkLength(void);
 
   static std::vector<PacketInfo_t> decodePackets(const std::vector<uint8_t> &bytes);
@@ -207,7 +216,6 @@ class Router
   std::array<Device, ROUTER_MAX_DEVICES>    devices_;
   uint8_t                                     deviceCount_     {0U};
   std::deque<Transmission>                  transmitQueue_;
-  bool                                        echoEnabled_     {true};
   bool                                        chunkingEnabled_ {false};
   uint16_t                                    maxChunkLength_  {1U};
   std::mt19937                                random_;                   /* Seeded by setChunking() */

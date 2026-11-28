@@ -1,16 +1,14 @@
 /**
   ******************************************************************************
-  * @file    HubTestUtilities.hpp
+  * @file    TestNodeList.hpp
   *
   * @author  D. Baines
   *
-  * @brief   Helpers for tests that drive the Hub library through a StepLoop.
+  * @brief   Every Node library copy built into the test executable.
   *
-  * @details Each run function begins a Hub process and runs it to its end on the test
-  *          thread, stepping the StepLoop between calls. In threaded mode the blocking
-  *          Bus function is used where one exists. The library's own timeouts end a
-  *          process that gets no response; the helpers' time limit only stops a test
-  *          that would otherwise hang, and fails it.
+  * @details To add a copy, add an atams_tests_add_node() line to the Tests
+  *          CMakeLists.txt, then declare its get() and add it to the list in
+  *          TestNodeList.cpp. A listed copy that CMake doesn't build fails to link.
   *
   * @version v1.0
   ******************************************************************************
@@ -33,27 +31,36 @@
 /* INCLUDES                                                                          */
 /*************************************************************************************/
 
-#include "Router.hpp"
-#include "StepLoop.hpp"
-#include "Hub/Bus.hpp"
+#include <stdint.h>
+#include <array>
+
+#include "TestNodeInterface.hpp"
 
 /*************************************************************************************/
 /* NAMESPACE                                                                         */
 /*************************************************************************************/
 
-namespace AtamsTestHarness {
+namespace AtamsTests {
+
+/*************************************************************************************/
+/* PUBLIC CONSTANTS                                                                  */
+/*************************************************************************************/
+
+inline constexpr uint16_t NUMBER_OF_TEST_NODES {4U};
+
+/*************************************************************************************/
+/* PUBLIC TYPEDEFS                                                                   */
+/*************************************************************************************/
+
+typedef std::array<const TestNodeInterface_t *, NUMBER_OF_TEST_NODES> TestNodeList_t;
 
 /*************************************************************************************/
 /* PUBLIC FUNCTION DECLARATIONS                                                      */
 /*************************************************************************************/
 
-Atams::HubPlatform::BusPeripheral::UserData_t addHubDevice(Router &router);
+const TestNodeList_t & getTestNodes(void);
 
-Atams::ProcessState_t runBusInit(Atams::Bus &bus, StepLoop &loop, Atams::Error_t &error);
-
-Atams::ProcessState_t runUpdateCycle(Atams::Bus &bus, StepLoop &loop, Atams::Error_t &error);
-
-} /* End Namespace - AtamsTestHarness */
+} /* End Namespace - AtamsTests */
 
 
 /**

@@ -49,7 +49,6 @@
 #include <atomic>
 #include <thread>
 
-#include "HarnessTypedefs.hpp"
 #include "Router.hpp"
 
 /*************************************************************************************/
@@ -57,6 +56,17 @@
 /*************************************************************************************/
 
 namespace AtamsTestHarness {
+
+/*************************************************************************************/
+/* PUBLIC TYPEDEFS                                                                   */
+/*************************************************************************************/
+
+/** @brief How the Nodes and the router are driven during a test run */
+enum Mode_t : uint8_t
+{
+  MODE_POLLING  = 0U, /* Everything stepped from the test thread */
+  MODE_THREADED = 1U  /* Nodes and router on their own threads, Hub on the test thread */
+};
 
 /*************************************************************************************/
 /* CLASS DEFINITIONS                                                                 */
