@@ -157,11 +157,8 @@ private HubPlatform::BusPeripheral
     START                    = 0U,
     VALIDATE_ATAMS_VERSION   = 1U,
     VALIDATE_UNIVERSAL_BLOCK = 2U,
-    SET_BUS_IDS              = 3U,
-    STORE_BUS_IDS            = 4U,
-    VALIDATE_IDS_POST        = 5U,
-    COMPLETE                 = 6U,
-    ERROR                    = 7U,
+    COMPLETE                 = 3U,
+    ERROR                    = 4U,
   };
 
   enum class ConfigUpdateState: uint8_t
@@ -177,8 +174,8 @@ private HubPlatform::BusPeripheral
   enum class UpdateState: uint8_t
   {
     SEND_REQUESTS     = 0U,
-    COLLECT_RESPONSES = 1U,
-    JOG_NODE          = 2U,
+    SEND_SYNC         = 1U,
+    COLLECT_RESPONSES = 2U,
     COMPLETE          = 3U,
     ERROR             = 4U,
   };
@@ -197,6 +194,16 @@ private HubPlatform::BusPeripheral
     WAITING = 0U,
     READY   = 1U,
     TIMEOUT = 2U,
+  };
+
+  /* SKIPPED: nothing was sent and the error was reported on the Node, the process continues.
+   * FAILED:  the transmit function has already terminated the process with the error. */
+  enum class TransmitResult : uint8_t
+  {
+    WAITING = 0U,
+    SENT    = 1U,
+    SKIPPED = 2U,
+    FAILED  = 3U,
   };
 
   /*-- Private Helper Struct Declarations -----------------------------------------*/
@@ -257,7 +264,7 @@ private HubPlatform::BusPeripheral
   uint8_t  decodedBuffer_[HubPlatform::MAX_BUS_PACKET_SIZE_PRE_FRAMING];
   uint8_t  rawTxBuffer_  [HubPlatform::MAX_BUS_PACKET_SIZE_PRE_FRAMING];
   uint8_t  encodedBuffer_[HubPlatform::MAX_BUS_PACKET_SIZE];
-  uint8_t  jogBuffer_    [PACKET_HEADER_SIZE];
+  uint8_t  syncBuffer_   [PACKET_HEADER_SIZE];
 
   uint16_t initNodeIndex_   {0U};
   uint16_t updateNodeIndex_ {0U};
@@ -267,18 +274,15 @@ private HubPlatform::BusPeripheral
   uint16_t encodedLength_   {0U};
   uint8_t  activeSyncCount_ {0U};
 
-  Atams::MessageType_t lastSentMessageType_;
-
-  NodeConfig_t    userConfigToSet_;
-  Atams::BusIDs_t busIDsToSet_;
+  NodeConfig_t userConfigToSet_;
 
   /*-- Private Function Declarations ------------------------------------------------*/
 
-  Atams::ProcessState_t runUpdateCycleSyncCore(Atams::Error_t &error, bool blocking);
+  Atams::ProcessState_t runUpdateCycleSyncCore(Atams::Error_t &error, const bool blocking);
 
-  Atams::ProcessState_t runUpdateCycleAsyncCore(Atams::Error_t &error, bool blocking);
+  Atams::ProcessState_t runUpdateCycleAsyncCore(Atams::Error_t &error, const bool blocking);
 
-  Atams::ProcessState_t runSingleNodeUpdateCycleCore(Atams::Error_t &error, Atams::Node &node, bool blocking);
+  Atams::ProcessState_t runSingleNodeUpdateCycleCore(Atams::Error_t &error, Atams::Node &node, const bool blocking);
 
   void validateNodeUniversalBlock(Node &node);
 
@@ -302,25 +306,31 @@ private HubPlatform::BusPeripheral
 
   void clearAllBusErrors(void);
 
-  bool pollForRequestTransmit(Atams::Node &node, Bus::ProcessHandlerBase &process, const Atams::MessageType_t requestType, const bool blocking);
+  Bus::TransmitResult pollForRequestTransmit(Atams::Node                &node,
+                                             Bus::ProcessHandlerBase    &process,
+                                             const Atams::MessageType_t  requestType,
+                                             const bool                  blocking);
 
-  bool pollForJogTransmit(Atams::Node &node, Bus::ProcessHandlerBase &process, const bool blocking);
+  Bus::TransmitResult pollForSyncTransmit(Bus::ProcessHandlerBase &process, const bool blocking);
 
   bool awaitTxReady(Bus::ProcessHandlerBase &process, const bool blocking);
 
-  void doTransmit(Bus::ProcessHandlerBase &process, const Atams::MessageType_t messageType);
+  bool doTransmit(Bus::ProcessHandlerBase &process);
 
-  Bus::PollResult pollForResponse(Atams::Node               &node, 
-                                  Bus::ProcessHandlerBase   &process, 
-                                  const Atams::MessageType_t expectedResponse, 
-                                  const bool                 blocking);
+  void reportTimeoutOnMissingResponses(void);
+
+  Bus::PollResult pollForResponse(Atams::Node * const      expectedNodePtr,
+                                  Bus::ProcessHandlerBase &process,
+                                  const bool               blocking);
 
   virtual void rxCallback(uint8_t       *rxBufferPtr,
                           const uint16_t rxBufferLength) override final;
 
   virtual void txCallback(void) override final;
 
-  bool validateAndStoreResponsePacket(Atams::Node &node, const MessageType_t responseType);
+  Atams::Node * findNodeWithMatchingID(const uint8_t nodeID);
+
+  bool validateAndStoreResponsePacket(Atams::Node * const expectedNodePtr);
 
   void startWriteConfigVars(void);
 
@@ -332,23 +342,17 @@ private HubPlatform::BusPeripheral
 
   Atams::Node * getUpdateNodePtr(void);
 
+  bool allNodeResponsesReceived(void);
+
+  void clearAllNewResponsesReady(void);
+
   bool tryNodeIncrementUpdate(void);
-
-  void startResponseCollectionSync(void);
-
-  void triggerJogSync(void);
 
   void triggerNextRequestAsync(void);
 
   void beginInitValidateAtamsVersion(Atams::Node &node);
 
   void beginInitValidateUniversalBlock(Atams::Node &node);
-
-  void beginInitValidateIDsPost(Atams::Node &node, const Atams::BusIDs_t busIDs);
-  
-  void beginInitSetBusIDs(Atams::Node &node, Atams::BusIDs_t busIDs);
-
-  void beginInitStore(Atams::Node &node);
 
   void startNextNodeInit(void);
 

@@ -60,6 +60,7 @@ constexpr uint8_t ATAMS_VERSION_PATCH {0U};
 
 constexpr uint8_t  NODE_ID_MAX                                 {254U};
 constexpr uint8_t  MAX_NUMBER_OF_NODES_PER_BUS                 {255U};
+constexpr uint8_t  NODE_ID_NULL                                {255U};
 constexpr uint16_t MAX_NUMBER_OF_VARS                          {8191U};
 constexpr uint8_t  MAX_TYPE_SIZE                               {4U};
 constexpr uint8_t  EOL_BYTE                                    {0U};
@@ -120,12 +121,10 @@ enum MessageType_t: uint8_t
 {
   MESSAGE_UNKNOWN               = 0U,
   MESSAGE_REQUEST               = 1U,
-  MESSAGE_RESPONSE              = 2U,
-  MESSAGE_REQUEST_SYNCED        = 3U,
-  MESSAGE_RESPONSE_SYNCED       = 4U,
-  MESSAGE_SYNC_JOG              = 5U,
-  MESSAGE_ABORT_RESPONSE        = 6U,
-  MESSAGE_ABORT_RESPONSE_SYNCED = 7U,
+  MESSAGE_REQUEST_SYNCED        = 2U,
+  MESSAGE_RESPONSE              = 3U,
+  MESSAGE_ABORT_RESPONSE        = 4U,
+  MESSAGE_SYNC                  = 5U,
   NUMBER_OF_MESSAGE_TYPES
 };
 static_assert(sizeof(Atams::MessageType_t) == 1U, "Atams::MessageType_t size invalid");
@@ -222,39 +221,37 @@ enum Error_t: uint8_t
   ERROR_ENCODE                       = 13U,
   ERROR_DECODE_FRAMING               = 14U,
   ERROR_DECODE_CHECKSUM              = 15U,
-  ERROR_MESSAGE_TYPE                 = 16U,
-  ERROR_SYNC_COUNT                   = 17U,
-  ERROR_SYNC_NODE                    = 18U,
-  ERROR_ACCESS_RESPONSE_INVALID      = 19U,
-  ERROR_PLATFORM                     = 20U,
-  ERROR_BUS_FULL                     = 21U,
-  ERROR_BUS_EMPTY                    = 22U,
-  ERROR_UPDATE_CYCLE_IN_PROGRESS     = 23U,
-  ERROR_NEW_DATA_NOT_READY           = 24U,
-  ERROR_ACK_NOT_RECEIVED             = 25U,
-  ERROR_RESPONSE_TIMEOUT             = 26U,
-  ERROR_NO_RESPONSE                  = 27U,
-  ERROR_INIT_ORDER                   = 28U,
-  ERROR_NVM_CHECKSUM                 = 29U,
-  ERROR_MEMORY_MAP_MISMATCH          = 30U,
-  ERROR_NVM_HEADER_LENGTH            = 31U,
-  ERROR_NVM_HEADER_VALIDITY          = 32U,
-  ERROR_NVM_PLATFORM_SIZE            = 33U,
-  ERROR_NVM_WRITE_ORDER              = 34U,
-  ERROR_INVALID_NACK                 = 35U,
-  ERROR_CONFIGURATION_STATE_DENIED   = 36U,
-  ERROR_CONFIGURATION_STATE_INACTIVE = 37U,
-  ERROR_REQUEST_PACKET_FATAL         = 38U,
-  ERROR_INVALID_CASE                 = 39U,
-  ERROR_SET_CONFIG_VAR_FAILED        = 40U,
-  ERROR_STORAGE_PROCESS_FAILED       = 41U,
-  ERROR_PROCESS_TIMEOUT              = 42U,
-  ERROR_CONFIGURATION_EXIT           = 43U,
-  ERROR_NODE_ALREADY_ON_BUS          = 44U,
-  ERROR_NODE_NOT_ON_BUS              = 45U,
-  ERROR_CONFIGURATION_CANCEL_FAILED  = 46U,
-  ERROR_NVM_FORMAT_VERSION_MISMATCH  = 47U,
-  ERROR_NVM_ENTRY_CORRUPT            = 48U,
+  ERROR_SYNC_COUNT                   = 16U,
+  ERROR_ACCESS_RESPONSE_INVALID      = 17U,
+  ERROR_PLATFORM                     = 18U,
+  ERROR_BUS_FULL                     = 19U,
+  ERROR_BUS_EMPTY                    = 20U,
+  ERROR_UPDATE_CYCLE_IN_PROGRESS     = 21U,
+  ERROR_NEW_DATA_NOT_READY           = 22U,
+  ERROR_ACK_NOT_RECEIVED             = 23U,
+  ERROR_RESPONSE_TIMEOUT             = 24U,
+  ERROR_NO_RESPONSE                  = 25U,
+  ERROR_INIT_ORDER                   = 26U,
+  ERROR_NVM_CHECKSUM                 = 27U,
+  ERROR_MEMORY_MAP_MISMATCH          = 28U,
+  ERROR_NVM_HEADER_LENGTH            = 29U,
+  ERROR_NVM_HEADER_VALIDITY          = 30U,
+  ERROR_NVM_PLATFORM_SIZE            = 31U,
+  ERROR_NVM_WRITE_ORDER              = 32U,
+  ERROR_INVALID_NACK                 = 33U,
+  ERROR_CONFIGURATION_STATE_DENIED   = 34U,
+  ERROR_CONFIGURATION_STATE_INACTIVE = 35U,
+  ERROR_REQUEST_PACKET_FATAL         = 36U,
+  ERROR_INVALID_CASE                 = 37U,
+  ERROR_SET_CONFIG_VAR_FAILED        = 38U,
+  ERROR_STORAGE_PROCESS_FAILED       = 39U,
+  ERROR_PROCESS_TIMEOUT              = 40U,
+  ERROR_CONFIGURATION_EXIT           = 41U,
+  ERROR_NODE_ALREADY_ON_BUS          = 42U,
+  ERROR_NODE_NOT_ON_BUS              = 43U,
+  ERROR_CONFIGURATION_CANCEL_FAILED  = 44U,
+  ERROR_NVM_FORMAT_VERSION_MISMATCH  = 45U,
+  ERROR_NVM_ENTRY_CORRUPT            = 46U,
 
   NUMBER_OF_ATAMS_ERRORS
 };
@@ -451,20 +448,6 @@ struct AbortedResponseDetails_t
   }
 };
 
-struct BusIDs_t
-{
-  uint8_t firstNodeID;
-  uint8_t lastNodeID;
-  uint8_t previousNodeID;
-
-  bool operator==(const BusIDs_t &other)
-  {
-    return ((firstNodeID    == other.firstNodeID   ) &&
-            (lastNodeID     == other.lastNodeID    ) &&
-            (previousNodeID == other.previousNodeID) );
-  }
-};
-
 struct TXMessage_t
 {
   uint8_t      *bufferPtr    {nullptr};
@@ -585,9 +568,7 @@ constexpr const char *ERROR_STRINGS[NUMBER_OF_ATAMS_ERRORS]
   /* [Atams::ERROR_ENCODE                      ] = */ "Message Encode Failed",
   /* [Atams::ERROR_DECODE_FRAMING              ] = */ "Message Framing Failure on Decode",
   /* [Atams::ERROR_DECODE_CHECKSUM             ] = */ "Message Checksum Failure on Decode",
-  /* [Atams::ERROR_MESSAGE_TYPE                ] = */ "Message Type Invalid",
   /* [Atams::ERROR_SYNC_COUNT                  ] = */ "Message Sync Count Invalid",
-  /* [Atams::ERROR_SYNC_NODE                   ] = */ "Message Sync Node ID Invalid",
   /* [Atams::ERROR_ACCESS_RESPONSE_INVALID     ] = */ "Access Response Invalid",
   /* [Atams::ERROR_PLATFORM                    ] = */ "Platform Error",
   /* [Atams::ERROR_BUS_FULL                    ] = */ "Bus Full Error",
@@ -624,12 +605,10 @@ constexpr const char *MESSAGE_TYPE_STRINGS[NUMBER_OF_MESSAGE_TYPES]
 {
   /* [MESSAGE_UNKNOWN              ] = */ "Unknown",
   /* [MESSAGE_REQUEST              ] = */ "Request",
-  /* [MESSAGE_RESPONSE             ] = */ "Response",
   /* [MESSAGE_REQUEST_SYNCED       ] = */ "Request Synced",
-  /* [MESSAGE_RESPONSE_SYNCED      ] = */ "Response Synced",
-  /* [MESSAGE_SYNC_JOG             ] = */ "Sync Jog",
+  /* [MESSAGE_RESPONSE             ] = */ "Response",
   /* [MESSAGE_ABORT_RESPONSE       ] = */ "Abort Response",
-  /* [MESSAGE_ABORT_RESPONSE_SYNCED] = */ "Abort Response Synced",
+  /* [MESSAGE_SYNC                 ] = */ "Sync"
 };
 
 constexpr const char* ERROR_INDEX_OUT_OF_BOUNDS_STRING {"Invalid Atams Error Type"};

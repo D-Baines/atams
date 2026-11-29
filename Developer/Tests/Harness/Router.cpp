@@ -48,12 +48,10 @@ static const char * const s_messageTypeNames[Atams::NUMBER_OF_MESSAGE_TYPES] =
 {
   /* [Atams::MESSAGE_UNKNOWN              ] = */ "UNKNOWN",
   /* [Atams::MESSAGE_REQUEST              ] = */ "REQUEST",
-  /* [Atams::MESSAGE_RESPONSE             ] = */ "RESPONSE",
   /* [Atams::MESSAGE_REQUEST_SYNCED       ] = */ "REQUEST_SYNCED",
-  /* [Atams::MESSAGE_RESPONSE_SYNCED      ] = */ "RESPONSE_SYNCED",
-  /* [Atams::MESSAGE_SYNC_JOG             ] = */ "SYNC_JOG",
+  /* [Atams::MESSAGE_RESPONSE             ] = */ "RESPONSE",
   /* [Atams::MESSAGE_ABORT_RESPONSE       ] = */ "ABORT_RESPONSE",
-  /* [Atams::MESSAGE_ABORT_RESPONSE_SYNCED] = */ "ABORT_RESPONSE_SYNCED",
+  /* [Atams::MESSAGE_SYNC                 ] = */ "SYNC",
 };
 
 /*************************************************************************************/

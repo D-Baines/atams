@@ -113,6 +113,12 @@ class NodeCallbackHandler
 
   /* Called at the start of each update cycle; getRequestPacket sends this snapshot until the next one is taken */
   virtual Atams::Error_t snapshotRequestPacket(void) = 0;
+
+  /* True once a response for the current update cycle has been stored by responseReceived */
+  virtual bool isNewResponseReady(void) = 0;
+
+  /* Called at the start of each update cycle, so a response left unprocessed from an earlier cycle isn't counted as received */
+  virtual void clearNewResponseReady(void) = 0;
 };
 
 } /* End Namespace - Atams */

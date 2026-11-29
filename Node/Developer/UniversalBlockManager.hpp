@@ -10,7 +10,7 @@
   *          Universal Data Block. Handles configuration state entry and exit,
   *          validates passcodes for processes such as store, restore, and reset, and
   *          applies universal configuration variables (node ID, bitrate, watchdog
-  *          period, bus IDs) when the configuration state is exited with changes applied.
+  *          period) when the configuration state is exited with changes applied.
   *
   * @version v1.0
   ******************************************************************************
@@ -105,12 +105,6 @@ class UniversalBlockManager
 
   uint8_t getLocalNodeID(void);
 
-  uint8_t getPrevSyncNodeID(void);
-
-  uint8_t getFirstSyncNodeID(void);
-
-  uint8_t getFinalSyncNodeID(void);
-
   void notifyStorageProcessComplete(const Atams::Error_t processStatus);
 
   void reset(void);
@@ -146,11 +140,8 @@ class UniversalBlockManager
   uint32_t                     prevConfigPasskey_  {0U};
 
   /* Configuration Parameters */
-  uint8_t localNodeID_     {0U};
-  uint8_t prevSyncNodeID_  {0U};
-  uint8_t finalSyncNodeID_ {0U};
-  uint8_t firstSyncNodeID_ {0U};
-  uint8_t bitrateOption_   {static_cast<uint8_t>(Atams::BITRATE_OPTION_0)};
+  uint8_t localNodeID_   {0U};
+  uint8_t bitrateOption_ {static_cast<uint8_t>(Atams::BITRATE_OPTION_0)};
 
   /*-- Private Function Declarations -------------------------------------------------*/
 

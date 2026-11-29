@@ -43,7 +43,7 @@ namespace Atams { namespace BlockUniversal {
 
 /*------------------------ Data Block Info -------------------------*/
 
-inline constexpr uint16_t NUMBER_OF_VARS {31U};
+inline constexpr uint16_t NUMBER_OF_VARS {28U};
 
 /*-------------------------- Var ID List ---------------------------*/
 
@@ -62,29 +62,23 @@ inline constexpr VarID_t VAR_MAX_BUS_PACKET_SIZE      {11U};
 inline constexpr VarID_t VAR_CONFIGURATION_PASSKEY    {12U};
 inline constexpr VarID_t VAR_CONFIGURATION_STATUS     {13U};
 inline constexpr VarID_t VAR_NODE_ID                  {14U};
-inline constexpr VarID_t VAR_FIRST_NODE_ID            {15U};
-inline constexpr VarID_t VAR_LAST_NODE_ID             {16U};
-inline constexpr VarID_t VAR_PREVIOUS_NODE_ID         {17U};
-inline constexpr VarID_t VAR_BITRATE                  {18U};
-inline constexpr VarID_t VAR_WATCHDOG_PERIOD          {19U};
-inline constexpr VarID_t VAR_STORE_ALL                {20U};
-inline constexpr VarID_t VAR_RESTORE_USER_BLOCKS      {21U};
-inline constexpr VarID_t VAR_RESTORE_ALL              {22U};
-inline constexpr VarID_t VAR_RESET_NODE               {23U};
-inline constexpr VarID_t VAR_STORAGE_STATUS           {24U};
-inline constexpr VarID_t VAR_STORAGE_PROCESS_COMPLETE {25U};
-inline constexpr VarID_t VAR_WATCHDOG_FAULT_ACTIVE    {26U};
-inline constexpr VarID_t VAR_WATCHDOG_RESET           {27U};
-inline constexpr VarID_t VAR_CRC_ERROR_COUNT          {28U};
-inline constexpr VarID_t VAR_COBS_ERROR_COUNT         {29U};
-inline constexpr VarID_t VAR_RX_OVERFLOW_COUNT        {30U};
+inline constexpr VarID_t VAR_BITRATE                  {15U};
+inline constexpr VarID_t VAR_WATCHDOG_PERIOD          {16U};
+inline constexpr VarID_t VAR_STORE_ALL                {17U};
+inline constexpr VarID_t VAR_RESTORE_USER_BLOCKS      {18U};
+inline constexpr VarID_t VAR_RESTORE_ALL              {19U};
+inline constexpr VarID_t VAR_RESET_NODE               {20U};
+inline constexpr VarID_t VAR_STORAGE_STATUS           {21U};
+inline constexpr VarID_t VAR_STORAGE_PROCESS_COMPLETE {22U};
+inline constexpr VarID_t VAR_WATCHDOG_FAULT_ACTIVE    {23U};
+inline constexpr VarID_t VAR_WATCHDOG_RESET           {24U};
+inline constexpr VarID_t VAR_CRC_ERROR_COUNT          {25U};
+inline constexpr VarID_t VAR_COBS_ERROR_COUNT         {26U};
+inline constexpr VarID_t VAR_RX_OVERFLOW_COUNT        {27U};
 
 /*------------------------- Defaults List --------------------------*/
 
 inline constexpr uint8_t  DEFAULT_NODE_ID          {0};
-inline constexpr uint8_t  DEFAULT_FIRST_NODE_ID    {0};
-inline constexpr uint8_t  DEFAULT_LAST_NODE_ID     {0};
-inline constexpr uint8_t  DEFAULT_PREVIOUS_NODE_ID {0};
 inline constexpr uint8_t  DEFAULT_BITRATE          {0};
 inline constexpr uint32_t DEFAULT_WATCHDOG_PERIOD  {0};
 
@@ -201,27 +195,6 @@ inline constexpr VarInfo_t varInfoList[] =
     /* .externalAccess = */ Atams::ACCESS_WRITE,
     /* .NVMStorage     = */ Atams::ATAMS_TRUE,
     /* .nvmHash        = */ 0x1120767CU,
-  },
-  /* [BlockUniversal::VAR_FIRST_NODE_ID] = */
-  {
-    /* .type           = */ Atams::TYPE_UINT8,
-    /* .externalAccess = */ Atams::ACCESS_WRITE,
-    /* .NVMStorage     = */ Atams::ATAMS_TRUE,
-    /* .nvmHash        = */ 0xF0424734U,
-  },
-  /* [BlockUniversal::VAR_LAST_NODE_ID] = */
-  {
-    /* .type           = */ Atams::TYPE_UINT8,
-    /* .externalAccess = */ Atams::ACCESS_WRITE,
-    /* .NVMStorage     = */ Atams::ATAMS_TRUE,
-    /* .nvmHash        = */ 0x0490BEBDU,
-  },
-  /* [BlockUniversal::VAR_PREVIOUS_NODE_ID] = */
-  {
-    /* .type           = */ Atams::TYPE_UINT8,
-    /* .externalAccess = */ Atams::ACCESS_WRITE,
-    /* .NVMStorage     = */ Atams::ATAMS_TRUE,
-    /* .nvmHash        = */ 0xD472C4E8U,
   },
   /* [BlockUniversal::VAR_BITRATE] = */
   {

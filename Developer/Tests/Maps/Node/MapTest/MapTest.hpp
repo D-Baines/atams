@@ -52,7 +52,7 @@ namespace Atams { namespace MapTest {
 
 /* Bytes of NVM data this map stores. NodePlatform::NVM_STORAGE_SIZE must be at least
    REQUIRED_NVM_SIZE + NodePlatform::NVM_UNIT_SIZE (the last NVM unit is padded). */
-inline constexpr uint32_t REQUIRED_NVM_SIZE {314U};
+inline constexpr uint32_t REQUIRED_NVM_SIZE {296U};
 
 /* Autogen's own mirrored size constants (used to compute REQUIRED_NVM_SIZE above) must match
  * the Atams library this map is being compiled against - if these fail, regenerate this map

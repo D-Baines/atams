@@ -49,14 +49,14 @@ static constexpr GenInfo_t s_genInfo
 {
   /* .atamsVersionMajor = */ 0U,
   /* .atamsVersionMinor = */ 1U,
-  /* .genDay            = */ 28U,
+  /* .genDay            = */ 29U,
   /* .genMonth          = */ 11U,
   /* .genYear           = */ 2026U,
-  /* .genHour           = */ 21U,
-  /* .genMinute         = */ 9U,
-  /* .genSecond         = */ 50U,
+  /* .genHour           = */ 13U,
+  /* .genMinute         = */ 2U,
+  /* .genSecond         = */ 11U,
   /* .genChecksum       = */ 2728499568U,
-  /* .noOfVars          = */ 140U
+  /* .noOfVars          = */ 137U
 };
 
 static constexpr uint32_t GEN_NVM_CHECKSUM {1017591324U};
@@ -83,9 +83,6 @@ static constexpr NodeVarInfo_t s_varInfoList[]
   BlockUniversal::varInfoList[BlockUniversal::VAR_CONFIGURATION_PASSKEY],
   BlockUniversal::varInfoList[BlockUniversal::VAR_CONFIGURATION_STATUS],
   BlockUniversal::varInfoList[BlockUniversal::VAR_NODE_ID],
-  BlockUniversal::varInfoList[BlockUniversal::VAR_FIRST_NODE_ID],
-  BlockUniversal::varInfoList[BlockUniversal::VAR_LAST_NODE_ID],
-  BlockUniversal::varInfoList[BlockUniversal::VAR_PREVIOUS_NODE_ID],
   BlockUniversal::varInfoList[BlockUniversal::VAR_BITRATE],
   BlockUniversal::varInfoList[BlockUniversal::VAR_WATCHDOG_PERIOD],
   BlockUniversal::varInfoList[BlockUniversal::VAR_STORE_ALL],

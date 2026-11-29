@@ -346,30 +346,34 @@ public NodeCallbackHandler
 
   Atams::Error_t checkPacketLimits(const RequestChangeConfig_t &changeConfig, const bool datagramFound) const;
 
-  virtual Atams::Error_t snapshotRequestPacket(void);
+  virtual bool isNewResponseReady(void) override final;
 
-  virtual void setNodeMaxPacketSize(const uint16_t maxPacketSize) final;
+  virtual void clearNewResponseReady(void) override final;
 
-  virtual void reportBusError(Atams::Error_t busError) final;
+  virtual Atams::Error_t snapshotRequestPacket(void) override final;
+
+  virtual void setNodeMaxPacketSize(const uint16_t maxPacketSize) override final;
+
+  virtual void reportBusError(Atams::Error_t busError) override final;
   
-  virtual void clearBusError(void) final;
+  virtual void clearBusError(void) override final;
 
-  virtual void clearAbortDetails(void) final;
+  virtual void clearAbortDetails(void) override final;
 
-  virtual bool getBusInitInvalid(void) final;
+  virtual bool getBusInitInvalid(void) override final;
 
-  virtual void clearBusInitInvalid(void) final;
+  virtual void clearBusInitInvalid(void) override final;
 
-  virtual void setNodeIDKeepingBusInit(const uint8_t nodeID) final;
+  virtual void setNodeIDKeepingBusInit(const uint8_t nodeID) override final;
 
-  virtual void responseReceived(uint8_t *inputBuffer, uint16_t inputLength) final;
+  virtual void responseReceived(uint8_t *inputBuffer, uint16_t inputLength) override final;
 
-  virtual void processResponseBuffer(void) final;
+  virtual void processResponseBuffer(void) override final;
 
   virtual void getRequestPacket(const Atams::MessageType_t requestType,
                                 const uint8_t              syncCount,
                                 uint8_t * const            outputBuffer,
-                                uint16_t                  &outputLength) final;
+                                uint16_t                  &outputLength) override final;
 };
 
 } /* End Namespace - Atams */

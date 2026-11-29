@@ -137,12 +137,9 @@ Atams::Error_t UniversalBlockManager::applyUniversalConfiguration(void)
 
   uint32_t watchdogPeriod {WatchdogHandler::MINIMUM_VALID_WATCHDOG_PERIOD};
 
-  error |= static_cast<uint16_t>(Atams::getVar(BlockUniversal::VAR_NODE_ID,          localNodeID_));
-  error |= static_cast<uint16_t>(Atams::getVar(BlockUniversal::VAR_FIRST_NODE_ID,    firstSyncNodeID_));
-  error |= static_cast<uint16_t>(Atams::getVar(BlockUniversal::VAR_PREVIOUS_NODE_ID, prevSyncNodeID_));
-  error |= static_cast<uint16_t>(Atams::getVar(BlockUniversal::VAR_LAST_NODE_ID,     finalSyncNodeID_));
-  error |= static_cast<uint16_t>(Atams::getVar(BlockUniversal::VAR_BITRATE,          bitrateOption_));
-  error |= static_cast<uint16_t>(Atams::getVar(BlockUniversal::VAR_WATCHDOG_PERIOD,  watchdogPeriod));
+  error |= static_cast<uint16_t>(Atams::getVar(BlockUniversal::VAR_NODE_ID,         localNodeID_));
+  error |= static_cast<uint16_t>(Atams::getVar(BlockUniversal::VAR_BITRATE,         bitrateOption_));
+  error |= static_cast<uint16_t>(Atams::getVar(BlockUniversal::VAR_WATCHDOG_PERIOD, watchdogPeriod));
 
   NodePlatform::setBitrate(static_cast<Atams::BitrateOption_t>(bitrateOption_));
 
@@ -201,21 +198,6 @@ uint8_t UniversalBlockManager::getLocalNodeID(void)
   return (localNodeID_);
 }
 
-uint8_t UniversalBlockManager::getPrevSyncNodeID(void)
-{
-  return (prevSyncNodeID_);
-}
-
-uint8_t UniversalBlockManager::getFirstSyncNodeID(void)
-{
-  return (firstSyncNodeID_);
-}
-
-uint8_t UniversalBlockManager::getFinalSyncNodeID(void)
-{
-  return (finalSyncNodeID_);
-}
-
 void UniversalBlockManager::reset(void)
 {
   if (configurationState_ == Atams::CONFIGURATION_STATUS_ACTIVE) NodePlatform::exitConfigurationState();
@@ -231,11 +213,8 @@ void UniversalBlockManager::reset(void)
   pendingProcessID_   = PROCESS_ID_UNKNOWN;
   prevConfigPasskey_  = 0U;
 
-  localNodeID_     = 0U;
-  prevSyncNodeID_  = 0U;
-  finalSyncNodeID_ = 0U;
-  firstSyncNodeID_ = 0U;
-  bitrateOption_   = static_cast<uint8_t>(Atams::BITRATE_OPTION_0);
+  localNodeID_   = 0U;
+  bitrateOption_ = static_cast<uint8_t>(Atams::BITRATE_OPTION_0);
 }
 
 /*************************************************************************************/
@@ -306,12 +285,9 @@ void UniversalBlockManager::cancelConfigurationValueChange(void)
 {
   uint32_t watchdogPeriod {watchdogHandler_.getWatchdogPeriod()};
 
-  static_cast<void>(Atams::setVar(BlockUniversal::VAR_NODE_ID,          localNodeID_));
-  static_cast<void>(Atams::setVar(BlockUniversal::VAR_FIRST_NODE_ID,    firstSyncNodeID_));
-  static_cast<void>(Atams::setVar(BlockUniversal::VAR_PREVIOUS_NODE_ID, prevSyncNodeID_));
-  static_cast<void>(Atams::setVar(BlockUniversal::VAR_LAST_NODE_ID,     finalSyncNodeID_));
-  static_cast<void>(Atams::setVar(BlockUniversal::VAR_BITRATE,          bitrateOption_));
-  static_cast<void>(Atams::setVar(BlockUniversal::VAR_WATCHDOG_PERIOD,  watchdogPeriod));
+  static_cast<void>(Atams::setVar(BlockUniversal::VAR_NODE_ID,         localNodeID_));
+  static_cast<void>(Atams::setVar(BlockUniversal::VAR_BITRATE,         bitrateOption_));
+  static_cast<void>(Atams::setVar(BlockUniversal::VAR_WATCHDOG_PERIOD, watchdogPeriod));
 }
 
 void UniversalBlockManager::notifyStorageProcessComplete(const Atams::Error_t processStatus)

@@ -158,17 +158,6 @@ void NodeActions::beginValidateAtamsVersion(Node &node)
                                 BlockUniversal::VAR_ATAMS_VERSION_PATCH);
 }
 
-void NodeActions::beginValidateBusIDs(Node &node, const Atams::BusIDs_t busIDs)
-{
-  if (busReadMultiVars_.process.getProcessState() == Atams::PROCESS_IN_PROGRESS)
-  {
-    return; /* Early Return */
-  }
-
-  busIDsToSet_ = busIDs;
-  beginReadMultiVarsOrderedImpl(busReadMultiVars_, node, BlockUniversal::VAR_FIRST_NODE_ID, BlockUniversal::VAR_PREVIOUS_NODE_ID);
-}
-
 void NodeActions::beginReadUniversalBlock(Node &node)
 {
   if (busReadMultiVars_.process.getProcessState() == Atams::PROCESS_IN_PROGRESS)
@@ -190,18 +179,6 @@ void NodeActions::beginReadMultiVarsOrdered(Node &node, Atams::VarID_t firstVarI
   }
 
   beginReadMultiVarsOrderedImpl(userReadMultiVars_, node, firstVarID, lastVarID);
-}
-
-void NodeActions::beginSetBusIDs(Node &node, const Atams::BusIDs_t busIDs)
-{
-  if (setMultiConfigProcess_.getProcessState() == Atams::PROCESS_IN_PROGRESS)
-  {
-    return; /* Early Return */
-  }
-
-  busIDsToSet_      = busIDs;
-  configExitNodeID_ = std::nullopt;
-  setMultiConfigProcess_.resetAndAssignNode(node);
 }
 
 void NodeActions::abort(const Atams::Error_t error)
@@ -481,26 +458,6 @@ Atams::ProcessState_t NodeActions::updateValidateAtamsVersion(Atams::Error_t &er
   return (processState);
 }
 
-Atams::ProcessState_t NodeActions::updateValidateBusIDs(Atams::Error_t &error, bool &busIDsAreValid)
-{
-  Atams::ProcessState_t processState {updateReadMultiVarsOrderedImpl(busReadMultiVars_, error)};
-
-  if (processState == Atams::PROCESS_COMPLETE)
-  {
-    Node          &node      {*busReadMultiVars_.process.nodePtr};
-    Atams::Error_t stepError {Atams::ERROR_NONE};
-    BusIDs_t       collectedBusIDs;
-
-    if (!stepError) stepError = node.getVar(BlockUniversal::VAR_FIRST_NODE_ID,    collectedBusIDs.firstNodeID);
-    if (!stepError) stepError = node.getVar(BlockUniversal::VAR_LAST_NODE_ID,     collectedBusIDs.lastNodeID);
-    if (!stepError) stepError = node.getVar(BlockUniversal::VAR_PREVIOUS_NODE_ID, collectedBusIDs.previousNodeID);
-
-    busIDsAreValid = (!stepError) && (collectedBusIDs == busIDsToSet_);
-  }
-
-  return (processState);
-}
-
 Atams::ProcessState_t NodeActions::updateReadUniversalBlock(Atams::Error_t &error)
 {
   return (updateReadMultiVarsOrderedImpl(busReadMultiVars_, error));
@@ -509,11 +466,6 @@ Atams::ProcessState_t NodeActions::updateReadUniversalBlock(Atams::Error_t &erro
 Atams::ProcessState_t NodeActions::updateReadMultiVarsOrdered(Atams::Error_t &error)
 {
   return (updateReadMultiVarsOrderedImpl(userReadMultiVars_, error));
-}
-
-Atams::ProcessState_t NodeActions::updateSetBusIDs(Atams::Error_t &error)
-{
-  return (updateSetMultipleConfig(error, setBusIDsFunctions_));
 }
 
 /*************************************************************************************/
@@ -855,57 +807,6 @@ Atams::Error_t NodeActions::setUserConfigCheck(NodeActions &actionsHandler, Atam
                          (requestedConfig.bitrateOption  == static_cast<Atams::BitrateOption_t>(bitrateRaw)) &&
                          (requestedConfig.watchdogPeriod == watchdogPeriod                                 ) );
   }
-
-  return (error);
-}
-
-Atams::Error_t NodeActions::setBusIDsWrite(NodeActions &actionsHandler, Atams::Node &node)
-{
-  BusIDs_t      &busIDs {actionsHandler.busIDsToSet_};
-  Atams::Error_t error  {Atams::ERROR_NONE};
-
-  if (!error) error = node.clearAckSetWriteStream(BlockUniversal::VAR_FIRST_NODE_ID,    busIDs.firstNodeID);
-  if (!error) error = node.clearAckSetWriteStream(BlockUniversal::VAR_LAST_NODE_ID,     busIDs.lastNodeID);
-  if (!error) error = node.clearAckSetWriteStream(BlockUniversal::VAR_PREVIOUS_NODE_ID, busIDs.previousNodeID);
-
-  return (error);
-}
-
-/* stopStreamGetWriteAck errors discarded - the same vars were written without error in the WRITE step */
-bool NodeActions::setBusIDsGetAck(Node &node)
-{
-  bool ackReceived {true};
-
-  if (ackReceived) static_cast<void>(node.stopStreamGetWriteAck(BlockUniversal::VAR_FIRST_NODE_ID,    ackReceived));
-  if (ackReceived) static_cast<void>(node.stopStreamGetWriteAck(BlockUniversal::VAR_LAST_NODE_ID,     ackReceived));
-  if (ackReceived) static_cast<void>(node.stopStreamGetWriteAck(BlockUniversal::VAR_PREVIOUS_NODE_ID, ackReceived));
-
-  return (ackReceived);
-}
-
-Atams::Error_t NodeActions::setBusIDsRead(Atams::Node &node)
-{
-  Atams::Error_t error {Atams::ERROR_NONE};
-
-  if (!error) error = node.clearDataReadySetReadStream(BlockUniversal::VAR_FIRST_NODE_ID);
-  if (!error) error = node.clearDataReadySetReadStream(BlockUniversal::VAR_LAST_NODE_ID);
-  if (!error) error = node.clearDataReadySetReadStream(BlockUniversal::VAR_PREVIOUS_NODE_ID);
-
-  return (error);
-}
-
-Atams::Error_t NodeActions::setBusIDsCheck(NodeActions &actionsHandler, Atams::Node &node, bool &allIDsValid)
-{
-  Atams::Error_t error {Atams::ERROR_NONE};
-  BusIDs_t       collectedBusIDs;
-
-  allIDsValid = false;
-
-  if (!error) error = node.stopStreamGetVarIfDataReady(BlockUniversal::VAR_FIRST_NODE_ID,    collectedBusIDs.firstNodeID);
-  if (!error) error = node.stopStreamGetVarIfDataReady(BlockUniversal::VAR_LAST_NODE_ID,     collectedBusIDs.lastNodeID);
-  if (!error) error = node.stopStreamGetVarIfDataReady(BlockUniversal::VAR_PREVIOUS_NODE_ID, collectedBusIDs.previousNodeID);
-
-  if (!error) allIDsValid = (collectedBusIDs == actionsHandler.busIDsToSet_);
 
   return (error);
 }

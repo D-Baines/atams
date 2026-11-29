@@ -49,23 +49,23 @@ inline constexpr uint16_t NUMBER_OF_VARS {17U};
 
 /*-------------------------- Var ID List ---------------------------*/
 
-inline constexpr VarID_t VAR_CHECKBOX          {59U};
-inline constexpr VarID_t VAR_BOOLSTATE_RO      {60U};
-inline constexpr VarID_t VAR_BOOLSTATE_RW      {61U};
-inline constexpr VarID_t VAR_DROPDOWN_UINT8    {62U};
-inline constexpr VarID_t VAR_DROPDOWN_INT8     {63U};
-inline constexpr VarID_t VAR_DROPDOWN_UINT16   {64U};
-inline constexpr VarID_t VAR_DROPDOWN_INT16    {65U};
-inline constexpr VarID_t VAR_DROPDOWN_UINT32   {66U};
-inline constexpr VarID_t VAR_DROPDOWN_INT32    {67U};
-inline constexpr VarID_t VAR_DROPDOWN_FLOAT    {68U};
-inline constexpr VarID_t VAR_READOPTION_UINT8  {69U};
-inline constexpr VarID_t VAR_READOPTION_INT8   {70U};
-inline constexpr VarID_t VAR_READOPTION_UINT16 {71U};
-inline constexpr VarID_t VAR_READOPTION_INT16  {72U};
-inline constexpr VarID_t VAR_READOPTION_UINT32 {73U};
-inline constexpr VarID_t VAR_READOPTION_INT32  {74U};
-inline constexpr VarID_t VAR_READOPTION_FLOAT  {75U};
+inline constexpr VarID_t VAR_CHECKBOX          {56U};
+inline constexpr VarID_t VAR_BOOLSTATE_RO      {57U};
+inline constexpr VarID_t VAR_BOOLSTATE_RW      {58U};
+inline constexpr VarID_t VAR_DROPDOWN_UINT8    {59U};
+inline constexpr VarID_t VAR_DROPDOWN_INT8     {60U};
+inline constexpr VarID_t VAR_DROPDOWN_UINT16   {61U};
+inline constexpr VarID_t VAR_DROPDOWN_INT16    {62U};
+inline constexpr VarID_t VAR_DROPDOWN_UINT32   {63U};
+inline constexpr VarID_t VAR_DROPDOWN_INT32    {64U};
+inline constexpr VarID_t VAR_DROPDOWN_FLOAT    {65U};
+inline constexpr VarID_t VAR_READOPTION_UINT8  {66U};
+inline constexpr VarID_t VAR_READOPTION_INT8   {67U};
+inline constexpr VarID_t VAR_READOPTION_UINT16 {68U};
+inline constexpr VarID_t VAR_READOPTION_INT16  {69U};
+inline constexpr VarID_t VAR_READOPTION_UINT32 {70U};
+inline constexpr VarID_t VAR_READOPTION_INT32  {71U};
+inline constexpr VarID_t VAR_READOPTION_FLOAT  {72U};
 
 /*------------------------- Defaults List --------------------------*/
 

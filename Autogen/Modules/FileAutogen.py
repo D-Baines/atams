@@ -14,7 +14,7 @@ from   Modules.AtamsCRC32 import *
 from   pathlib            import Path
 
 FRAMEWORK_NAME           = "Atams"
-NUMBER_OF_UNIVERSAL_VARS = 31
+NUMBER_OF_UNIVERSAL_VARS = 28
 
 # Accepted values for the optional "Widget" column - anything else (including blank/"-")
 # falls back to WIDGET_INPUT (write access) or WIDGET_VALUE (read-only access), same lenient
@@ -54,9 +54,6 @@ UNIVERSAL_VAR_NAMES = ["ATAMS_VERSION_MAJOR",
                        "CONFIGURATION_PASSKEY",
                        "CONFIGURATION_STATUS",
                        "NODE_ID",
-                       "FIRST_NODE_ID",
-                       "LAST_NODE_ID",
-                       "PREVIOUS_NODE_ID",
                        "BITRATE",
                        "WATCHDOG_PERIOD",
                        "STORE_ALL",
@@ -82,10 +79,9 @@ NVM_FOOTER_SIZE           = 8
 NVM_VAR_ENTRY_HEADER_SIZE = 5
 NVM_HASH_SIZE             = 4
 
-# Mirror the NVMStorage variables in Shared/Maps/BlockUniversal.hpp - VAR_NODE_ID,
-# VAR_FIRST_NODE_ID, VAR_LAST_NODE_ID, VAR_PREVIOUS_NODE_ID, VAR_BITRATE (uint8_t) and
-# VAR_WATCHDOG_PERIOD (uint32_t): (5 * (NVM_VAR_ENTRY_HEADER_SIZE + 1)) + (NVM_VAR_ENTRY_HEADER_SIZE + 4).
-UNIVERSAL_BLOCK_NVM_VAR_SPACE = 39
+# Mirror the NVMStorage variables in Shared/Maps/BlockUniversal.hpp - VAR_NODE_ID, VAR_BITRATE
+# (uint8_t) and VAR_WATCHDOG_PERIOD (uint32_t): (2 * (NVM_VAR_ENTRY_HEADER_SIZE + 1)) + (NVM_VAR_ENTRY_HEADER_SIZE + 4).
+UNIVERSAL_BLOCK_NVM_VAR_SPACE = 21
 
 # Mirror Atams::TYPE_LENGTHS (Shared/AtamsTypedefs.hpp), keyed the same way typeUpper is already
 # derived elsewhere in this file (types[varIndex].replace("_t", "").upper()).

@@ -9,7 +9,7 @@
   * @details Defines the NodeActions class, which encapsulates state machines for
   *          performing multi-step operations on Atams Node devices from a Hub.
   *          Supported processes include entering and exiting the configuration state,
-  *          setting the Node ID, comms bitrate, watchdog period, and bus IDs,
+  *          setting the Node ID, comms bitrate and watchdog period,
   *          as well as triggering NVM storage and node reset operations. Each process
   *          is driven incrementally by calling the corresponding update function once
   *          per Hub update cycle until completion or an error is reported.
@@ -95,13 +95,9 @@ class NodeActions
 
   void beginValidateAtamsVersion(Node &node);
 
-  void beginValidateBusIDs(Node &node, const Atams::BusIDs_t busIDs);
-
   void beginReadUniversalBlock(Node &node);
 
   void beginReadMultiVarsOrdered(Node &node, Atams::VarID_t firstVarID, Atams::VarID_t lastVarID);
-
-  void beginSetBusIDs(Node &node, const Atams::BusIDs_t busIDs);
 
   void abort(const Atams::Error_t error);
 
@@ -129,13 +125,9 @@ class NodeActions
 
   Atams::ProcessState_t updateValidateAtamsVersion(Atams::Error_t &error, bool &versionIsCompatible);
 
-  Atams::ProcessState_t updateValidateBusIDs(Atams::Error_t &error, bool &busIDsAreValid);
-
   Atams::ProcessState_t updateReadUniversalBlock(Atams::Error_t &error);
 
   Atams::ProcessState_t updateReadMultiVarsOrdered(Atams::Error_t &error);
-
-  Atams::ProcessState_t updateSetBusIDs(Atams::Error_t &error);
 
   private:
 
@@ -348,10 +340,8 @@ class NodeActions
   Atams::BitrateOption_t bitrateOptionToSet_      {Atams::BitrateOption_t::BITRATE_OPTION_0};
   uint32_t               watchdogPeriodToSet_     {0U};
   Atams::NodeConfig_t    nodeConfigToSet_;
-  BusIDs_t               busIDsToSet_;
 
   SetMultiConfigFtns_t setUserConfigFunctions_ {setUserConfigWrite, setUserConfigGetAck, setUserConfigRead, setUserConfigCheck};
-  SetMultiConfigFtns_t setBusIDsFunctions_     {setBusIDsWrite,     setBusIDsGetAck,     setBusIDsRead,     setBusIDsCheck};
 
   /*-- Private Function Declarations ------------------------------------------------*/
 
@@ -390,14 +380,6 @@ class NodeActions
   static Atams::Error_t setUserConfigRead(Atams::Node &node);
 
   static Atams::Error_t setUserConfigCheck(NodeActions &processHandler, Atams::Node &node, bool &userConfigIsValid);
-
-  static Atams::Error_t setBusIDsWrite(NodeActions &processHandler, Atams::Node &node);
-
-  static bool setBusIDsGetAck(Atams::Node &node);
-
-  static Atams::Error_t setBusIDsRead(Atams::Node &node);
-
-  static Atams::Error_t setBusIDsCheck(NodeActions &processHandler, Atams::Node &node, bool &allIDsValid);
 
   static Atams::Error_t getMissingDataError(Atams::Node *nodePtr, const Atams::Error_t error);
 };

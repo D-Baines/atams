@@ -74,7 +74,6 @@ struct ChannelResponse
   uint8_t              buffer[NodePlatform::MAX_BUS_PACKET_SIZE_PRE_FRAMING];
   uint16_t             index            {0U};
   bool                 aborted          {false};
-  Atams::MessageType_t abortMessageType {Atams::MESSAGE_ABORT_RESPONSE};
   uint8_t              activeSyncCount  {0U};
   uint8_t              encodedBuffer[NodePlatform::MAX_BUS_PACKET_SIZE];
   uint16_t             encodedLength    {0U};
@@ -84,7 +83,6 @@ struct ChannelResponse
     memset(buffer, 0U, sizeof(buffer));
     index            = 0U;
     aborted          = false;
-    abortMessageType = Atams::MESSAGE_ABORT_RESPONSE;
     activeSyncCount  = 0U;
     memset(encodedBuffer, 0U, sizeof(encodedBuffer));
     encodedLength    = 0U;
@@ -95,12 +93,14 @@ struct ChannelSyncPacket
 {
   /* reset() must return every variable below to its initial value */
   uint8_t  buffer[NodePlatform::MAX_BUS_PACKET_SIZE_PRE_FRAMING];
-  uint16_t length {0U};
+  uint16_t length  {0U};
+  bool     pending {false}; /* A request has arrived since the last Sync Packet, so the buffer isn't from an earlier cycle */
 
   void reset(void)
   {
     memset(buffer, 0U, sizeof(buffer));
-    length = 0U;
+    length  = 0U;
+    pending = false;
   }
 };
 
@@ -259,7 +259,7 @@ static void resetResponse(ChannelResponse &response, const uint8_t syncCount)
 static void abortResponse(ChannelResponse &response, const Atams::Error_t error, const Atams::VarID_t varID)
 {
   response.buffer[HEADER_INDEX_NODE_ID]  = s_uniBlockManager.getLocalNodeID();
-  response.buffer[HEADER_INDEX_MSG_TYPE] = response.abortMessageType;
+  response.buffer[HEADER_INDEX_MSG_TYPE] = MESSAGE_ABORT_RESPONSE;
   response.buffer[ABORT_INDEX_ERROR]     = error;
   response.buffer[ABORT_INDEX_VAR_ID_HI] = static_cast<uint8_t>((varID >> ABORT_SHIFT_VAR_ID_HI) & ABORT_MASK_VAR_ID_HI);
   response.buffer[ABORT_INDEX_VAR_ID_LO] = static_cast<uint8_t>((varID >> ABORT_SHIFT_VAR_ID_LO) & ABORT_MASK_VAR_ID_LO);
@@ -464,23 +464,8 @@ static inline void copyRequestToSyncPacket(ChannelSyncPacket    &syncPacket,
                                            const uint16_t        requestLength)
 {
   memcpy(syncPacket.buffer, requestBuffer, requestLength);
-  syncPacket.length = requestLength;
-}
-
-static inline void setAbortMessageType(ChannelResponse &response, const MessageType_t messageType)
-{
-  switch (messageType)
-  {
-    case MESSAGE_REQUEST_SYNCED:
-    case MESSAGE_RESPONSE_SYNCED:
-    case MESSAGE_ABORT_RESPONSE_SYNCED:
-    case MESSAGE_SYNC_JOG:
-      response.abortMessageType = MESSAGE_ABORT_RESPONSE_SYNCED;
-      break;
-    default:
-      response.abortMessageType = MESSAGE_ABORT_RESPONSE;
-      break;
-  }
+  syncPacket.length  = requestLength;
+  syncPacket.pending = true;
 }
 
 static void incrementErrorCount(const Atams::VarID_t errorCountVarID)
@@ -510,15 +495,10 @@ static void processEncodedMeshPacket(const NodePlatform::CommsPeripheralID_t com
     const MessageType_t messageType     {static_cast<MessageType_t>(s_decodedPacket[HEADER_INDEX_MSG_TYPE])};
     const uint8_t       packetNodeID    {s_decodedPacket[HEADER_INDEX_NODE_ID]};
     const uint8_t       localNodeID     {s_uniBlockManager.getLocalNodeID()};
-    const uint8_t       firstSyncNodeID {s_uniBlockManager.getFirstSyncNodeID()};
-    const uint8_t       finalSyncNodeID {s_uniBlockManager.getFinalSyncNodeID()};
-    const uint8_t       prevSyncNodeID  {s_uniBlockManager.getPrevSyncNodeID()};
     const uint8_t       packetSyncCount {s_decodedPacket[HEADER_INDEX_SYNC]};
 
     ChannelSyncPacket &syncPacket {s_commsChannelSyncPackets[commsChannel]};
     ChannelResponse   &response   {s_commsChannelResponses[commsChannel]};
-
-    setAbortMessageType(response, messageType);
 
     switch (messageType)
     {
@@ -530,40 +510,15 @@ static void processEncodedMeshPacket(const NodePlatform::CommsPeripheralID_t com
         }
         break;
       case MESSAGE_REQUEST_SYNCED:
-        if (packetNodeID == localNodeID)
-        {
-          if (localNodeID == finalSyncNodeID)
-          {
-            processRequestPacket(response, s_decodedPacket, s_decodedLength);
-            if (localNodeID == firstSyncNodeID) sendResponsePacket(commsChannel, response, Atams::MESSAGE_RESPONSE_SYNCED);
-          }
-          else
-          {
-            copyRequestToSyncPacket(syncPacket, s_decodedPacket, s_decodedLength);
-          }
-        }
-        else if (packetNodeID == finalSyncNodeID)
-        {
-          if (syncPacket.buffer[HEADER_INDEX_SYNC] == packetSyncCount) processRequestPacket(response, syncPacket.buffer, syncPacket.length);
-          else                                                         abortResponseSyncMismatch(response, packetSyncCount);
-          if (localNodeID == firstSyncNodeID) sendResponsePacket(commsChannel, response, Atams::MESSAGE_RESPONSE_SYNCED);
-        }
+        if (packetNodeID == localNodeID) copyRequestToSyncPacket(syncPacket, s_decodedPacket, s_decodedLength);
         break;
-      case MESSAGE_RESPONSE_SYNCED:
-      case MESSAGE_ABORT_RESPONSE_SYNCED:
-        if ((packetNodeID == prevSyncNodeID) &&
-            (packetNodeID != localNodeID   ) )
-        {
-          if (packetSyncCount != response.activeSyncCount) abortResponseSyncMismatch(response, packetSyncCount);
-          sendResponsePacket(commsChannel, response, Atams::MESSAGE_RESPONSE_SYNCED);
-        }
-        break;
-      case MESSAGE_SYNC_JOG:
-        if (packetNodeID == localNodeID)
-        {
-          if (packetSyncCount != response.activeSyncCount) abortResponseSyncMismatch(response, packetSyncCount);
-          sendResponsePacket(commsChannel, response, Atams::MESSAGE_RESPONSE_SYNCED);
-        }
+      case MESSAGE_SYNC:
+        /* Without the pending check, a stored request from 256 cycles ago would match the wrapped sync count and be processed again */
+        if ((syncPacket.pending                   == true           ) &&
+            (syncPacket.buffer[HEADER_INDEX_SYNC] == packetSyncCount) ) processRequestPacket(response, syncPacket.buffer, syncPacket.length);
+        else                                                            abortResponseSyncMismatch(response, packetSyncCount);
+        syncPacket.pending = false;
+        sendResponsePacket(commsChannel, response, Atams::MESSAGE_RESPONSE);
         break;
       default:
         /* Do Nothing */
@@ -625,7 +580,7 @@ static bool processRawMeshData(void)
   {
     static_cast<void>(Atams::setVar(BlockUniversal::VAR_RX_OVERFLOW_COUNT, overflowCount));
   }
-  
+
   return (packetTaken);
 }
 
@@ -956,9 +911,6 @@ static Atams::Error_t initUniversalDefaults(void)
   if (!error) error = Atams::setVar(BlockUniversal::VAR_ATAMS_VERSION_PATCH, Atams::ATAMS_VERSION_PATCH);
   if (!error) error = Atams::setVar(BlockUniversal::VAR_MAX_BUS_PACKET_SIZE, static_cast<uint16_t>(NodePlatform::MAX_BUS_PACKET_SIZE_PRE_FRAMING));
   if (!error) error = Atams::setVar(BlockUniversal::VAR_NODE_ID,             BlockUniversal::DEFAULT_NODE_ID);
-  if (!error) error = Atams::setVar(BlockUniversal::VAR_FIRST_NODE_ID,       BlockUniversal::DEFAULT_FIRST_NODE_ID);
-  if (!error) error = Atams::setVar(BlockUniversal::VAR_LAST_NODE_ID,        BlockUniversal::DEFAULT_LAST_NODE_ID);
-  if (!error) error = Atams::setVar(BlockUniversal::VAR_PREVIOUS_NODE_ID,    BlockUniversal::DEFAULT_PREVIOUS_NODE_ID);
   if (!error) error = Atams::setVar(BlockUniversal::VAR_BITRATE,             BlockUniversal::DEFAULT_BITRATE);
   if (!error) error = Atams::setVar(BlockUniversal::VAR_WATCHDOG_PERIOD,     BlockUniversal::DEFAULT_WATCHDOG_PERIOD);
 

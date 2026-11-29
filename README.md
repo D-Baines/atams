@@ -46,7 +46,7 @@ The Atams Hub and Node libraries support the following features:
 - Node watchdog timers to trigger safe state entry should Hub communications fail.
 - Hub-triggered communications bitrate changes on Nodes.
 - Hub-initiated Node resets.
-- Software bus arbitration to avoid messaging conflicts when using hardware without arbitration functionality.
+- Hub-scheduled messaging (Asynchronous Bus Update Cycle) to avoid messaging conflicts when using hardware without arbitration functionality.
 - Zero dynamic memory allocation.
 
 ### Not Yet Supported:
@@ -65,7 +65,7 @@ Atams primarily targets multi-drop buses (such as RS485, CAN FD, CAN XL, 10Base-
 > For UDP/IP, all devices — Hub and Nodes — should join a single multicast group and send all Atams traffic to it on a shared port. This is required by the [Synchronous Bus Update Cycle](#synchronous-bus-update-cycle) and works equally well for the [Asynchronous Bus Update Cycle](#asynchronous-bus-update-cycle).
 
 - **Self-reception:** Atams safely handles cases where a device receives its own messages.
-- **Bus arbitration:** Hardware-level bus arbitration is not required, but can be used alongside Atams software arbitration to improve robustness.
+- **Bus arbitration:** The [Synchronous Bus Update Cycle](#synchronous-bus-update-cycle) requires hardware that resolves simultaneous transmissions without losing packets (for example CAN FD / CAN XL arbitration, or switched Ethernet), as all Nodes respond at once. The [Asynchronous Bus Update Cycle](#asynchronous-bus-update-cycle) and single Node cycles only let one device transmit at a time, so they work without hardware arbitration (for example RS485).
 - **Packet size:** Atams is not compatible with hardware that has a small maximum packet size (such as classic CAN). A minimum *maximum* packet size of 64 bytes or greater is recommended.
 
 # Bus Interoperability
@@ -1005,9 +1005,7 @@ The Bus does not own its Nodes, so the user is responsible for using them togeth
 
 Atam's uses packets that are dynamically adjusted at runtime. For this to work safely, the Hub device must confirm that the version of the Memory Map it holds for each initialised Node class instance is fully compatible with the version of the Memory Map used to initialise each Node device on the physical Bus.
 
-Additionally, the Synchronous Bus Update Cycle is designed to use the Bus as efficiently as possible. For this to work, each Node needs to be aware of the Node IDs of the first, last, and previous Node's on the same Bus.
-
-The Bus Initialisation Process handles Memory Map compatibility checking, and storage of the necessary Node IDs into the Node device Universal Data Blocks. The process is simple to start and update, and it ensures the Bus Update Cycles are safe and time efficient. As long as the Bus configuration has not changed, the Bus Initialisation Process will be significantly quicker after the first successful completion.
+The Bus Initialisation Process handles Memory Map compatibility checking, and collects each Node device's maximum bus packet size. The process is simple to start and update, and it ensures the Bus Update Cycles are safe. It only reads from the Node devices, so it never changes their configuration or NVM.
 
 The Bus Initialisation process cannot be skipped, and must be completed to use the Bus Update Cycles.
 
@@ -1235,7 +1233,9 @@ Atams::Error_t stopStreamGetWriteAck(const uint16_t varID, bool &ackReceived);
 
 - **Overview**
 
-  During the Synchronous Update Cycle, Request Packets are sent to all Node devices, which store them in a Sync Buffer. Once the final Node device receives it's Request Packet, all Nodes process their stored Sync Buffers simultaneously: variables are written to variable storage, and read data and write acknowledgments are transferred to Response Packets. The first Node transmits it's Response Packet immediately, and each subsequent Node device transmits it's response after receiving the previous Node's Response Packet. If a Node does not respond within a given timeout window, the Bus Update Cycle running on the Hub, detects the timeout and sends a Jog Packet to the next Node device in the response order, ensuring the cycle continues.
+  During the Synchronous Update Cycle, the Hub sends a Request Packet to each Node device, which stores it without processing it. Once all Request Packets have been sent, the Hub sends a short Sync Packet. On receiving it, all Nodes process their stored Request Packets at the same time: variables are written to variable storage, and read data and write acknowledgments are transferred to Response Packets. Every Node then transmits its Response Packet straight away. A Node that missed its Request Packet still responds, with an aborted response (`ERROR_SYNC_COUNT`). Nodes that do not respond before the timeout are given `ERROR_RESPONSE_TIMEOUT`, and the cycle still completes.
+
+  As all Nodes transmit at once, the Synchronous Update Cycle requires hardware that resolves simultaneous transmissions (see [Bus arbitration](#communications-hardware-requirements)). Use the [Asynchronous Bus Update Cycle](#asynchronous-bus-update-cycle) on other hardware.
 
   The Bus Update Cycles do not process incoming response data during the update. This is triggered by the user once the update cycle is complete with the `Bus::processResponseBuffers` function.
 - **Starting the Synchronous Update Cycle:**
@@ -1435,7 +1435,7 @@ Atams::Error_t stopStreamGetWriteAck(const uint16_t varID, bool &ackReceived);
 
 - **Overview**
 
-  The Asynchronous Update cycle is almost identical to the Synchronous Update Cycle, with one key difference. In the Asynchronous Update Cycle, each Node responds immediately to it's Request Packet with a Response Packet. Node transactions are handled one after another: the Bus sends a request to a Node, waits for and stores it's response, then proceeds to the next Node. This requires more messages on the Bus per cycle, leading to a slightly slower process. It also means that there is no mechanism to sync the processing of Request Packets between all Node devices. The Asynchronous Update Cycle is preferable when simultaneous processing across all Nodes is not a requirement, or when the application does not need the tighter timing guarantees that the Synchronous Update Cycle provides.
+  The Asynchronous Update Cycle is almost identical to the Synchronous Update Cycle, with one key difference: there is no Sync Packet, and each Node processes its Request Packet and responds as soon as it arrives. Node transactions are handled one after another: the Bus sends a request to a Node, waits for and stores its response, then proceeds to the next Node. Only one device transmits at a time, so it works on hardware without bus arbitration, but waiting for each Node in turn makes the cycle slower, and Nodes do not process their requests at the same time. The Asynchronous Update Cycle is preferable when simultaneous processing across all Nodes is not a requirement, or when the hardware cannot resolve simultaneous transmissions.
 - **Using the Asynchronous Update Cycle**
 
   The process of using the Asynchronous Update Cycle with the Hub Library is the same as the Synchronous Update Cycle. `processResponseBuffers` is still required after the cycle completes. Use `runUpdateCycleAsync` in place of `runUpdateCycleSync`:

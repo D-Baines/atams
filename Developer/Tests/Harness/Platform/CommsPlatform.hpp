@@ -60,8 +60,8 @@ namespace Atams { namespace NodePlatform {
 /** @brief This Node copy's packet size */
 constexpr uint16_t MAX_BUS_PACKET_SIZE {ATAMS_TESTS_NODE_MAX_BUS_PACKET_SIZE};
 
-/** @brief The recommended minimum of 3 * MAX_BUS_PACKET_SIZE */
-constexpr uint16_t CIRCULAR_BUFFER_SIZE {3U * MAX_BUS_PACKET_SIZE};
+/** @brief Holds one full Sync cycle of bus traffic, as every Node hears every packet and the test router has no bitrate limit */
+constexpr uint16_t CIRCULAR_BUFFER_SIZE {2048U};
 
 /** @brief The size of each NVM write unit in bytes */
 constexpr uint32_t NVM_UNIT_SIZE {32U};

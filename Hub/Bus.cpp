@@ -90,9 +90,6 @@ static constexpr Atams::HubVarInfo_t s_dummyVarInfoList[]
   BlockUniversal::varInfoList[BlockUniversal::VAR_CONFIGURATION_PASSKEY],
   BlockUniversal::varInfoList[BlockUniversal::VAR_CONFIGURATION_STATUS],
   BlockUniversal::varInfoList[BlockUniversal::VAR_NODE_ID],
-  BlockUniversal::varInfoList[BlockUniversal::VAR_FIRST_NODE_ID],
-  BlockUniversal::varInfoList[BlockUniversal::VAR_LAST_NODE_ID],
-  BlockUniversal::varInfoList[BlockUniversal::VAR_PREVIOUS_NODE_ID],
   BlockUniversal::varInfoList[BlockUniversal::VAR_BITRATE],
   BlockUniversal::varInfoList[BlockUniversal::VAR_WATCHDOG_PERIOD],
   BlockUniversal::varInfoList[BlockUniversal::VAR_STORE_ALL],
@@ -252,17 +249,13 @@ Atams::Error_t Bus::removeNodeFromBus(Node &node)
  * Sets the internal state to start the Bus initialisation sequence for all registered Nodes. This function does not perform the full
  * initialisation itself; the process is progressed through repeated calls to @ref Bus::updateBusInitProcess.
  *
- * The initialisation process validates that the Memory Map used by each physical Node device matches the Memory Map of the corresponding
- * internal Node instance. For Atams synchronous communication, each Node is configured with the IDs of the first, last, and previous
- * Node on the Bus. These IDs are stored in the Universal Data Block of each Node during initialisation and saved to non-volatile
- * memory, ensuring synchronous communication remains functional even after a Node is reset.
+ * The initialisation process validates that the Atams version and Memory Map used by each physical Node device match the internal Node
+ * instance, and collects each Node's maximum bus packet size. It only reads from the Node devices, so it never changes their
+ * configuration or non-volatile memory.
  *
  * The Bus initialisation process does not set the Node ID that a Node uses for all communications. Individual device Node IDs must first
  * be set using the Node configuration process (@ref Bus::beginSetNodeConfigProcess and @ref Bus::updateSetNodeConfigProcess), which
  * should be performed when Nodes are added to the Bus one by one.
- *
- * @note The initialisation procedure will be significantly faster after the first time, provided the set of Nodes on the physical Bus
- *       remains unchanged. If Nodes are added or removed, the full initialisation process will be required again.
  *
  * @retval @c ERROR_NONE                     Bus initialisation process successfully started.
  * @retval @c ERROR_UPDATE_CYCLE_IN_PROGRESS A Bus process (initialisation, configuration or update cycle) is currently in progress; try again when the Bus is idle.
@@ -284,10 +277,8 @@ Atams::Error_t Bus::beginBusInitProcess(void)
   }
 
   Atams::Node *firstNodePtr {nodePtrs_[0U]};
-  Atams::Node *lastNodePtr  {nodePtrs_[noOfNodesOnBus_ - 1U]};
 
-  if ((firstNodePtr == nullptr) ||
-      (lastNodePtr  == nullptr) ) 
+  if (firstNodePtr == nullptr)
   {
     return (Atams::ERROR_NULLPTR); /* Early Return */
   }
@@ -310,9 +301,6 @@ Atams::Error_t Bus::beginBusInitProcess(void)
   clearAllBusErrors();
 
   initProcessHandler_.activeNodePtr = firstNodePtr;
-  busIDsToSet_.firstNodeID          = firstNodePtr->getNodeID();
-  busIDsToSet_.lastNodeID           = lastNodePtr->getNodeID();
-  busIDsToSet_.previousNodeID       = firstNodePtr->getNodeID();
 
   initProcessHandler_.readyProcess();
   initProcessHandler_.specificState = Bus::InitState::START;
@@ -334,9 +322,8 @@ Atams::Error_t Bus::beginBusInitProcess(void)
  * @brief Progresses the Bus initialisation process.
  *
  * Advances the Bus initialisation sequence started by @ref Bus::beginBusInitProcess. This function should be called repeatedly until 
- * the process completes or an error occurs. During initialisation, the function validates that the Memory Map of each physical Node 
- * matches the internal Node instance, and configures the IDs required for Atams synchronous communication (first, last, and previous
- * Node IDs) in each Node's Universal Data Block.
+ * the process completes or an error occurs. During initialisation, the function validates that the Atams version and Memory Map of
+ * each physical Node match the internal Node instance, and collects each Node's maximum bus packet size.
  *
  * @param error Reference to an @c Atams::Error_t variable. If the process state becomes @c Atams::PROCESS_ERROR, this will be
  *              set to the error that caused the failure; otherwise, the value can be ignored.
@@ -396,22 +383,6 @@ Atams::ProcessState_t Bus::updateBusInitProcess(Atams::Error_t &error)
     case Bus::InitState::VALIDATE_UNIVERSAL_BLOCK:
       subProcessState = nodeProcessHandler_.updateReadUniversalBlock(stepError);
       if      (subProcessState == Atams::PROCESS_COMPLETE) validateNodeUniversalBlock(node);
-      else if (subProcessState == Atams::PROCESS_ERROR)    process.terminate(stepError);
-      break;
-    case Bus::InitState::SET_BUS_IDS:
-      subProcessState = nodeProcessHandler_.updateSetBusIDs(stepError);
-      if      (subProcessState == Atams::PROCESS_COMPLETE) beginInitStore(node);
-      else if (subProcessState == Atams::PROCESS_ERROR)    process.terminate(stepError);
-      break;
-    case Bus::InitState::STORE_BUS_IDS:
-      subProcessState = nodeProcessHandler_.updateStoreAll(stepError);
-      if      (subProcessState == Atams::PROCESS_COMPLETE) beginInitValidateIDsPost(node, busIDsToSet_);
-      else if (subProcessState == Atams::PROCESS_ERROR)    process.terminate(stepError);
-      break;
-    case Bus::InitState::VALIDATE_IDS_POST:
-      subProcessState = nodeProcessHandler_.updateValidateBusIDs(stepError, dataIsValid);
-      if      (dataIsValid     == true)                    startNextNodeInit();
-      else if (subProcessState == Atams::PROCESS_COMPLETE) process.terminate(Atams::ERROR_MEMORY_MAP_MISMATCH);
       else if (subProcessState == Atams::PROCESS_ERROR)    process.terminate(stepError);
       break;
     case Bus::InitState::COMPLETE:
@@ -571,14 +542,13 @@ Atams::Error_t Bus::beginSingleNodeUpdateCycle(Atams::Node &node)
  *
  * Advances the update cycle started by @ref Bus::beginUpdateCycle in synchronous mode. This function should be called repeatedly
  * until the update cycle completes or an error occurs. Each call advances the internal state machine by a single step, such as
- * sending a request, waiting for a response, or jogging a Node if a timeout occurs.
+ * sending a request, sending the Sync Packet, or collecting responses.
  *
- * During the Synchronous Update Cycle, Request Packets are sent to all Node devices, which store them in a Sync Buffer. Once the
- * final Node device receives it's Request Packet, all Nodes process their stored Request Packets simultaneously: variables are
- * written to variable storage, and read data and write acknowledgments are transferred to Response Packets. The first Node
- * transmits it's Response Packet immediately and each subsequent Node device transmits its response after receiving the previous
- * Node's Response Packet. If a Node does not respond before a timeout, the Hub's Bus Update Cycle detects the timeout and sends
- * a Jog Packet to the next Node device in the response order, ensuring the Update Cycle continues.
+ * During the Synchronous Update Cycle, a Request Packet is sent to each Node device, which stores it without processing it. Once
+ * all Request Packets are sent, a Sync Packet is sent, and all Nodes process their stored Request Packets at the same time:
+ * variables are written to variable storage, and read data and write acknowledgments are transferred to Response Packets. Every
+ * Node then transmits its Response Packet straight away, so the bus hardware must resolve simultaneous transmissions. Nodes that
+ * do not respond before the timeout are given @c Atams::ERROR_RESPONSE_TIMEOUT, and the cycle still completes.
  *
  * This function does not process incoming response data during the update. To process all received response packets at a time 
  * of your choosing, call @ref Bus::processResponseBuffers after the update cycle completes.
@@ -754,8 +724,8 @@ Atams::ProcessState_t Bus::runSingleNodeUpdateCycleBlocking(Atams::Error_t &erro
  *         - @c ERROR_UPDATE_CYCLE_IN_PROGRESS If the synchronous update cycle is still in progress (not related to a Node).
  *         - Otherwise, the first error code encountered while processing a Node's response buffer (other Nodes may also have errors).
  *
- * @note This function is only required for synchronous update cycles. Asynchronous and single-node update cycles process
- *       response data as it is received, so this function does not need to be called in those cases.
+ * @note This function must be called after every synchronous and asynchronous update cycle. Single Node update cycles process
+ *       their Node's response themselves, so this function does not need to be called after them.
  *
  * @attention If this function returns an error other than @c Atams::ERROR_UPDATE_CYCLE_IN_PROGRESS, it corresponds to the first Node 
  *            on the Bus that experienced a bus error during the update cycle. Other Nodes may also have experienced errors. To check 
@@ -922,13 +892,14 @@ Atams::ProcessState_t Bus::updateSetNodeConfigProcess(Atams::Error_t &error)
 /* PRIVATE FUNCTION DEFINITIONS                                                      */
 /*************************************************************************************/
 
-Atams::ProcessState_t Bus::runUpdateCycleSyncCore(Atams::Error_t &error, bool blocking)
+Atams::ProcessState_t Bus::runUpdateCycleSyncCore(Atams::Error_t &error, const bool blocking)
 {
   Bus::ProcessHandler<Bus::UpdateState> &process       {updateProcessHandler_};
   const Atams::ProcessState_t           &processState  {process.getProcessState()};
   Bus::UpdateState                      &updateState   {process.specificState};
   Atams::Node                          *&activeNodePtr {process.activeNodePtr};
   Bus::PollResult                        rxPollResult  {Bus::PollResult::WAITING};
+  Bus::TransmitResult                    txResult      {Bus::TransmitResult::WAITING};
 
   /* Nothing to progress - report the stored state without the null check below overwriting it */
   if (processState != Atams::PROCESS_IN_PROGRESS)
@@ -946,28 +917,30 @@ Atams::ProcessState_t Bus::runUpdateCycleSyncCore(Atams::Error_t &error, bool bl
   switch (updateState)
   {
     case Bus::UpdateState::SEND_REQUESTS:
-      if (pollForRequestTransmit(*activeNodePtr, process, Atams::MESSAGE_REQUEST_SYNCED, blocking) == true)
+      txResult = pollForRequestTransmit(*activeNodePtr, process, Atams::MESSAGE_REQUEST_SYNCED, blocking);
+
+      /* A skipped Node still hears the Sync Packet and sends a sync mismatch abort, so it doesn't hold up response collection */
+      if (((txResult                 == Bus::TransmitResult::SENT   ) ||
+           (txResult                 == Bus::TransmitResult::SKIPPED) ) &&
+          (tryNodeIncrementUpdate() == false                         ) )
       {
-        if ((process.getError()            == Atams::ERROR_NONE) &&
-            (tryNodeIncrementUpdate() == false            ) ) 
-        {
-          startResponseCollectionSync();
-        }
+        /* Tried straight away, as the caller's next run call may be a long time away */
+        updateState = Bus::UpdateState::SEND_SYNC;
+        if (pollForSyncTransmit(process, blocking) == Bus::TransmitResult::SENT) updateState = Bus::UpdateState::COLLECT_RESPONSES;
       }
+      break;
+    case Bus::UpdateState::SEND_SYNC:
+      if (pollForSyncTransmit(process, blocking) == Bus::TransmitResult::SENT) updateState = Bus::UpdateState::COLLECT_RESPONSES;
       break;
     case Bus::UpdateState::COLLECT_RESPONSES:
-      rxPollResult = pollForResponse(*activeNodePtr, process, Atams::MESSAGE_RESPONSE_SYNCED, blocking);
+      rxPollResult = pollForResponse(nullptr, process, blocking);
 
-      if (rxPollResult != Bus::PollResult::WAITING)
+      /* A timeout has already reported ERROR_RESPONSE_TIMEOUT on each Node without a response. The cycle still completes,
+       * as with an asynchronous cycle, and processResponseBuffers reports the Node errors. */
+      if ((rxPollResult               == Bus::PollResult::TIMEOUT) ||
+          (allNodeResponsesReceived() == true                    ) )
       {
-        if      (tryNodeIncrementUpdate() == false                   ) process.setProcessComplete();
-        else if (rxPollResult             == Bus::PollResult::TIMEOUT) triggerJogSync();
-      }
-      break;
-    case Bus::UpdateState::JOG_NODE:
-      if (pollForJogTransmit(*activeNodePtr, process, blocking) == true)
-      {
-        if (!process.getError()) updateState = Bus::UpdateState::COLLECT_RESPONSES;
+        process.setProcessComplete();
       }
       break;
     case Bus::UpdateState::COMPLETE:
@@ -984,13 +957,14 @@ Atams::ProcessState_t Bus::runUpdateCycleSyncCore(Atams::Error_t &error, bool bl
   return (processState);
 }
 
-Atams::ProcessState_t Bus::runUpdateCycleAsyncCore(Atams::Error_t &error, bool blocking)
+Atams::ProcessState_t Bus::runUpdateCycleAsyncCore(Atams::Error_t &error, const bool blocking)
 {
   Bus::ProcessHandler<Bus::UpdateState> &process       {updateProcessHandler_};
   const Atams::ProcessState_t           &processState  {process.getProcessState()};
   Bus::UpdateState                      &updateState   {process.specificState};
   Atams::Node                          *&activeNodePtr {process.activeNodePtr};
   Bus::PollResult                        rxPollResult  {Bus::PollResult::WAITING};
+  Bus::TransmitResult                    txResult      {Bus::TransmitResult::WAITING};
 
   /* Nothing to progress - report the stored state without the null check below overwriting it */
   if (processState != Atams::PROCESS_IN_PROGRESS)
@@ -1008,13 +982,13 @@ Atams::ProcessState_t Bus::runUpdateCycleAsyncCore(Atams::Error_t &error, bool b
   switch (updateState)
   {
     case Bus::UpdateState::SEND_REQUESTS:
-      if (pollForRequestTransmit(*activeNodePtr, process, Atams::MESSAGE_REQUEST, blocking))
-      {
-        if (!process.getError()) updateState = Bus::UpdateState::COLLECT_RESPONSES;
-      }
+      txResult = pollForRequestTransmit(*activeNodePtr, process, Atams::MESSAGE_REQUEST, blocking);
+
+      if      (txResult == Bus::TransmitResult::SENT   ) updateState = Bus::UpdateState::COLLECT_RESPONSES;
+      else if (txResult == Bus::TransmitResult::SKIPPED) triggerNextRequestAsync();
       break;
     case Bus::UpdateState::COLLECT_RESPONSES:
-      rxPollResult = pollForResponse(*activeNodePtr, process, Atams::MESSAGE_RESPONSE, blocking);
+      rxPollResult = pollForResponse(activeNodePtr, process, blocking);
 
       if (rxPollResult != Bus::PollResult::WAITING) triggerNextRequestAsync();
       break;
@@ -1032,27 +1006,29 @@ Atams::ProcessState_t Bus::runUpdateCycleAsyncCore(Atams::Error_t &error, bool b
   return (processState);
 }
 
-Atams::ProcessState_t Bus::runSingleNodeUpdateCycleCore(Atams::Error_t &error, Atams::Node &node, bool blocking)
+Atams::ProcessState_t Bus::runSingleNodeUpdateCycleCore(Atams::Error_t &error, Atams::Node &node, const bool blocking)
 {
   Bus::ProcessHandler<Bus::UpdateState> &process             {singleNodeUpdateProcessHandler_};
   const Atams::ProcessState_t           &processState        {process.getProcessState()};
   Bus::UpdateState                      &updateState         {process.specificState};
   NodeCallbackHandler                   &nodeCallbackHandler {node};
   Bus::PollResult                        rxPollResult        {Bus::PollResult::WAITING};
+  Bus::TransmitResult                    txResult            {Bus::TransmitResult::WAITING};
 
   HubPlatform::BusPeripheral::update();
 
   switch (updateState)
   {
     case Bus::UpdateState::SEND_REQUESTS:
-      if (pollForRequestTransmit(node, process, Atams::MESSAGE_REQUEST, blocking))
-      {
-        if (!process.getError()) updateState = Bus::UpdateState::COLLECT_RESPONSES;
-      }
+      txResult = pollForRequestTransmit(node, process, Atams::MESSAGE_REQUEST, blocking);
+
+      /* No other Node to carry on with, so a skipped request ends the cycle */
+      if      (txResult == Bus::TransmitResult::SENT   ) updateState = Bus::UpdateState::COLLECT_RESPONSES;
+      else if (txResult == Bus::TransmitResult::SKIPPED) process.terminate(Atams::ERROR_ENCODE);
       break;
 
     case Bus::UpdateState::COLLECT_RESPONSES:
-      rxPollResult = pollForResponse(node, process, Atams::MESSAGE_RESPONSE, blocking);
+      rxPollResult = pollForResponse(&node, process, blocking);
 
       if (rxPollResult != Bus::PollResult::WAITING)
       {
@@ -1084,9 +1060,6 @@ void Bus::validateNodeUniversalBlock(Node &node)
   Bus::ProcessHandler<Bus::InitState> &process {initProcessHandler_};
 
   uint16_t             maxPacketSize {0U};
-  uint8_t              firstNodeID   {0U};
-  uint8_t              lastNodeID    {0U};
-  uint8_t              prevNodeID    {0U};
   NodeCallbackHandler &nodeCallbacks {node};
   const Atams::Error_t genInfoError  {node.validateGenInfo()};
 
@@ -1094,27 +1067,14 @@ void Bus::validateNodeUniversalBlock(Node &node)
   {
     process.terminate(genInfoError);
   }
-  else if ((node.getVar(BlockUniversal::VAR_MAX_BUS_PACKET_SIZE,  maxPacketSize) != Atams::ERROR_NONE) ||  
-           (node.getVar(BlockUniversal::VAR_FIRST_NODE_ID,        firstNodeID)   != Atams::ERROR_NONE) || 
-           (node.getVar(BlockUniversal::VAR_LAST_NODE_ID,         lastNodeID)    != Atams::ERROR_NONE) || 
-           (node.getVar(BlockUniversal::VAR_PREVIOUS_NODE_ID,     prevNodeID)    != Atams::ERROR_NONE) )
+  else if (node.getVar(BlockUniversal::VAR_MAX_BUS_PACKET_SIZE, maxPacketSize) != Atams::ERROR_NONE)
   {
     process.terminate(Atams::ERROR_MEMORY_MAP);
-  } 
+  }
   else
   {
     nodeCallbacks.setNodeMaxPacketSize(maxPacketSize);
-
-    if ((firstNodeID == busIDsToSet_.firstNodeID   ) &&
-        (lastNodeID  == busIDsToSet_.lastNodeID    ) &&
-        (prevNodeID  == busIDsToSet_.previousNodeID))
-    {
-      startNextNodeInit();
-    }
-    else 
-    {
-      beginInitSetBusIDs(node, busIDsToSet_);
-    }
+    startNextNodeInit();
   }
 }
 
@@ -1190,6 +1150,7 @@ Atams::Error_t Bus::beginUpdateCyclePrivate(void)
   if (error == Atams::ERROR_NONE)
   {
     clearAllBusErrors();
+    clearAllNewResponsesReady();
     circularBuffer_.discardContents();
     txReady_ = true;
     txSemaphore_.waitWithTimeout(0U);
@@ -1218,6 +1179,7 @@ Atams::Error_t Bus::beginSingleNodeUpdateCyclePrivate(Atams::Node &node)
   {
     static_cast<NodeCallbackHandler&>(node).clearBusError();
     static_cast<NodeCallbackHandler&>(node).clearAbortDetails();
+    static_cast<NodeCallbackHandler&>(node).clearNewResponseReady();
     circularBuffer_.discardContents();
     txReady_ = true;
     txSemaphore_.waitWithTimeout(0U);
@@ -1259,13 +1221,13 @@ void Bus::clearAllBusErrors(void)
   }
 }
 
-bool Bus::pollForRequestTransmit(Atams::Node                &node,
-                                 Bus::ProcessHandlerBase    &process,
-                                 const Atams::MessageType_t  requestType,
-                                 const bool                  blocking)
+Bus::TransmitResult Bus::pollForRequestTransmit(Atams::Node                &node,
+                                                Bus::ProcessHandlerBase    &process,
+                                                const Atams::MessageType_t  requestType,
+                                                const bool                  blocking)
 {
-  if (!awaitTxReady(process, blocking)) return (false); /* Early Return */
-  if (process.getError())                    return (true);  /* Early Return */
+  if (!awaitTxReady(process, blocking)) return (Bus::TransmitResult::WAITING); /* Early Return */
+  if (process.getError())               return (Bus::TransmitResult::FAILED);  /* Early Return */
 
   Atams::NodeCallbackHandler &nodeCallbacks {node};
   uint16_t                    rawLength     {0U};
@@ -1281,35 +1243,33 @@ bool Bus::pollForRequestTransmit(Atams::Node                &node,
                       sizeof(encodedBuffer_),
                       encodedLength_) != Atams::ERROR_NONE)
   {
-    process.terminate(Atams::ERROR_ENCODE);
-    return (true); /* Early Return */
+    nodeCallbacks.reportBusError(Atams::ERROR_ENCODE);
+    return (Bus::TransmitResult::SKIPPED); /* Early Return */
   }
 
-  doTransmit(process, requestType);
-
-  return (true);
+  return (doTransmit(process) ? Bus::TransmitResult::SENT : Bus::TransmitResult::FAILED);
 }
 
-bool Bus::pollForJogTransmit(Atams::Node &node, Bus::ProcessHandlerBase &process, const bool blocking)
+Bus::TransmitResult Bus::pollForSyncTransmit(Bus::ProcessHandlerBase &process, const bool blocking)
 {
-  if (!awaitTxReady(process, blocking)) return (false); /* Early Return */
-  if (process.getError())               return (true);  /* Early Return */
+  if (!awaitTxReady(process, blocking)) return (Bus::TransmitResult::WAITING); /* Early Return */
+  if (process.getError())               return (Bus::TransmitResult::FAILED);  /* Early Return */
 
-  jogBuffer_[HEADER_INDEX_NODE_ID]  = node.getNodeID();
-  jogBuffer_[HEADER_INDEX_MSG_TYPE] = Atams::MESSAGE_SYNC_JOG;
-  jogBuffer_[HEADER_INDEX_SYNC]     = activeSyncCount_;
+  syncBuffer_[HEADER_INDEX_NODE_ID]  = NODE_ID_NULL;
+  syncBuffer_[HEADER_INDEX_MSG_TYPE] = Atams::MESSAGE_SYNC;
+  syncBuffer_[HEADER_INDEX_SYNC]     = activeSyncCount_;
 
-  if (encodeBusPacket(jogBuffer_, PACKET_HEADER_SIZE,
-                      encodedBuffer_, sizeof(encodedBuffer_),
+  if (encodeBusPacket(syncBuffer_,
+                      PACKET_HEADER_SIZE,
+                      encodedBuffer_,
+                      sizeof(encodedBuffer_),
                       encodedLength_) != Atams::ERROR_NONE)
   {
     process.terminate(Atams::ERROR_ENCODE);
-    return (true);
+    return (Bus::TransmitResult::FAILED); /* Early Return */
   }
 
-  doTransmit(process, Atams::MESSAGE_SYNC_JOG);
-
-  return (true);
+  return (doTransmit(process) ? Bus::TransmitResult::SENT : Bus::TransmitResult::FAILED);
 }
 
 bool Bus::awaitTxReady(Bus::ProcessHandlerBase &process, const bool blocking)
@@ -1346,29 +1306,40 @@ bool Bus::awaitTxReady(Bus::ProcessHandlerBase &process, const bool blocking)
   return (true);
 }
 
-void Bus::doTransmit(Bus::ProcessHandlerBase &process, const Atams::MessageType_t messageType)
+/* Returns false if the transmission failed to start, after terminating the process */
+bool Bus::doTransmit(Bus::ProcessHandlerBase &process)
 {
   txReady_ = false;
 
-  if (HubPlatform::BusPeripheral::transmit(encodedBuffer_, encodedLength_) == false)
-  {
-    process.terminate(Atams::ERROR_PLATFORM);
-  }
-  else
-  {
-    lastSentMessageType_ = messageType;
-  }
+  const bool transmitStarted {HubPlatform::BusPeripheral::transmit(encodedBuffer_, encodedLength_)};
+
+  if (transmitStarted == false) process.terminate(Atams::ERROR_PLATFORM);
 
   process.prevEventTime = HubPlatform::getMillis();
+
+  return (transmitStarted);
 }
 
-Bus::PollResult Bus::pollForResponse(Atams::Node               &node,
-                                     Bus::ProcessHandlerBase   &process,
-                                     const Atams::MessageType_t expectedResponse,
-                                     const bool                 blocking)
+void Bus::reportTimeoutOnMissingResponses(void)
 {
-  Atams::NodeCallbackHandler &nodeCallbacks {node};
-  Bus::PollResult             result        {Bus::PollResult::WAITING};
+  for (Node *&nodePtr : nodePtrs_)
+  {
+    if (nodePtr != nullptr)
+    {
+      NodeCallbackHandler &nodeCallbacks {*nodePtr};
+
+      if (nodeCallbacks.isNewResponseReady() == false) nodeCallbacks.reportBusError(Atams::ERROR_RESPONSE_TIMEOUT);
+    }
+  }
+}
+
+/* expectedNodePtr is the only Node whose response is accepted, or nullptr to accept a response from any Node on the Bus.
+ * The timeout runs from the last transmission, so a Sync cycle allows BUS_RESPONSE_TIMEOUT for every Node to respond. */
+Bus::PollResult Bus::pollForResponse(Atams::Node * const      expectedNodePtr,
+                                     Bus::ProcessHandlerBase &process,
+                                     const bool               blocking)
+{
+  Bus::PollResult result {Bus::PollResult::WAITING};
 
   do
   {
@@ -1376,18 +1347,21 @@ Bus::PollResult Bus::pollForResponse(Atams::Node               &node,
     uint32_t elapsedTime {currentTime - process.prevEventTime};
 
     const CircularBuffer::Error_t bufferStatus {circularBuffer_.getPacket(rxBuffer_, sizeof(rxBuffer_), rxLength_)};
-    const bool packetTaken {(bufferStatus == CircularBuffer::ERROR_NONE) || (bufferStatus == CircularBuffer::ERROR_PACKET_TOO_LONG)};
 
-    if ((bufferStatus == CircularBuffer::ERROR_NONE) && validateAndStoreResponsePacket(node, expectedResponse))
+    const bool packetTaken {(bufferStatus == CircularBuffer::ERROR_NONE           ) || 
+                            (bufferStatus == CircularBuffer::ERROR_PACKET_TOO_LONG) };
+
+    if ((bufferStatus == CircularBuffer::ERROR_NONE) && validateAndStoreResponsePacket(expectedNodePtr))
     {
       result = Bus::PollResult::READY;
-      process.prevEventTime = currentTime;
       break;
     }
 
     if (elapsedTime >= HubPlatform::BUS_RESPONSE_TIMEOUT)
     {
-      nodeCallbacks.reportBusError(Atams::ERROR_RESPONSE_TIMEOUT);
+      if (expectedNodePtr != nullptr) static_cast<NodeCallbackHandler&>(*expectedNodePtr).reportBusError(Atams::ERROR_RESPONSE_TIMEOUT);
+      else                            reportTimeoutOnMissingResponses();
+
       result = Bus::PollResult::TIMEOUT;
       process.prevEventTime = currentTime;
       break;
@@ -1418,41 +1392,45 @@ void Bus::txCallback(void)
   txSemaphore_.release();
 }
 
-bool Bus::validateAndStoreResponsePacket(Atams::Node &node, const MessageType_t expectedResponse)
+Atams::Node * Bus::findNodeWithMatchingID(const uint8_t nodeID)
 {
-  Atams::NodeCallbackHandler &nodeCallbacks {node};
-  Atams::Error_t              error         {Atams::ERROR_NONE};
-  bool                        packetValid   {true};
+  Node * nodeWithID {nullptr};
 
-  error = decodeBusPacket(rxBuffer_, 
-                          rxLength_, 
-                          decodedBuffer_, 
-                          sizeof(decodedBuffer_), 
-                          decodedLength_);
-
-  if (error == Atams::ERROR_NONE)
-  {
-    uint8_t              packetNodeID    {decodedBuffer_[HEADER_INDEX_NODE_ID]};
-    uint8_t              packetSyncCount {decodedBuffer_[HEADER_INDEX_SYNC]};
-    Atams::MessageType_t messageType     {static_cast<MessageType_t>(decodedBuffer_[HEADER_INDEX_MSG_TYPE])};
-
-    bool messageIsAbort {((messageType == Atams::MESSAGE_ABORT_RESPONSE       ) ||
-                          (messageType == Atams::MESSAGE_ABORT_RESPONSE_SYNCED) )};
-
-    /* A wrong sync count is a late response from an earlier cycle. It is dropped without an error so the wait continues
-     * for this cycle's response, as ending the wait would leave that response to arrive late in the next cycle. */
-    if      (messageType     == lastSentMessageType_) packetValid = false;
-    else if (packetSyncCount != activeSyncCount_)     packetValid = false;
-    else if (packetNodeID    != node.getNodeID())     error = Atams::ERROR_SYNC_NODE;
-    else if ((messageType    != expectedResponse) &&
-             (messageIsAbort == false           ) )   error = Atams::ERROR_MESSAGE_TYPE;
-    else                                              nodeCallbacks.responseReceived(decodedBuffer_, decodedLength_);
-
-    if (error != Atams::ERROR_NONE) nodeCallbacks.reportBusError(error);
+  for (Node *&nodePtr : nodePtrs_)
+  {    
+    if ((nodePtr              != nullptr) &&
+        (nodePtr->getNodeID() == nodeID ) ) nodeWithID = nodePtr;
   }
-  else 
+
+  return (nodeWithID);
+}
+
+/* Only responses are taken: the Hub's own packets (echoes) and responses from Nodes this cycle isn't waiting for are dropped.
+ * A wrong sync count is a late response from an earlier cycle. It is dropped without an error so the wait continues
+ * for this cycle's response, as ending the wait would leave that response to arrive late in the next cycle. */
+bool Bus::validateAndStoreResponsePacket(Atams::Node * const expectedNodePtr)
+{
+  bool packetValid {false};
+
+  if (decodeBusPacket(rxBuffer_,
+                      rxLength_,
+                      decodedBuffer_,
+                      sizeof(decodedBuffer_),
+                      decodedLength_) == Atams::ERROR_NONE)
   {
-    packetValid = false;
+    const uint8_t              packetNodeID    {decodedBuffer_[HEADER_INDEX_NODE_ID]};
+    const uint8_t              packetSyncCount {decodedBuffer_[HEADER_INDEX_SYNC]};
+    const Atams::MessageType_t messageType     {static_cast<MessageType_t>(decodedBuffer_[HEADER_INDEX_MSG_TYPE])};
+    Atams::Node * const        nodePtr         {(expectedNodePtr != nullptr) ? expectedNodePtr : findNodeWithMatchingID(packetNodeID)};
+
+    if (((messageType == Atams::MESSAGE_RESPONSE) || (messageType == Atams::MESSAGE_ABORT_RESPONSE)) &&
+        (packetSyncCount      == activeSyncCount_) &&
+        (nodePtr              != nullptr         ) &&
+        (nodePtr->getNodeID() == packetNodeID    ) )
+    {
+      static_cast<NodeCallbackHandler&>(*nodePtr).responseReceived(decodedBuffer_, decodedLength_);
+      packetValid = true;
+    }
   }
 
   return (packetValid);
@@ -1471,6 +1449,35 @@ Atams::Node * Bus::getUpdateNodePtr(void)
   return (nodePtr);
 }
 
+bool Bus::allNodeResponsesReceived(void)
+{
+  bool allResponsesReceived {true};
+
+  for (Node *&nodePtr : nodePtrs_)
+  {    
+    if (nodePtr != nullptr)
+    {
+      NodeCallbackHandler *callbacks {nodePtr};
+
+      if (callbacks->isNewResponseReady() == false) 
+      {
+        allResponsesReceived = false;
+        break;
+      }
+    }
+  }
+  
+  return (allResponsesReceived);
+}
+
+void Bus::clearAllNewResponsesReady(void)
+{
+  for (Node *&nodePtr : nodePtrs_)
+  {
+    if (nodePtr != nullptr) static_cast<NodeCallbackHandler&>(*nodePtr).clearNewResponseReady();
+  }
+}
+
 bool Bus::tryNodeIncrementUpdate(void)
 {
   bool incrementValid {false};
@@ -1482,17 +1489,6 @@ bool Bus::tryNodeIncrementUpdate(void)
   }
 
   return (incrementValid);
-}
-
-void Bus::startResponseCollectionSync(void)
-{
-  updateNodeIndex_ = 0U;
-  updateProcessHandler_.specificState = Bus::UpdateState::COLLECT_RESPONSES;
-}
-
-void Bus::triggerJogSync(void)
-{
-  updateProcessHandler_.specificState = Bus::UpdateState::JOG_NODE;
 }
 
 void Bus::triggerNextRequestAsync(void)
@@ -1520,24 +1516,6 @@ void Bus::beginInitValidateUniversalBlock(Atams::Node &node)
   nodeProcessHandler_.beginReadUniversalBlock(node);
 }
 
-void Bus::beginInitValidateIDsPost(Atams::Node &node, const Atams::BusIDs_t busIDs)
-{
-  initProcessHandler_.specificState = Bus::InitState::VALIDATE_IDS_POST;
-  nodeProcessHandler_.beginValidateBusIDs(node, busIDs);
-}
-
-void Bus::beginInitSetBusIDs(Atams::Node &node, Atams::BusIDs_t busIDs)
-{
-  initProcessHandler_.specificState = Bus::InitState::SET_BUS_IDS;
-  nodeProcessHandler_.beginSetBusIDs(node, busIDs);
-}
-
-void Bus::beginInitStore(Atams::Node &node)
-{
-  initProcessHandler_.specificState = Bus::InitState::STORE_BUS_IDS;
-  nodeProcessHandler_.beginStorageProcess(node);
-}
-
 void Bus::startNextNodeInit(void)
 {
   Bus::ProcessHandler<Bus::InitState> &process {initProcessHandler_};
@@ -1548,22 +1526,12 @@ void Bus::startNextNodeInit(void)
 
     process.activeNodePtr = nodePtrs_[initNodeIndex_];
 
-    Atams::Node *prevNodePtr  {nodePtrs_[initNodeIndex_ - 1U]};
-    Atams::Node *firstNodePtr {nodePtrs_[0]};
-    Atams::Node *lastNodePtr  {nodePtrs_[noOfNodesOnBus_ - 1U]};
-
-    if ((process.activeNodePtr == nullptr) ||
-        (prevNodePtr           == nullptr) ||
-        (firstNodePtr          == nullptr) ||
-        (lastNodePtr           == nullptr) ) 
+    if (process.activeNodePtr == nullptr)
     {
       process.terminate(Atams::ERROR_NULLPTR);
     }
-    else 
+    else
     {
-      busIDsToSet_.firstNodeID    = firstNodePtr->getNodeID();
-      busIDsToSet_.lastNodeID     = lastNodePtr->getNodeID();
-      busIDsToSet_.previousNodeID = prevNodePtr->getNodeID();
       beginInitValidateAtamsVersion(*process.activeNodePtr);
     }
   }

@@ -49,20 +49,20 @@ inline constexpr uint16_t NUMBER_OF_VARS {14U};
 
 /*-------------------------- Var ID List ---------------------------*/
 
-inline constexpr VarID_t VAR_READ_UINT8   {45U};
-inline constexpr VarID_t VAR_READ_INT8    {46U};
-inline constexpr VarID_t VAR_READ_UINT16  {47U};
-inline constexpr VarID_t VAR_READ_INT16   {48U};
-inline constexpr VarID_t VAR_READ_UINT32  {49U};
-inline constexpr VarID_t VAR_READ_INT32   {50U};
-inline constexpr VarID_t VAR_READ_FLOAT   {51U};
-inline constexpr VarID_t VAR_WRITE_UINT8  {52U};
-inline constexpr VarID_t VAR_WRITE_INT8   {53U};
-inline constexpr VarID_t VAR_WRITE_UINT16 {54U};
-inline constexpr VarID_t VAR_WRITE_INT16  {55U};
-inline constexpr VarID_t VAR_WRITE_UINT32 {56U};
-inline constexpr VarID_t VAR_WRITE_INT32  {57U};
-inline constexpr VarID_t VAR_WRITE_FLOAT  {58U};
+inline constexpr VarID_t VAR_READ_UINT8   {42U};
+inline constexpr VarID_t VAR_READ_INT8    {43U};
+inline constexpr VarID_t VAR_READ_UINT16  {44U};
+inline constexpr VarID_t VAR_READ_INT16   {45U};
+inline constexpr VarID_t VAR_READ_UINT32  {46U};
+inline constexpr VarID_t VAR_READ_INT32   {47U};
+inline constexpr VarID_t VAR_READ_FLOAT   {48U};
+inline constexpr VarID_t VAR_WRITE_UINT8  {49U};
+inline constexpr VarID_t VAR_WRITE_INT8   {50U};
+inline constexpr VarID_t VAR_WRITE_UINT16 {51U};
+inline constexpr VarID_t VAR_WRITE_INT16  {52U};
+inline constexpr VarID_t VAR_WRITE_UINT32 {53U};
+inline constexpr VarID_t VAR_WRITE_INT32  {54U};
+inline constexpr VarID_t VAR_WRITE_FLOAT  {55U};
 
 /*------------------------- Defaults List --------------------------*/
 

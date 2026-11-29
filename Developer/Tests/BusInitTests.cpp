@@ -7,9 +7,7 @@
   * @brief   Tests of the Hub Bus init process over the router.
   *
   * @details Bus init checks that each Node device runs the same Memory Map as its Hub
-  *          Node, and collects the Node's packet size limit. With one Node at the
-  *          default ID, the Node's bus IDs already match, so the ID setting and NVM
-  *          store steps are not reached; they are removed by the sync redesign.
+  *          Node, and collects the Node's packet size limit.
   *
   * @version v1.0
   ******************************************************************************
@@ -54,7 +52,7 @@ namespace AtamsTests {
 /* PRIVATE CONSTANTS                                                                 */
 /*************************************************************************************/
 
-/* The Node library's default ID, so its bus IDs already match a one-Node Bus */
+/* The Node library's default ID, so a one-Node Bus needs no config process first */
 static constexpr uint8_t TEST_NODE_ID {Atams::BlockUniversal::DEFAULT_NODE_ID};
 
 static constexpr uint16_t NODE_PACKET_LIMIT {Atams::NodePlatform::MAX_BUS_PACKET_SIZE_PRE_FRAMING};

@@ -113,7 +113,7 @@ struct CycleContext_t
 static constexpr uint32_t RANDOM_SEED        {0x41544D53U};
 static constexpr uint32_t CHUNKING_SEED      {0x43484E4BU};
 static constexpr uint16_t MAX_CHUNK_LENGTH   {16U};
-static constexpr uint32_t UPDATE_CYCLE_COUNT {500U};
+static constexpr uint32_t UPDATE_CYCLE_COUNT {5000U};
 
 static constexpr uint16_t TRAFFIC_LOG_ENTRIES_ON_FAILURE {20U};
 

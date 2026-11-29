@@ -62,12 +62,9 @@ namespace Atams { namespace NVMTests {
 /* PRIVATE CONSTANTS                                                                 */
 /*************************************************************************************/
 
-constexpr uint8_t  TEST_NODE_ID          {42U};
-constexpr uint8_t  TEST_FIRST_NODE_ID    {1U};
-constexpr uint8_t  TEST_LAST_NODE_ID     {10U};
-constexpr uint8_t  TEST_PREVIOUS_NODE_ID {41U};
-constexpr uint8_t  TEST_BITRATE          {2U};
-constexpr uint32_t TEST_WATCHDOG_PERIOD  {5000U};
+constexpr uint8_t  TEST_NODE_ID         {42U};
+constexpr uint8_t  TEST_BITRATE         {2U};
+constexpr uint32_t TEST_WATCHDOG_PERIOD {5000U};
 
 constexpr uint8_t  TEST_NVM_CONSTANT_VALUE    {99U};
 constexpr uint16_t TEST_NVM_NAME_CHANGE_VALUE {999U};
@@ -99,41 +96,26 @@ static void checkCondition(const char * const testName, const bool condition)
 
 static void setTestValues(void)
 {
-  checkCondition("Set VAR_NODE_ID",          Atams::setVar(Atams::BlockUniversal::VAR_NODE_ID,          TEST_NODE_ID)          == Atams::ERROR_NONE);
-  checkCondition("Set VAR_FIRST_NODE_ID",    Atams::setVar(Atams::BlockUniversal::VAR_FIRST_NODE_ID,    TEST_FIRST_NODE_ID)    == Atams::ERROR_NONE);
-  checkCondition("Set VAR_LAST_NODE_ID",     Atams::setVar(Atams::BlockUniversal::VAR_LAST_NODE_ID,     TEST_LAST_NODE_ID)     == Atams::ERROR_NONE);
-  checkCondition("Set VAR_PREVIOUS_NODE_ID", Atams::setVar(Atams::BlockUniversal::VAR_PREVIOUS_NODE_ID, TEST_PREVIOUS_NODE_ID) == Atams::ERROR_NONE);
-  checkCondition("Set VAR_BITRATE",          Atams::setVar(Atams::BlockUniversal::VAR_BITRATE,          TEST_BITRATE)          == Atams::ERROR_NONE);
-  checkCondition("Set VAR_WATCHDOG_PERIOD",  Atams::setVar(Atams::BlockUniversal::VAR_WATCHDOG_PERIOD,  TEST_WATCHDOG_PERIOD)  == Atams::ERROR_NONE);
+  checkCondition("Set VAR_NODE_ID",         Atams::setVar(Atams::BlockUniversal::VAR_NODE_ID,         TEST_NODE_ID)         == Atams::ERROR_NONE);
+  checkCondition("Set VAR_BITRATE",         Atams::setVar(Atams::BlockUniversal::VAR_BITRATE,         TEST_BITRATE)         == Atams::ERROR_NONE);
+  checkCondition("Set VAR_WATCHDOG_PERIOD", Atams::setVar(Atams::BlockUniversal::VAR_WATCHDOG_PERIOD, TEST_WATCHDOG_PERIOD) == Atams::ERROR_NONE);
 }
 
 static void checkValuesMatch(const uint8_t  expectedNodeID,
-                             const uint8_t  expectedFirstNodeID,
-                             const uint8_t  expectedLastNodeID,
-                             const uint8_t  expectedPreviousNodeID,
                              const uint8_t  expectedBitrate,
                              const uint32_t expectedWatchdogPeriod)
 {
   uint8_t  nodeID         {0U};
-  uint8_t  firstNodeID    {0U};
-  uint8_t  lastNodeID     {0U};
-  uint8_t  previousNodeID {0U};
   uint8_t  bitrate        {0U};
   uint32_t watchdogPeriod {0U};
 
-  Atams::getVar(Atams::BlockUniversal::VAR_NODE_ID,          nodeID);
-  Atams::getVar(Atams::BlockUniversal::VAR_FIRST_NODE_ID,    firstNodeID);
-  Atams::getVar(Atams::BlockUniversal::VAR_LAST_NODE_ID,     lastNodeID);
-  Atams::getVar(Atams::BlockUniversal::VAR_PREVIOUS_NODE_ID, previousNodeID);
-  Atams::getVar(Atams::BlockUniversal::VAR_BITRATE,          bitrate);
-  Atams::getVar(Atams::BlockUniversal::VAR_WATCHDOG_PERIOD,  watchdogPeriod);
+  Atams::getVar(Atams::BlockUniversal::VAR_NODE_ID,         nodeID);
+  Atams::getVar(Atams::BlockUniversal::VAR_BITRATE,         bitrate);
+  Atams::getVar(Atams::BlockUniversal::VAR_WATCHDOG_PERIOD, watchdogPeriod);
 
-  checkCondition("VAR_NODE_ID matches",          nodeID         == expectedNodeID);
-  checkCondition("VAR_FIRST_NODE_ID matches",    firstNodeID    == expectedFirstNodeID);
-  checkCondition("VAR_LAST_NODE_ID matches",     lastNodeID     == expectedLastNodeID);
-  checkCondition("VAR_PREVIOUS_NODE_ID matches", previousNodeID == expectedPreviousNodeID);
-  checkCondition("VAR_BITRATE matches",          bitrate        == expectedBitrate);
-  checkCondition("VAR_WATCHDOG_PERIOD matches",  watchdogPeriod == expectedWatchdogPeriod);
+  checkCondition("VAR_NODE_ID matches",         nodeID         == expectedNodeID);
+  checkCondition("VAR_BITRATE matches",         bitrate        == expectedBitrate);
+  checkCondition("VAR_WATCHDOG_PERIOD matches", watchdogPeriod == expectedWatchdogPeriod);
 }
 
 /* MapNvmTest1 and MapNvmTest2 are two independently generated Memory Maps sharing NVM flash
@@ -232,9 +214,6 @@ uint16_t runTests(void)
   checkCondition("Re-init after storeAll NVM load ok", postStoreNvmError == Atams::ERROR_NONE);
 
   checkValuesMatch(TEST_NODE_ID,
-                   TEST_FIRST_NODE_ID,
-                   TEST_LAST_NODE_ID,
-                   TEST_PREVIOUS_NODE_ID,
                    TEST_BITRATE,
                    TEST_WATCHDOG_PERIOD);
 
@@ -249,9 +228,6 @@ uint16_t runTests(void)
   checkCondition("Re-init after restoreAll NVM load ok", postRestoreNvmError == Atams::ERROR_NONE);
 
   checkValuesMatch(Atams::BlockUniversal::DEFAULT_NODE_ID,
-                   Atams::BlockUniversal::DEFAULT_FIRST_NODE_ID,
-                   Atams::BlockUniversal::DEFAULT_LAST_NODE_ID,
-                   Atams::BlockUniversal::DEFAULT_PREVIOUS_NODE_ID,
                    Atams::BlockUniversal::DEFAULT_BITRATE,
                    Atams::BlockUniversal::DEFAULT_WATCHDOG_PERIOD);
 

@@ -1931,6 +1931,16 @@ Atams::Error_t Node::checkPacketLimits(const RequestChangeConfig_t &changeConfig
   return (Atams::ERROR_NONE);
 }
 
+bool Node::isNewResponseReady(void)
+{
+  return (newResponseReady_);
+}
+
+void Node::clearNewResponseReady(void)
+{
+  newResponseReady_ = false;
+}
+
 /* Refreshes stream write values in the live request packet, then copies it to the snapshot that getRequestPacket sends.
  * Both happen under one lock hold so the snapshot matches the live packet exactly at the start of the cycle. */
 Atams::Error_t Node::snapshotRequestPacket(void)
@@ -2044,8 +2054,7 @@ void Node::processResponseBuffer(void)
 
   newResponseReady_ = false;
 
-  if ((responseBuffer_[HEADER_INDEX_MSG_TYPE] == Atams::MESSAGE_ABORT_RESPONSE       ) ||
-      (responseBuffer_[HEADER_INDEX_MSG_TYPE] == Atams::MESSAGE_ABORT_RESPONSE_SYNCED) )
+  if (responseBuffer_[HEADER_INDEX_MSG_TYPE] == Atams::MESSAGE_ABORT_RESPONSE)
   {
     processAbortedResponse();
     return; /* Early Return */
