@@ -159,9 +159,9 @@ TestNodeDevices_t addTestNodes(AtamsTestHarness::Router   &router,
  *        process, then add it to the Bus.
  *
  * @details Node i is connected on its own while still at the default ID, changed to ID
- *          i + 1 and stays connected; configured Nodes ignore the next Node's config
- *          traffic, as when adding Nodes one at a time on real hardware. hubNodes[i] is
- *          then given ID i + 1, initialised with hubMemoryMap and added to the Bus.
+ *          FIRST_TEST_NODE_ID + i and stays connected; configured Nodes ignore the next
+ *          Node's config traffic, as when adding Nodes one at a time on real hardware.
+ *          hubNodes[i] is then given the same ID, initialised with hubMemoryMap and added to the Bus.
  *          The loop must be started. Bus init is left to the test.
  */
 void configureTestNodes(AtamsTestHarness::Router       &router,
@@ -175,7 +175,7 @@ void configureTestNodes(AtamsTestHarness::Router       &router,
 
   for (uint16_t nodeIndex {0U}; nodeIndex < devices.size(); nodeIndex++)
   {
-    const uint8_t  nodeID {static_cast<uint8_t>(nodeIndex + 1U)};
+    const uint8_t  nodeID {static_cast<uint8_t>(FIRST_TEST_NODE_ID + nodeIndex)};
     Atams::Error_t error  {Atams::ERROR_NONE};
 
     const Atams::NodeConfig_t config

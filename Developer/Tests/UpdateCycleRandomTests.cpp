@@ -20,6 +20,13 @@
   *          can be stepped through in a debugger. The router cuts every transmission
   *          into random pieces, which the libraries must reassemble.
   *
+  *          After UPDATE_CYCLE_COUNT fault free cycles, the router injects random faults
+  *          (Router.hpp) for FAULT_CYCLE_COUNT more cycles. The test
+  *          works out each Node's expected bus error from the faults injected in each
+  *          cycle. A Node with an error must leave its requests unchanged, so its
+  *          variables stay at the same step and the same requests are sent again next
+  *          cycle.
+  *
   * @version v1.0
   ******************************************************************************
   * @attention
@@ -114,6 +121,9 @@ static constexpr uint32_t RANDOM_SEED        {0x41544D53U};
 static constexpr uint32_t CHUNKING_SEED      {0x43484E4BU};
 static constexpr uint16_t MAX_CHUNK_LENGTH   {16U};
 static constexpr uint32_t UPDATE_CYCLE_COUNT {5000U};
+
+static constexpr uint32_t FAULT_CYCLE_COUNT {300U};
+static constexpr uint32_t TOTAL_CYCLE_COUNT {UPDATE_CYCLE_COUNT + FAULT_CYCLE_COUNT};
 
 static constexpr uint16_t TRAFFIC_LOG_ENTRIES_ON_FAILURE {20U};
 
@@ -334,6 +344,105 @@ static void checkRequestPatternsAfterCycle(Atams::Node          &hubNode,
   }
 }
 
+/**
+ * @brief Check a failed Node cycle changed none of the Hub Node's request patterns:
+ *        until-ack requests are kept, to be sent again next cycle.
+ */
+static void checkRequestPatternsUnchanged(Atams::Node           &hubNode,
+                                          const TestNodeState_t &nodeState,
+                                          const CycleContext_t  &context)
+{
+  for (uint16_t varIndex {0U}; varIndex < NUMBER_OF_TEST_VARS; varIndex++)
+  {
+    const Atams::VarID_t     varID    {TEST_VARS[varIndex].varID};
+    const TestVarState_t    &varState {nodeState.vars[varIndex]};
+    Atams::Access_t          access   {Atams::ACCESS_NONE};
+    Atams::RequestPattern_t  pattern  {Atams::REQUEST_INACTIVE};
+
+    requireInCycle(hubNode.getRequestPattern(varID, access, pattern) == Atams::ERROR_NONE,
+                   context, varID, "getRequestPattern() failed");
+
+    requireInCycle((access  == varState.access ) &&
+                   (pattern == varState.pattern) ,
+                   context, varID, "Request pattern changed by a failed Node cycle");
+  }
+}
+
+/**
+ * @brief Work out each Node's expected bus error from the faults injected in a cycle,
+ *        and count the corrupt CRC packets among them.
+ *
+ * @details A faulted request in an Async cycle, or a faulted response or abort response,
+ *          means the Hub never receives a valid response from that Node:
+ *          ERROR_RESPONSE_TIMEOUT. A faulted request in a Sync cycle means the Node hears
+ *          the SYNC packet with a sync count it doesn't have, and sends an abort response:
+ *          ERROR_ABORTED_RESPONSE, unless that abort response is also faulted. A faulted
+ *          SYNC packet means no Node responds: ERROR_RESPONSE_TIMEOUT on every Node.
+ *
+ * @param expectedBusErrors  Set to each Node's expected bus error, by Node index.
+ * @param corruptPacketCount Increased by the number of corrupt CRC packets.
+ */
+static void getExpectedBusErrors(const std::vector<AtamsTestHarness::InjectedFault_t> &injectedFaults,
+                                 const CycleContext_t                                 &context,
+                                 std::vector<Atams::Error_t>                          &expectedBusErrors,
+                                 uint32_t                                             &corruptPacketCount)
+{
+  bool syncPacketFaulted {false};
+
+  expectedBusErrors.assign(NUMBER_OF_TEST_NODES, Atams::ERROR_NONE);
+
+  for (const AtamsTestHarness::InjectedFault_t &injectedFault : injectedFaults)
+  {
+    if (injectedFault.fault == AtamsTestHarness::FAULT_CORRUPT_CRC) corruptPacketCount++;
+
+    const uint16_t nodeIndex {static_cast<uint16_t>(injectedFault.nodeID - FIRST_TEST_NODE_ID)};
+
+    const bool validNodeIndex {(injectedFault.nodeID >= FIRST_TEST_NODE_ID) &&
+                               (nodeIndex            <  NUMBER_OF_TEST_NODES) };
+
+    switch (injectedFault.messageType)
+    {
+      case Atams::MESSAGE_SYNC:
+        syncPacketFaulted = true;
+        break;
+      case Atams::MESSAGE_REQUEST_SYNCED:
+        requireInCycle(validNodeIndex, context, Atams::VAR_ID_NULL, "Faulted packet has an unknown Node ID");
+
+        /* A faulted abort response from the same Node makes this a timeout instead */
+        if (expectedBusErrors[nodeIndex] == Atams::ERROR_NONE) expectedBusErrors[nodeIndex] = Atams::ERROR_ABORTED_RESPONSE;
+        break;
+      case Atams::MESSAGE_REQUEST:        /* Fall-through */
+      case Atams::MESSAGE_RESPONSE:       /* Fall-through */
+      case Atams::MESSAGE_ABORT_RESPONSE:
+        requireInCycle(validNodeIndex, context, Atams::VAR_ID_NULL, "Faulted packet has an unknown Node ID");
+
+        expectedBusErrors[nodeIndex] = Atams::ERROR_RESPONSE_TIMEOUT;
+        break;
+      default:
+        failInCycle(context, Atams::VAR_ID_NULL, "Fault injected into an unexpected message type");
+        break;
+    }
+  }
+
+  if (syncPacketFaulted) expectedBusErrors.assign(NUMBER_OF_TEST_NODES, Atams::ERROR_RESPONSE_TIMEOUT);
+}
+
+/**
+ * @return The first expected bus error in Node order, which is the error
+ *         Bus::processResponseBuffers() returns.
+ */
+static Atams::Error_t getFirstExpectedBusError(const std::vector<Atams::Error_t> &expectedBusErrors)
+{
+  Atams::Error_t firstError {Atams::ERROR_NONE};
+
+  for (const Atams::Error_t expectedBusError : expectedBusErrors)
+  {
+    if (firstError == Atams::ERROR_NONE) firstError = expectedBusError;
+  }
+
+  return (firstError);
+}
+
 static void checkPacketLengths(Atams::Node          &hubNode,
                                const TestNodeState_t &nodeState,
                                const CycleContext_t &context,
@@ -484,30 +593,42 @@ static void finishRead(Atams::Node          &hubNode,
 
 /**
  * @brief Check one Hub Node's results from the last cycle and set up its requests for the
- *        next: each variable moves one step along IDLE -> WRITE -> READ -> IDLE.
+ *        next: each variable moves one step along IDLE -> WRITE -> READ -> IDLE. A Node
+ *        whose last cycle failed stays where it is, to send the same requests again.
  */
 static void updateTestNode(Atams::Node          &hubNode,
                            TestNodeState_t      &nodeState,
+                           const Atams::Error_t  expectedBusError,
                            std::mt19937         &random,
                            const CycleContext_t &context)
 {
-  requireInCycle(hubNode.getBusError() == Atams::ERROR_NONE, context, Atams::VAR_ID_NULL, "Hub Node bus error");
+  requireInCycle(hubNode.getBusError() == expectedBusError, context, Atams::VAR_ID_NULL,
+                 "Hub Node bus error is not the one expected from the injected faults");
 
-  checkRequestPatternsAfterCycle(hubNode, nodeState, context);
-
-  checkPacketLengths(hubNode, nodeState, context, Atams::VAR_ID_NULL);
-
-  for (uint16_t varIndex {0U}; varIndex < NUMBER_OF_TEST_VARS; varIndex++)
+  if (expectedBusError == Atams::ERROR_NONE)
   {
-    switch (nodeState.vars[varIndex].access)
-    {
-      case Atams::ACCESS_NONE:  startRandomWrite(hubNode, nodeState, varIndex, random, context); break;
-      case Atams::ACCESS_WRITE: startRandomRead (hubNode, nodeState, varIndex, random, context); break;
-      case Atams::ACCESS_READ:  finishRead      (hubNode, nodeState, varIndex, context);         break;
-      default: failInCycle(context, TEST_VARS[varIndex].varID, "Invalid test access state");
-    }
+    checkRequestPatternsAfterCycle(hubNode, nodeState, context);
 
-    checkPacketLengths(hubNode, nodeState, context, TEST_VARS[varIndex].varID);
+    checkPacketLengths(hubNode, nodeState, context, Atams::VAR_ID_NULL);
+
+    for (uint16_t varIndex {0U}; varIndex < NUMBER_OF_TEST_VARS; varIndex++)
+    {
+      switch (nodeState.vars[varIndex].access)
+      {
+        case Atams::ACCESS_NONE:  startRandomWrite(hubNode, nodeState, varIndex, random, context); break;
+        case Atams::ACCESS_WRITE: startRandomRead (hubNode, nodeState, varIndex, random, context); break;
+        case Atams::ACCESS_READ:  finishRead      (hubNode, nodeState, varIndex, context);         break;
+        default: failInCycle(context, TEST_VARS[varIndex].varID, "Invalid test access state");
+      }
+
+      checkPacketLengths(hubNode, nodeState, context, TEST_VARS[varIndex].varID);
+    }
+  }
+  else
+  {
+    checkRequestPatternsUnchanged(hubNode, nodeState, context);
+
+    checkPacketLengths(hubNode, nodeState, context, Atams::VAR_ID_NULL);
   }
 }
 
@@ -517,8 +638,9 @@ static void updateTestNode(Atams::Node          &hubNode,
 
 /**
  * @brief Random writes and read-backs on every test Node, across the update cycle run
- *        functions in turn. Every cycle completes with no error, and no Node counts a
- *        CRC or COBS error after setup.
+ *        functions in turn, with random injected faults. Every cycle completes, each
+ *        Node reports exactly the bus error its faults cause, failed Nodes retry their
+ *        requests, and each Node's CRC error count rises by the corrupt packets only.
  */
 void testUpdateCycleRandom(const AtamsTestHarness::Mode_t mode)
 {
@@ -567,19 +689,24 @@ void testUpdateCycleRandom(const AtamsTestHarness::Mode_t mode)
                        Atams::ERROR_NONE);
   }
 
-  CycleContext_t context {&router, 0U, "none", 0U};
+  CycleContext_t              context            {&router, 0U, "none", 0U};
+  std::vector<Atams::Error_t> expectedBusErrors  (NUMBER_OF_TEST_NODES, Atams::ERROR_NONE);
+  uint32_t                    corruptPacketCount {0U};
 
-  for (uint32_t cycle {1U}; cycle <= (UPDATE_CYCLE_COUNT + 1U); cycle++)
+  for (uint32_t cycle {1U}; cycle <= (TOTAL_CYCLE_COUNT + 1U); cycle++)
   {
     for (uint16_t nodeIndex {0U}; nodeIndex < NUMBER_OF_TEST_NODES; nodeIndex++)
     {
       context.nodeIndex = nodeIndex;
 
-      updateTestNode(hubNodes[nodeIndex], nodeStates[nodeIndex], random, context);
+      updateTestNode(hubNodes[nodeIndex], nodeStates[nodeIndex], expectedBusErrors[nodeIndex], random, context);
     }
 
     /* The last pass only checks the final cycle's results */
-    if (cycle > UPDATE_CYCLE_COUNT) break;
+    if (cycle > TOTAL_CYCLE_COUNT) break;
+
+    /* Fault free cycles first, then faulted cycles */
+    if (cycle == (UPDATE_CYCLE_COUNT + 1U)) router.setFaultInjection(true);
 
     const UpdateCycleFunction_t cycleFunction {cycleFunctions[(cycle - 1U) % cycleFunctionCount]};
 
@@ -587,8 +714,11 @@ void testUpdateCycleRandom(const AtamsTestHarness::Mode_t mode)
     context.cycleFunctionName = getUpdateCycleFunctionName(cycleFunction);
     context.nodeIndex         = 0U;
 
+    router.clearInjectedFaults();
+
     const Atams::ProcessState_t state {runUpdateCycle(bus, loop, hubNodes[0U], cycleFunction, error)};
 
+    /* Injected faults fail single Nodes, never the whole cycle */
     if ((state != Atams::PROCESS_COMPLETE) || (error != Atams::ERROR_NONE))
     {
       failInCycle(context, Atams::VAR_ID_NULL, Atams::getErrorString(error));
@@ -596,13 +726,18 @@ void testUpdateCycleRandom(const AtamsTestHarness::Mode_t mode)
 
     const Atams::Error_t processError {bus.processResponseBuffers()};
 
-    if (processError != Atams::ERROR_NONE)
+    getExpectedBusErrors(router.getInjectedFaults(), context, expectedBusErrors, corruptPacketCount);
+
+    if (processError != getFirstExpectedBusError(expectedBusErrors))
     {
       failInCycle(context, Atams::VAR_ID_NULL, Atams::getErrorString(processError));
     }
   }
 
   loop.stop();
+
+  /* Faults were injected, so the run tested error handling as well as normal cycles */
+  HARNESS_CHECK(corruptPacketCount > 0U);
 
   for (uint16_t nodeIndex {0U}; nodeIndex < NUMBER_OF_TEST_NODES; nodeIndex++)
   {
@@ -615,7 +750,8 @@ void testUpdateCycleRandom(const AtamsTestHarness::Mode_t mode)
     HARNESS_CHECK_EQ(testNode.getVarUint32(Atams::BlockUniversal::VAR_COBS_ERROR_COUNT,  cobsErrorCount), Atams::ERROR_NONE);
     HARNESS_CHECK_EQ(testNode.getVarUint32(Atams::BlockUniversal::VAR_RX_OVERFLOW_COUNT, overflowCount),  Atams::ERROR_NONE);
 
-    HARNESS_CHECK_EQ(crcErrorCount,  nodeStates[nodeIndex].expectedCrcErrorCount);
+    /* Every Node hears every packet, so counts every corrupt packet whoever it was for, its own included */
+    HARNESS_CHECK_EQ(crcErrorCount,  nodeStates[nodeIndex].expectedCrcErrorCount + corruptPacketCount);
     HARNESS_CHECK_EQ(cobsErrorCount, nodeStates[nodeIndex].expectedCobsErrorCount);
     HARNESS_CHECK_EQ(overflowCount,  0U);
     HARNESS_CHECK_EQ(hubNodes[nodeIndex].getFatalErrorCount(), 0U);

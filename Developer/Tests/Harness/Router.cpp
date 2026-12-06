@@ -41,6 +41,22 @@
 namespace AtamsTestHarness {
 
 /*************************************************************************************/
+/* PRIVATE CONSTANTS                                                                 */
+/*************************************************************************************/
+
+/* Bit flipped in the first CRC byte by FAULT_CORRUPT_CRC */
+static constexpr uint8_t CRC_CORRUPTION_MASK {0x01U};
+
+/* Data bytes per COBS block; each full block adds one byte when encoded */
+static constexpr uint16_t COBS_BLOCK_LENGTH {254U};
+
+/* Bytes COBS adds to every frame: the overhead byte and the EOL */
+static constexpr uint16_t COBS_FRAMING_BYTES {2U};
+
+/* Fault chance is a percentage */
+static constexpr uint32_t PERCENT_RANGE {100U};
+
+/*************************************************************************************/
 /* PRIVATE VARIABLES                                                                 */
 /*************************************************************************************/
 
@@ -52,6 +68,14 @@ static const char * const s_messageTypeNames[Atams::NUMBER_OF_MESSAGE_TYPES] =
   /* [Atams::MESSAGE_RESPONSE             ] = */ "RESPONSE",
   /* [Atams::MESSAGE_ABORT_RESPONSE       ] = */ "ABORT_RESPONSE",
   /* [Atams::MESSAGE_SYNC                 ] = */ "SYNC",
+};
+
+/* Traffic log suffix for each fault */
+static const char * const s_faultNames[NUMBER_OF_FAULTS] =
+{
+  /* [FAULT_NONE       ] = */ "",
+  /* [FAULT_DROP       ] = */ "  (fault: dropped)",
+  /* [FAULT_CORRUPT_CRC] = */ "  (fault: corrupt CRC)",
 };
 
 /*************************************************************************************/
@@ -200,6 +224,54 @@ bool Router::setChunking(const bool enabled, const uint32_t seed, const uint16_t
 }
 
 /**
+ * @brief  Turn fault injection on or off. See the file description in Router.hpp.
+ */
+void Router::setFaultInjection(const bool enabled)
+{
+  std::lock_guard<std::mutex> lock(stateMutex_);
+
+  faultInjectionEnabled_ = enabled;
+}
+
+/**
+ * @brief  Apply a fault to the next transmission only, in place of any random one.
+ *
+ * @param  fault The fault. FAULT_NONE clears a fault set earlier and not yet used.
+ *
+ * @return false, with nothing changed, if fault is not a Fault_t value.
+ */
+bool Router::setNextFault(const Fault_t fault)
+{
+  if (fault >= NUMBER_OF_FAULTS) return (false); /* Early Return */
+
+  std::lock_guard<std::mutex> lock(stateMutex_);
+
+  nextFault_ = fault;
+
+  return (true);
+}
+
+/**
+ * @brief  Empty the list returned by getInjectedFaults().
+ */
+void Router::clearInjectedFaults(void)
+{
+  std::lock_guard<std::mutex> lock(stateMutex_);
+
+  injectedFaults_.clear();
+}
+
+/**
+ * @return The faults injected since the last clearInjectedFaults(), oldest first.
+ */
+std::vector<InjectedFault_t> Router::getInjectedFaults(void) const
+{
+  std::lock_guard<std::mutex> lock(stateMutex_);
+
+  return (injectedFaults_);
+}
+
+/**
  * @brief  Queue bytes for delivery by the next update(), and log them.
  *
  * @param  sender   The transmitting device.
@@ -217,23 +289,44 @@ bool Router::transmit(const DeviceID_t sender, const uint8_t *bytesPtr, const ui
 
   entry.timeMs = getMillis();
   entry.sender = sender;
-  entry.bytes.assign(bytesPtr, bytesPtr + length);
-  entry.packets = decodePackets(entry.bytes);
 
   {
     std::lock_guard<std::mutex> lock(stateMutex_);
 
     if (!isValidDevice(sender)) return (false); /* Early Return */
 
-    entry.sequence        = nextSequence_++;
-    entry.senderConnected = devices_[sender].connected;
-
     Transmission transmission;
 
-    transmission.sequence        = entry.sequence;
+    transmission.sequence        = nextSequence_++;
     transmission.sender          = sender;
-    transmission.senderConnected = entry.senderConnected;
-    transmission.bytes           = entry.bytes;
+    transmission.senderConnected = devices_[sender].connected;
+    transmission.bytes.assign(bytesPtr, bytesPtr + length);
+
+    const Fault_t fault {(nextFault_ != FAULT_NONE) ? nextFault_ : pickRandomFault()};
+
+    nextFault_ = FAULT_NONE;
+
+    entry.fault           = applyFault(transmission, fault);
+    entry.sequence        = transmission.sequence;
+    entry.senderConnected = transmission.senderConnected;
+    entry.bytes           = transmission.bytes;
+    entry.packets         = decodePackets(entry.bytes);
+
+    if (entry.fault != FAULT_NONE)
+    {
+      InjectedFault_t injectedFault;
+
+      injectedFault.fault = entry.fault;
+
+      /* Atams sends one packet per transmission */
+      if (!entry.packets.empty() && entry.packets.front().decoded)
+      {
+        injectedFault.messageType = entry.packets.front().messageType;
+        injectedFault.nodeID      = entry.packets.front().nodeID;
+      }
+
+      injectedFaults_.push_back(injectedFault);
+    }
 
     transmitQueue_.push_back(std::move(transmission));
 
@@ -396,13 +489,14 @@ void Router::printTrafficLog(const uint16_t lastEntries) const
   {
     const TrafficLogEntry &entry {trafficLog_[entryIndex]};
 
-    printf("#%-6u %8u ms  %-10s %3u bytes%s%s\n",
+    printf("#%-6u %8u ms  %-10s %3u bytes%s%s%s\n",
            static_cast<unsigned>(entry.sequence),
            static_cast<unsigned>(entry.timeMs),
            devices_[entry.sender].name,
            static_cast<unsigned>(entry.bytes.size()),
            entry.senderConnected ? "" : "  (sender disconnected)",
-           entry.cancelled       ? "  (cancelled)"          : "");
+           entry.cancelled       ? "  (cancelled)"          : "",
+           s_faultNames[(entry.fault < NUMBER_OF_FAULTS) ? entry.fault : FAULT_NONE]);
 
     for (const PacketInfo_t &packet : entry.packets)
     {
@@ -478,7 +572,7 @@ bool Router::putOnBus(Transmission &transmission, const uint16_t maxLength, std:
   const std::vector<uint8_t>::const_iterator pieceStart {transmission.bytes.begin() + transmission.sentLength};
   const std::vector<uint8_t>::const_iterator pieceEnd   {pieceStart + pieceLength};
 
-  if (transmission.senderConnected)
+  if (transmission.senderConnected && !transmission.dropped)
   {
     for (uint8_t device = 0U; device < deviceCount_; device++)
     {
@@ -516,6 +610,102 @@ void Router::markCancelledInLog(const uint32_t sequence)
 uint16_t Router::getRandomChunkLength(void)
 {
   return (static_cast<uint16_t>(1U + (random_() % maxChunkLength_)));
+}
+
+/**
+ * @brief  While fault injection is enabled, pick no fault, or one random fault with a
+ *         faultChancePercent_ chance.
+ *
+ * @note   Uses the raw std::mt19937 output, as getRandomChunkLength() does. Caller must
+ *         hold stateMutex_.
+ */
+Fault_t Router::pickRandomFault(void)
+{
+  if (!faultInjectionEnabled_) return (FAULT_NONE); /* Early Return */
+
+  if ((faultRandom_() % PERCENT_RANGE) >= faultChancePercent_) return (FAULT_NONE); /* Early Return */
+
+  return (static_cast<Fault_t>(1U + (faultRandom_() % (NUMBER_OF_FAULTS - 1U))));
+}
+
+/**
+ * @brief  Apply a fault to a transmission.
+ *
+ * @return The fault applied. FAULT_NONE if it could not be applied to these bytes.
+ *
+ * @note   Caller must hold stateMutex_.
+ */
+Fault_t Router::applyFault(Transmission &transmission, const Fault_t fault)
+{
+  if (fault >= NUMBER_OF_FAULTS) return (FAULT_NONE); /* Early Return */
+
+  Fault_t appliedFault {fault};
+
+  switch (fault)
+  {
+    case FAULT_DROP:
+      transmission.dropped = true;
+      break;
+    case FAULT_CORRUPT_CRC:
+      if (!corruptCRC(transmission.bytes)) appliedFault = FAULT_NONE;
+      break;
+    default:
+      /* Do Nothing */
+      break;
+  }
+
+  return (appliedFault);
+}
+
+/**
+ * @brief  Flip one bit of the packet CRC, then re-frame the packet, so receivers decode
+ *         it and fail the CRC check.
+ *
+ * @param  bytes One COBS frame ending in Atams::EOL_BYTE. Replaced with the corrupted
+ *               frame.
+ *
+ * @return false, with the bytes unchanged, if they are not one frame holding at least
+ *         a packet header.
+ */
+bool Router::corruptCRC(std::vector<uint8_t> &bytes)
+{
+  const uint16_t length {static_cast<uint16_t>(bytes.size())};
+
+  if ((length == 0U) || (bytes.back() != Atams::EOL_BYTE)) 
+  {
+    return (false); /* Early Return */
+  }
+
+  std::vector<uint8_t> decoded(length);
+
+  const Atams::COBS::Result_t decodeResult {Atams::COBS::decode(bytes.data(), length, decoded.data(), length)};
+
+  /* Decode also fails if there is an EOL before the end, so more than one frame */
+  if ((decodeResult.status       != Atams::COBS::ERROR_NONE  ) || 
+      (decodeResult.outputLength <  Atams::PACKET_HEADER_SIZE) ) 
+  {
+    return (false); /* Early Return */
+  }
+
+  decoded[Atams::HEADER_INDEX_CRC] ^= CRC_CORRUPTION_MASK;
+
+  /* COBS adds one byte per full block plus the overhead byte and the EOL */
+  std::vector<uint8_t> encoded(decodeResult.outputLength + (decodeResult.outputLength / COBS_BLOCK_LENGTH) + COBS_FRAMING_BYTES);
+
+  const Atams::COBS::Result_t encodeResult {Atams::COBS::encode(decoded.data(), 
+                                                                decodeResult.outputLength, 
+                                                                encoded.data(), 
+                                                                static_cast<uint16_t>(encoded.size()))};
+
+  if (encodeResult.status != Atams::COBS::ERROR_NONE) 
+  {
+    return (false); /* Early Return */
+  }
+  
+  encoded.resize(encodeResult.outputLength);
+  bytes = std::move(encoded);
+
+  return (true);
 }
 
 /**

@@ -52,6 +52,7 @@ void testRouterChunking(const AtamsTestHarness::Mode_t mode);
 void testRouterConnection(const AtamsTestHarness::Mode_t mode);
 void testRouterCancelTransmissions(const AtamsTestHarness::Mode_t mode);
 void testRouterTrafficLog(const AtamsTestHarness::Mode_t mode);
+void testRouterFaults(const AtamsTestHarness::Mode_t mode);
 void testRouterWaitForTraffic(const AtamsTestHarness::Mode_t mode);
 
 /* StepLoopTests.cpp */
@@ -124,6 +125,7 @@ static int32_t runTests(void)
   runTest("RouterConnection",     &testRouterConnection,     MODE_POLLING);
   runTest("RouterCancelTransmissions", &testRouterCancelTransmissions, MODE_POLLING);
   runTest("RouterTrafficLog",     &testRouterTrafficLog,     MODE_POLLING);
+  runTest("RouterFaults",         &testRouterFaults,         MODE_POLLING);
   runTest("RouterWaitForTraffic", &testRouterWaitForTraffic, MODE_POLLING);
 
   /* StepLoop checks */

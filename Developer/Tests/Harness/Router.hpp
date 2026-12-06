@@ -24,6 +24,16 @@
   *          cancelTransmissions() can stop a transmission part way, as a reset would.
   *          The router never reassembles packets.
   *
+  *          Optional fault injection: once enabled with setFaultInjection(), each
+  *          transmission has a faultChancePercent_ chance of one random fault from
+  *          Fault_t. The faults come from a generator with a fixed seed, so a run with
+  *          the same traffic gets the same faults. The traffic log records each
+  *          transmission's fault, so a test knows which error to expect.
+  *          setNextFault() forces one fault onto the next transmission, whether or
+  *          not fault injection is enabled. getInjectedFaults() lists the faults
+  *          injected since clearInjectedFaults(), so a test can clear before an update
+  *          cycle and read after it. A fault is listed when the packet is transmitted.
+  *
   *          Every transmission is kept in a capped traffic log. Packet headers are
   *          decoded where possible for display only; decoding never affects delivery.
   *
@@ -80,6 +90,15 @@ namespace AtamsTestHarness {
 /** @brief Identifies a device added to a Router */
 typedef uint8_t DeviceID_t;
 
+/** @brief Faults the router can inject into a transmission */
+enum Fault_t: uint8_t
+{
+  FAULT_NONE        = 0U,
+  FAULT_DROP        = 1U, /* Reaches no one, but the sender's transmission still completes */
+  FAULT_CORRUPT_CRC = 2U, /* One bit of the packet CRC flipped, framing left valid */
+  NUMBER_OF_FAULTS
+};
+
 /** @brief Header fields of one packet found in a logged transmission */
 struct PacketInfo_t
 {
@@ -90,6 +109,14 @@ struct PacketInfo_t
   uint16_t payloadLength {0U};
 };
 
+/** @brief A fault the router injected, and the packet it was injected into */
+struct InjectedFault_t
+{
+  Fault_t fault       {FAULT_NONE};
+  uint8_t messageType {0U};        /* Atams::MESSAGE_UNKNOWN if the packet header could not be read */
+  uint8_t nodeID      {0U};
+};
+
 /** @brief One transmission in the traffic log */
 struct TrafficLogEntry
 {
@@ -98,7 +125,8 @@ struct TrafficLogEntry
   DeviceID_t                sender          {0U};
   bool                      senderConnected {false}; /* false if the transmission was sent while disconnected and reached no one */
   bool                      cancelled       {false}; /* true if cancelTransmissions() dropped it before all of it was on the bus */
-  std::vector<uint8_t>      bytes;
+  Fault_t                   fault           {FAULT_NONE};
+  std::vector<uint8_t>      bytes;                   /* As put on the bus, after any fault (as sent for FAULT_DROP) */
   std::vector<PacketInfo_t> packets;                 /* One entry per frame; bytes after the last terminator form a final undecoded entry */
 };
 
@@ -123,7 +151,7 @@ class Router
 
   /*-- Public Function Declarations -------------------------------------------------*/
 
-  /* Default Constructor - no devices, chunking off */
+  /* Default Constructor - no devices, chunking and fault injection off */
   Router(void) = default;
 
   /* Default Destructor */
@@ -152,6 +180,14 @@ class Router
   bool isConnected(const DeviceID_t device) const;
 
   bool setChunking(const bool enabled, const uint32_t seed, const uint16_t maxChunkLength);
+
+  void setFaultInjection(const bool enabled);
+
+  bool setNextFault(const Fault_t fault);
+
+  void clearInjectedFaults(void);
+
+  std::vector<InjectedFault_t> getInjectedFaults(void) const;
 
   bool transmit(const DeviceID_t sender, const uint8_t *bytesPtr, const uint16_t length);
 
@@ -182,6 +218,7 @@ class Router
     uint32_t             sequence        {0U};    /* Matches its traffic log entry */
     DeviceID_t           sender          {0U};
     bool                 senderConnected {false};
+    bool                 dropped         {false}; /* FAULT_DROP: reaches no one, still completes */
     std::vector<uint8_t> bytes;
     uint16_t             sentLength      {0U};    /* Bytes already put on the bus */
   };
@@ -206,6 +243,12 @@ class Router
 
   uint16_t getRandomChunkLength(void);
 
+  Fault_t pickRandomFault(void);
+
+  Fault_t applyFault(Transmission &transmission, const Fault_t fault);
+
+  static bool corruptCRC(std::vector<uint8_t> &bytes);
+
   static std::vector<PacketInfo_t> decodePackets(const std::vector<uint8_t> &bytes);
 
   /*-- Private Variables ------------------------------------------------------------*/
@@ -219,6 +262,12 @@ class Router
   bool                                        chunkingEnabled_ {false};
   uint16_t                                    maxChunkLength_  {1U};
   std::mt19937                                random_;                   /* Seeded by setChunking() */
+  bool                                        faultInjectionEnabled_ {false};
+  uint8_t                                     faultChancePercent_    {5U};      /* Chance of a fault per transmission while enabled */
+  uint32_t                                    faultSeed_             {24680U};  /* Fixed, so the same traffic gets the same faults on every run */
+  std::mt19937                                faultRandom_           {faultSeed_}; /* Must be declared after faultSeed_ */
+  Fault_t                                     nextFault_             {FAULT_NONE}; /* Set by setNextFault(), used by the next transmission only */
+  std::vector<InjectedFault_t>                injectedFaults_;           /* Since the last clearInjectedFaults() */
   std::deque<TrafficLogEntry>               trafficLog_;
   uint32_t                                    nextSequence_    {0U};
 };
