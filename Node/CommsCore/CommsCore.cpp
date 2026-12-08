@@ -362,7 +362,6 @@ static void processDatagramWrite(ChannelResponse   &response,
     datagramHeaderToBuffer(datagramHeader, &response.buffer[response.index]);
     response.index             += Atams::DATAGRAM_SIZE_HEADER;
     requestPacketDatagramIndex += static_cast<uint16_t>(DATAGRAM_SIZE_HEADER + payloadLength);
-    datagramHeaderToBuffer(datagramHeader, &response.buffer[response.index]);
   }
 }
 
@@ -384,6 +383,10 @@ static void validateRequestPacket(ChannelResponse   &response,
     if (varLength.status != Atams::ERROR_NONE)
     {
       abortResponse(response, varLength.status, datagramHeader.varID);
+    }
+    else if (datagramHeader.command > s_memoryMapPtr->sharedMap.varInfoList[datagramHeader.varID].externalAccess)
+    {
+      abortResponse(response, Atams::ERROR_ACCESS_INVALID, datagramHeader.varID);
     }
     else
     {

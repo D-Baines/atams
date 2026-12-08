@@ -120,13 +120,13 @@ static int32_t runTests(void)
   runTest("HarnessClockDeadline", &testHarnessClockDeadline, MODE_POLLING);
 
   /* Router checks */
-  runTest("RouterBroadcast",      &testRouterBroadcast,      MODE_POLLING);
-  runTest("RouterChunking",       &testRouterChunking,       MODE_POLLING);
-  runTest("RouterConnection",     &testRouterConnection,     MODE_POLLING);
+  runTest("RouterBroadcast",           &testRouterBroadcast,           MODE_POLLING);
+  runTest("RouterChunking",            &testRouterChunking,            MODE_POLLING);
+  runTest("RouterConnection",          &testRouterConnection,          MODE_POLLING);
   runTest("RouterCancelTransmissions", &testRouterCancelTransmissions, MODE_POLLING);
-  runTest("RouterTrafficLog",     &testRouterTrafficLog,     MODE_POLLING);
-  runTest("RouterFaults",         &testRouterFaults,         MODE_POLLING);
-  runTest("RouterWaitForTraffic", &testRouterWaitForTraffic, MODE_POLLING);
+  runTest("RouterTrafficLog",          &testRouterTrafficLog,          MODE_POLLING);
+  runTest("RouterFaults",              &testRouterFaults,              MODE_POLLING);
+  runTest("RouterWaitForTraffic",      &testRouterWaitForTraffic,      MODE_POLLING);
 
   /* StepLoop checks */
   runTest("StepLoop",             &testStepLoop,             MODE_POLLING);
@@ -167,11 +167,11 @@ static int32_t runTests(void)
   runTest("BusInitNoNodeAtID",  &testBusInitNoNodeAtID,  MODE_POLLING);
 
   /* Node config process, one Node */
-  runTest("ConfigApplied",        &testConfigApplied,        MODE_POLLING);
-  runTest("ConfigApplied",        &testConfigApplied,        MODE_THREADED);
-  runTest("ConfigStoredInNVM",    &testConfigStoredInNVM,    MODE_POLLING);
-  runTest("ConfigWrongCurrentID", &testConfigWrongCurrentID, MODE_POLLING);
-  runTest("ConfigDenied",         &testConfigDenied,         MODE_POLLING);
+  runTest("ConfigApplied",                 &testConfigApplied,                 MODE_POLLING);
+  runTest("ConfigApplied",                 &testConfigApplied,                 MODE_THREADED);
+  runTest("ConfigStoredInNVM",             &testConfigStoredInNVM,             MODE_POLLING);
+  runTest("ConfigWrongCurrentID",          &testConfigWrongCurrentID,          MODE_POLLING);
+  runTest("ConfigDenied",                  &testConfigDenied,                  MODE_POLLING);
   runTest("ConfigNodeResetAfterApply",     &testConfigNodeResetAfterApply,     MODE_POLLING);
   runTest("ConfigNodeResetAfterStore",     &testConfigNodeResetAfterStore,     MODE_POLLING);
   runTest("ConfigWriteOutsideConfigState", &testConfigWriteOutsideConfigState, MODE_POLLING);

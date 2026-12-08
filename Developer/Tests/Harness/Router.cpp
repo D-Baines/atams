@@ -33,6 +33,7 @@
 #include "TestUtilities.hpp"
 #include "Shared/AtamsTypedefs.hpp"
 #include "Shared/Utilities/COBS.hpp"
+#include "Shared/Utilities/AtamsUtilities.hpp"
 
 /*************************************************************************************/
 /* NAMESPACE                                                                         */
@@ -46,6 +47,11 @@ namespace AtamsTestHarness {
 
 /* Bit flipped in the first CRC byte by FAULT_CORRUPT_CRC */
 static constexpr uint8_t CRC_CORRUPTION_MASK {0x01U};
+
+/* Subtracted from the sync count by FAULT_SYNC_COUNT, giving the previous cycle's count.
+ * A Node replies with the count it received, so faults on a request and its reply add
+ * up; the offset must not return the count to its original value when doubled. */
+static constexpr uint8_t SYNC_COUNT_FAULT_OFFSET {1U};
 
 /* Data bytes per COBS block; each full block adds one byte when encoded */
 static constexpr uint16_t COBS_BLOCK_LENGTH {254U};
@@ -76,11 +82,43 @@ static const char * const s_faultNames[NUMBER_OF_FAULTS] =
   /* [FAULT_NONE       ] = */ "",
   /* [FAULT_DROP       ] = */ "  (fault: dropped)",
   /* [FAULT_CORRUPT_CRC] = */ "  (fault: corrupt CRC)",
+  /* [FAULT_SYNC_COUNT ] = */ "  (fault: previous sync count)",
 };
 
 /*************************************************************************************/
 /* PUBLIC FUNCTION DEFINITIONS                                                       */
 /*************************************************************************************/
+
+/**
+ * @brief  Whether a fault can be injected into a packet of this message type.
+ *
+ * @param  fault       The fault.
+ * @param  messageType Atams::MessageType_t value from the packet header, or
+ *                     Atams::MESSAGE_UNKNOWN if the header could not be read.
+ *
+ * @return true for FAULT_DROP, FAULT_CORRUPT_CRC and FAULT_SYNC_COUNT on any packet.
+ *         false for FAULT_NONE and values outside Fault_t.
+ */
+bool isFaultApplicable(const Fault_t fault, const uint8_t messageType)
+{
+  bool applicable {false};
+
+  static_cast<void>(messageType);
+
+  switch (fault)
+  {
+    case FAULT_DROP:        /* Fall-through */
+    case FAULT_CORRUPT_CRC: /* Fall-through */
+    case FAULT_SYNC_COUNT:
+      applicable = true;
+      break;
+    default:
+      /* Do Nothing */
+      break;
+  }
+
+  return (applicable);
+}
 
 /**
  * @brief  Add a device to the bus. New devices are connected and not receiving, with
@@ -225,28 +263,22 @@ bool Router::setChunking(const bool enabled, const uint32_t seed, const uint16_t
 
 /**
  * @brief  Turn fault injection on or off. See the file description in Router.hpp.
+ *
+ * @param  enabled            true to inject random faults.
+ * @param  faultChancePercent Chance of a fault per transmission, 0 to 100. Ignored when
+ *                            disabled.
+ *
+ * @return false, with the setting unchanged, if enabled with a chance over 100.
  */
-void Router::setFaultInjection(const bool enabled)
+bool Router::setFaultInjection(const bool enabled, const uint8_t faultChancePercent)
 {
+  if (enabled && (faultChancePercent > PERCENT_RANGE)) return (false); /* Early Return */
+
   std::lock_guard<std::mutex> lock(stateMutex_);
 
   faultInjectionEnabled_ = enabled;
-}
 
-/**
- * @brief  Apply a fault to the next transmission only, in place of any random one.
- *
- * @param  fault The fault. FAULT_NONE clears a fault set earlier and not yet used.
- *
- * @return false, with nothing changed, if fault is not a Fault_t value.
- */
-bool Router::setNextFault(const Fault_t fault)
-{
-  if (fault >= NUMBER_OF_FAULTS) return (false); /* Early Return */
-
-  std::lock_guard<std::mutex> lock(stateMutex_);
-
-  nextFault_ = fault;
+  if (enabled) faultChancePercent_ = faultChancePercent;
 
   return (true);
 }
@@ -302,11 +334,8 @@ bool Router::transmit(const DeviceID_t sender, const uint8_t *bytesPtr, const ui
     transmission.senderConnected = devices_[sender].connected;
     transmission.bytes.assign(bytesPtr, bytesPtr + length);
 
-    const Fault_t fault {(nextFault_ != FAULT_NONE) ? nextFault_ : pickRandomFault()};
-
-    nextFault_ = FAULT_NONE;
-
-    entry.fault           = applyFault(transmission, fault);
+    /* Decoded before the fault, which may change the bytes, to pick a fault that applies to the packet */
+    entry.fault           = applyFault(transmission, pickRandomFault(decodePackets(transmission.bytes)));
     entry.sequence        = transmission.sequence;
     entry.senderConnected = transmission.senderConnected;
     entry.bytes           = transmission.bytes;
@@ -360,20 +389,7 @@ bool Router::cancelTransmissions(const DeviceID_t sender)
 
   if (!isValidDevice(sender)) return (false); /* Early Return */
 
-  std::deque<Transmission>::iterator transmissionIt {transmitQueue_.begin()};
-
-  while (transmissionIt != transmitQueue_.end())
-  {
-    if (transmissionIt->sender == sender)
-    {
-      markCancelledInLog(transmissionIt->sequence);
-      transmissionIt = transmitQueue_.erase(transmissionIt);
-    }
-    else
-    {
-      transmissionIt++;
-    }
-  }
+  cancelSenderTransmissions(transmitQueue_, sender);
 
   return (true);
 }
@@ -601,6 +617,30 @@ void Router::markCancelledInLog(const uint32_t sequence)
 }
 
 /**
+ * @brief  Remove the sender's transmissions from a list, marking each cancelled in the
+ *         traffic log.
+ *
+ * @note   Caller must hold stateMutex_.
+ */
+void Router::cancelSenderTransmissions(std::deque<Transmission> &transmissions, const DeviceID_t sender)
+{
+  std::deque<Transmission>::iterator transmissionIt {transmissions.begin()};
+
+  while (transmissionIt != transmissions.end())
+  {
+    if (transmissionIt->sender == sender)
+    {
+      markCancelledInLog(transmissionIt->sequence);
+      transmissionIt = transmissions.erase(transmissionIt);
+    }
+    else
+    {
+      transmissionIt++;
+    }
+  }
+}
+
+/**
  * @brief  Get a piece length from 1 to maxChunkLength_. Uses the raw std::mt19937
  *         output, which the standard fully specifies, so a seed gives the same pieces on
  *         every standard library (std::uniform_int_distribution does not).
@@ -613,19 +653,36 @@ uint16_t Router::getRandomChunkLength(void)
 }
 
 /**
- * @brief  While fault injection is enabled, pick no fault, or one random fault with a
- *         faultChancePercent_ chance.
+ * @brief  While fault injection is enabled, pick no fault, or with a faultChancePercent_
+ *         chance, one random fault from those that apply to the transmission's packet.
+ *
+ * @param  packets The transmission's packets, as decodePackets() reads them. Atams sends
+ *                 one packet per transmission, so only the first is used.
  *
  * @note   Uses the raw std::mt19937 output, as getRandomChunkLength() does. Caller must
  *         hold stateMutex_.
  */
-Fault_t Router::pickRandomFault(void)
+Fault_t Router::pickRandomFault(const std::vector<PacketInfo_t> &packets)
 {
   if (!faultInjectionEnabled_) return (FAULT_NONE); /* Early Return */
 
   if ((faultRandom_() % PERCENT_RANGE) >= faultChancePercent_) return (FAULT_NONE); /* Early Return */
 
-  return (static_cast<Fault_t>(1U + (faultRandom_() % (NUMBER_OF_FAULTS - 1U))));
+  const uint8_t messageType {(!packets.empty() && packets.front().decoded) ? packets.front().messageType
+                                                                           : static_cast<uint8_t>(Atams::MESSAGE_UNKNOWN)};
+
+  Fault_t  applicableFaults[NUMBER_OF_FAULTS] {};
+  uint32_t applicableFaultCount {0U};
+
+  for (uint8_t faultValue {FAULT_NONE + 1U}; faultValue < NUMBER_OF_FAULTS; faultValue++)
+  {
+    const Fault_t fault {static_cast<Fault_t>(faultValue)};
+
+    if (isFaultApplicable(fault, messageType)) applicableFaults[applicableFaultCount++] = fault;
+  }
+
+  /* FAULT_DROP applies to every packet, so the list is never empty */
+  return (applicableFaults[faultRandom_() % applicableFaultCount]);
 }
 
 /**
@@ -648,6 +705,9 @@ Fault_t Router::applyFault(Transmission &transmission, const Fault_t fault)
       break;
     case FAULT_CORRUPT_CRC:
       if (!corruptCRC(transmission.bytes)) appliedFault = FAULT_NONE;
+      break;
+    case FAULT_SYNC_COUNT:
+      if (!reduceSyncCount(transmission.bytes)) appliedFault = FAULT_NONE;
       break;
     default:
       /* Do Nothing */
@@ -703,6 +763,44 @@ bool Router::corruptCRC(std::vector<uint8_t> &bytes)
   }
   
   encoded.resize(encodeResult.outputLength);
+  bytes = std::move(encoded);
+
+  return (true);
+}
+
+/**
+ * @brief  Reduce the packet's sync count by SYNC_COUNT_FAULT_OFFSET, then recalculate
+ *         its CRC and re-frame it, so receivers accept the packet and see only the
+ *         previous cycle's count.
+ *
+ * @param  bytes One COBS frame ending in Atams::EOL_BYTE. Replaced with the changed
+ *               frame.
+ *
+ * @return false, with the bytes unchanged, if they are not one valid packet.
+ */
+bool Router::reduceSyncCount(std::vector<uint8_t> &bytes)
+{
+  const uint16_t       length        {static_cast<uint16_t>(bytes.size())};
+  std::vector<uint8_t> decoded(length);
+  uint16_t             decodedLength {0U};
+
+  if (Atams::decodeBusPacket(bytes.data(), length, decoded.data(), length, decodedLength) != Atams::ERROR_NONE)
+  {
+    return (false); /* Early Return */
+  }
+
+  decoded[Atams::HEADER_INDEX_SYNC] = static_cast<uint8_t>(decoded[Atams::HEADER_INDEX_SYNC] - SYNC_COUNT_FAULT_OFFSET);
+
+  /* COBS adds one byte per full block plus the overhead byte and the EOL */
+  std::vector<uint8_t> encoded(decodedLength + (decodedLength / COBS_BLOCK_LENGTH) + COBS_FRAMING_BYTES);
+  uint16_t             encodedLength {0U};
+
+  if (Atams::encodeBusPacket(decoded.data(), decodedLength, encoded.data(), static_cast<uint16_t>(encoded.size()), encodedLength) != Atams::ERROR_NONE)
+  {
+    return (false); /* Early Return */
+  }
+
+  encoded.resize(encodedLength);
   bytes = std::move(encoded);
 
   return (true);

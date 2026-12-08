@@ -25,14 +25,16 @@
   *          The router never reassembles packets.
   *
   *          Optional fault injection: once enabled with setFaultInjection(), each
-  *          transmission has a faultChancePercent_ chance of one random fault from
+  *          transmission has the given percentage chance of one random fault from
   *          Fault_t. The faults come from a generator with a fixed seed, so a run with
   *          the same traffic gets the same faults. The traffic log records each
-  *          transmission's fault, so a test knows which error to expect.
-  *          setNextFault() forces one fault onto the next transmission, whether or
-  *          not fault injection is enabled. getInjectedFaults() lists the faults
-  *          injected since clearInjectedFaults(), so a test can clear before an update
-  *          cycle and read after it. A fault is listed when the packet is transmitted.
+  *          transmission's fault, so a test knows which error to expect. A fault is
+  *          only picked for a packet whose message type it applies to, as
+  *          isFaultApplicable() decides. FAULT_SYNC_COUNT gives a packet the previous
+  *          cycle's sync count, so it looks like a packet that arrived a cycle late.
+  *          getInjectedFaults() lists the faults injected since clearInjectedFaults(),
+  *          so a test can clear before an update cycle and read after it. A fault is
+  *          listed when the packet is transmitted.
   *
   *          Every transmission is kept in a capped traffic log. Packet headers are
   *          decoded where possible for display only; decoding never affects delivery.
@@ -96,6 +98,7 @@ enum Fault_t: uint8_t
   FAULT_NONE        = 0U,
   FAULT_DROP        = 1U, /* Reaches no one, but the sender's transmission still completes */
   FAULT_CORRUPT_CRC = 2U, /* One bit of the packet CRC flipped, framing left valid */
+  FAULT_SYNC_COUNT  = 3U, /* Sync count reduced by one, as a packet from the previous cycle would have, with a valid CRC */
   NUMBER_OF_FAULTS
 };
 
@@ -137,6 +140,12 @@ struct TrafficLogEntry
 constexpr uint8_t  ROUTER_MAX_DEVICES           {16U};
 constexpr uint8_t  ROUTER_DEVICE_ID_NONE        {0xFFU};
 constexpr uint16_t ROUTER_TRAFFIC_LOG_CAPACITY  {1000U};
+
+/*************************************************************************************/
+/* PUBLIC FUNCTION DECLARATIONS                                                      */
+/*************************************************************************************/
+
+bool isFaultApplicable(const Fault_t fault, const uint8_t messageType);
 
 /*************************************************************************************/
 /* CLASS DEFINITIONS                                                                 */
@@ -181,9 +190,7 @@ class Router
 
   bool setChunking(const bool enabled, const uint32_t seed, const uint16_t maxChunkLength);
 
-  void setFaultInjection(const bool enabled);
-
-  bool setNextFault(const Fault_t fault);
+  bool setFaultInjection(const bool enabled, const uint8_t faultChancePercent);
 
   void clearInjectedFaults(void);
 
@@ -241,21 +248,25 @@ class Router
 
   void markCancelledInLog(const uint32_t sequence);
 
+  void cancelSenderTransmissions(std::deque<Transmission> &transmissions, const DeviceID_t sender);
+
   uint16_t getRandomChunkLength(void);
 
-  Fault_t pickRandomFault(void);
+  Fault_t pickRandomFault(const std::vector<PacketInfo_t> &packets);
 
   Fault_t applyFault(Transmission &transmission, const Fault_t fault);
 
   static bool corruptCRC(std::vector<uint8_t> &bytes);
 
+  static bool reduceSyncCount(std::vector<uint8_t> &bytes);
+
   static std::vector<PacketInfo_t> decodePackets(const std::vector<uint8_t> &bytes);
 
   /*-- Private Variables ------------------------------------------------------------*/
 
-  std::mutex                                  deliveryMutex_;            /* Held by update() while collecting and calling callbacks; always taken before stateMutex_ */
-  mutable std::mutex                          stateMutex_;               /* Guards all other state; never held while calling callbacks */
-  std::condition_variable                     trafficSignal_;
+  std::mutex                                deliveryMutex_;            /* Held by update() while collecting and calling callbacks; always taken before stateMutex_ */
+  mutable std::mutex                        stateMutex_;               /* Guards all other state; never held while calling callbacks */
+  std::condition_variable                   trafficSignal_;
   std::array<Device, ROUTER_MAX_DEVICES>    devices_;
   uint8_t                                     deviceCount_     {0U};
   std::deque<Transmission>                  transmitQueue_;
@@ -263,10 +274,9 @@ class Router
   uint16_t                                    maxChunkLength_  {1U};
   std::mt19937                                random_;                   /* Seeded by setChunking() */
   bool                                        faultInjectionEnabled_ {false};
-  uint8_t                                     faultChancePercent_    {5U};      /* Chance of a fault per transmission while enabled */
+  uint8_t                                     faultChancePercent_    {0U};      /* Chance of a fault per transmission while enabled */
   uint32_t                                    faultSeed_             {24680U};  /* Fixed, so the same traffic gets the same faults on every run */
   std::mt19937                                faultRandom_           {faultSeed_}; /* Must be declared after faultSeed_ */
-  Fault_t                                     nextFault_             {FAULT_NONE}; /* Set by setNextFault(), used by the next transmission only */
   std::vector<InjectedFault_t>                injectedFaults_;           /* Since the last clearInjectedFaults() */
   std::deque<TrafficLogEntry>               trafficLog_;
   uint32_t                                    nextSequence_    {0U};

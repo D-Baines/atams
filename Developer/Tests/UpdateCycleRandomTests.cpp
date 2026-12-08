@@ -25,7 +25,8 @@
   *          works out each Node's expected bus error from the faults injected in each
   *          cycle. A Node with an error must leave its requests unchanged, so its
   *          variables stay at the same step and the same requests are sent again next
-  *          cycle.
+  *          cycle. At the end, every fault type must have hit every packet type at least
+  *          MIN_FAULTS_PER_PACKET_TYPE times, so the run is known to cover each fault.
   *
   * @version v1.0
   ******************************************************************************
@@ -104,6 +105,9 @@ struct TestNodeState_t
   uint32_t expectedCobsErrorCount {0U};                 /* The Node's VAR_COBS_ERROR_COUNT after setup */
 };
 
+/** @brief Faults injected over the run, by fault, then message type */
+typedef uint32_t FaultCounts_t[AtamsTestHarness::NUMBER_OF_FAULTS][Atams::NUMBER_OF_MESSAGE_TYPES];
+
 /** @brief Where the test is, for failure messages */
 struct CycleContext_t
 {
@@ -124,6 +128,13 @@ static constexpr uint32_t UPDATE_CYCLE_COUNT {5000U};
 
 static constexpr uint32_t FAULT_CYCLE_COUNT {300U};
 static constexpr uint32_t TOTAL_CYCLE_COUNT {UPDATE_CYCLE_COUNT + FAULT_CYCLE_COUNT};
+
+/* High enough that every fault type hits every packet type within FAULT_CYCLE_COUNT,
+ * including the abort responses that only follow a faulted synced request */
+static constexpr uint8_t FAULT_CHANCE_PERCENT {30U};
+
+/* Fewest faults of each type each packet type must get, for the faults to count as covered */
+static constexpr uint32_t MIN_FAULTS_PER_PACKET_TYPE {3U};
 
 static constexpr uint16_t TRAFFIC_LOG_ENTRIES_ON_FAILURE {20U};
 
@@ -373,11 +384,14 @@ static void checkRequestPatternsUnchanged(Atams::Node           &hubNode,
  *        and count the corrupt CRC packets among them.
  *
  * @details A faulted request in an Async cycle, or a faulted response or abort response,
- *          means the Hub never receives a valid response from that Node:
- *          ERROR_RESPONSE_TIMEOUT. A faulted request in a Sync cycle means the Node hears
+ *          means the Hub never receives a valid response from that Node during the cycle:
+ *          ERROR_RESPONSE_TIMEOUT. A Node replies with the sync count of the packet that
+ *          triggered it, so a request given the previous cycle's count gets a reply the
+ *          Hub rejects as late. A faulted request in a Sync cycle means the Node hears
  *          the SYNC packet with a sync count it doesn't have, and sends an abort response:
  *          ERROR_ABORTED_RESPONSE, unless that abort response is also faulted. A faulted
- *          SYNC packet means no Node responds: ERROR_RESPONSE_TIMEOUT on every Node.
+ *          SYNC packet means no Node sends a reply the Hub accepts: ERROR_RESPONSE_TIMEOUT
+ *          on every Node.
  *
  * @param expectedBusErrors  Set to each Node's expected bus error, by Node index.
  * @param corruptPacketCount Increased by the number of corrupt CRC packets.
@@ -441,6 +455,58 @@ static Atams::Error_t getFirstExpectedBusError(const std::vector<Atams::Error_t>
   }
 
   return (firstError);
+}
+
+/**
+ * @brief Add one cycle's injected faults to the run's fault counts.
+ */
+static void countInjectedFaults(const std::vector<AtamsTestHarness::InjectedFault_t> &injectedFaults,
+                                FaultCounts_t                                        &faultCounts)
+{
+  for (const AtamsTestHarness::InjectedFault_t &injectedFault : injectedFaults)
+  {
+    if ((injectedFault.fault       < AtamsTestHarness::NUMBER_OF_FAULTS) &&
+        (injectedFault.messageType < Atams::NUMBER_OF_MESSAGE_TYPES    ) )
+    {
+      faultCounts[injectedFault.fault][injectedFault.messageType]++;
+    }
+  }
+}
+
+/**
+ * @brief Check every fault type hit every packet type at least MIN_FAULTS_PER_PACKET_TYPE
+ *        times, printing each that didn't. Fails if the random faults stop reaching a
+ *        packet type, e.g. after a new fault or packet type is added or the cycle count
+ *        or fault chance changes.
+ */
+static void checkFaultCoverage(const FaultCounts_t &faultCounts)
+{
+  bool allCovered {true};
+
+  for (uint8_t fault {AtamsTestHarness::FAULT_NONE + 1U}; fault < AtamsTestHarness::NUMBER_OF_FAULTS; fault++)
+  {
+    /* The test never sends MESSAGE_UNKNOWN */
+    for (uint8_t messageType {Atams::MESSAGE_UNKNOWN + 1U}; messageType < Atams::NUMBER_OF_MESSAGE_TYPES; messageType++)
+    {
+      const uint32_t faultCount {faultCounts[fault][messageType]};
+
+      /* The router never puts a fault on a packet type it doesn't apply to */
+      const bool applicable {AtamsTestHarness::isFaultApplicable(static_cast<AtamsTestHarness::Fault_t>(fault), messageType)};
+
+      if (applicable && (faultCount < MIN_FAULTS_PER_PACKET_TYPE))
+      {
+        std::printf("Fault coverage: fault %u hit %s packets %u times, fewer than %u\n",
+                    static_cast<unsigned int>(fault),
+                    Atams::getMessageTypeString(static_cast<Atams::MessageType_t>(messageType)),
+                    static_cast<unsigned int>(faultCount),
+                    static_cast<unsigned int>(MIN_FAULTS_PER_PACKET_TYPE));
+
+        allCovered = false;
+      }
+    }
+  }
+
+  HARNESS_CHECK(allCovered);
 }
 
 static void checkPacketLengths(Atams::Node          &hubNode,
@@ -692,6 +758,7 @@ void testUpdateCycleRandom(const AtamsTestHarness::Mode_t mode)
   CycleContext_t              context            {&router, 0U, "none", 0U};
   std::vector<Atams::Error_t> expectedBusErrors  (NUMBER_OF_TEST_NODES, Atams::ERROR_NONE);
   uint32_t                    corruptPacketCount {0U};
+  FaultCounts_t               faultCounts        {};
 
   for (uint32_t cycle {1U}; cycle <= (TOTAL_CYCLE_COUNT + 1U); cycle++)
   {
@@ -706,7 +773,7 @@ void testUpdateCycleRandom(const AtamsTestHarness::Mode_t mode)
     if (cycle > TOTAL_CYCLE_COUNT) break;
 
     /* Fault free cycles first, then faulted cycles */
-    if (cycle == (UPDATE_CYCLE_COUNT + 1U)) router.setFaultInjection(true);
+    if (cycle == (UPDATE_CYCLE_COUNT + 1U)) HARNESS_REQUIRE(router.setFaultInjection(true, FAULT_CHANCE_PERCENT));
 
     const UpdateCycleFunction_t cycleFunction {cycleFunctions[(cycle - 1U) % cycleFunctionCount]};
 
@@ -726,7 +793,10 @@ void testUpdateCycleRandom(const AtamsTestHarness::Mode_t mode)
 
     const Atams::Error_t processError {bus.processResponseBuffers()};
 
-    getExpectedBusErrors(router.getInjectedFaults(), context, expectedBusErrors, corruptPacketCount);
+    const std::vector<AtamsTestHarness::InjectedFault_t> injectedFaults {router.getInjectedFaults()};
+
+    getExpectedBusErrors(injectedFaults, context, expectedBusErrors, corruptPacketCount);
+    countInjectedFaults(injectedFaults, faultCounts);
 
     if (processError != getFirstExpectedBusError(expectedBusErrors))
     {
@@ -736,8 +806,8 @@ void testUpdateCycleRandom(const AtamsTestHarness::Mode_t mode)
 
   loop.stop();
 
-  /* Faults were injected, so the run tested error handling as well as normal cycles */
-  HARNESS_CHECK(corruptPacketCount > 0U);
+  /* Every fault type hit every packet type, so the run tested each error path */
+  checkFaultCoverage(faultCounts);
 
   for (uint16_t nodeIndex {0U}; nodeIndex < NUMBER_OF_TEST_NODES; nodeIndex++)
   {
