@@ -1485,19 +1485,37 @@ Atams::Error_t Node::validateResponseBuffer(uint8_t * const responsePacket,
       return (lengthStatus); /* Early Return */
     }
 
+    const Atams::Access_t externalAccess {memoryMap_->varInfoList[datagramHeader.varID].externalAccess};
+
     switch (static_cast<AccessResponse_t>(datagramHeader.command))
     {
       case Atams::RESPONSE_ACK_READ:
+
+        if (ACCESS_READ > externalAccess) 
+        {
+          return (Atams::ERROR_ACCESS_INVALID); /* Early Return */
+        }
+
         datagramStartIndex += static_cast<uint16_t>(DATAGRAM_SIZE_HEADER + varLength);
+
         break;
+
       case Atams::RESPONSE_ACK_WRITE:
-        datagramStartIndex += DATAGRAM_SIZE_HEADER;
-        break;
       case Atams::RESPONSE_NACK:
+
+        if (ACCESS_WRITE > externalAccess)
+        {
+          return (Atams::ERROR_ACCESS_INVALID); /* Early Return */
+        }
+
         datagramStartIndex += DATAGRAM_SIZE_HEADER;
+
         break;
+
       default:
-        return (Atams::ERROR_ACCESS_INVALID); /* Early Return */
+
+        return (Atams::ERROR_ACCESS_RESPONSE_INVALID); /* Early Return */
+        
         break;
     }
   }

@@ -185,20 +185,34 @@ static constexpr TestVarInfo_t TEST_VARS[NUMBER_OF_TEST_VARS]
 
 /**
  * @brief Fail the test with the cycle, run function, Node and variable, after printing
- *        the end of the traffic log.
+ *        the end of the traffic log. The variable is left out of the message when
+ *        @p varID is @c Atams::VAR_ID_NULL.
  */
 static void failInCycle(const CycleContext_t &context, const Atams::VarID_t varID, const char *failure)
 {
   char message[256];
 
-  static_cast<void>(std::snprintf(message,
-                                  sizeof(message),
-                                  "After cycle %u (%s), Node index %u, var %u: %s",
-                                  static_cast<unsigned int>(context.cycle),
-                                  context.cycleFunctionName,
-                                  static_cast<unsigned int>(context.nodeIndex),
-                                  static_cast<unsigned int>(varID),
-                                  failure));
+  if (varID == Atams::VAR_ID_NULL)
+  {
+    static_cast<void>(std::snprintf(message,
+                                    sizeof(message),
+                                    "After cycle %u (%s), Node index %u: %s",
+                                    static_cast<unsigned int>(context.cycle),
+                                    context.cycleFunctionName,
+                                    static_cast<unsigned int>(context.nodeIndex),
+                                    failure));
+  }
+  else
+  {
+    static_cast<void>(std::snprintf(message,
+                                    sizeof(message),
+                                    "After cycle %u (%s), Node index %u, var %u: %s",
+                                    static_cast<unsigned int>(context.cycle),
+                                    context.cycleFunctionName,
+                                    static_cast<unsigned int>(context.nodeIndex),
+                                    static_cast<unsigned int>(varID),
+                                    failure));
+  }
 
   context.routerPtr->printTrafficLog(TRAFFIC_LOG_ENTRIES_ON_FAILURE);
 
@@ -211,6 +225,29 @@ static void requireInCycle(const bool           condition,
                            const char           *failure)
 {
   if (condition == false) failInCycle(context, varID, failure);
+}
+
+/**
+ * @brief Fail the test unless @p actualError is @p expectedError, naming the check and both errors.
+ */
+static void requireErrorInCycle(const Atams::Error_t  actualError,
+                                const Atams::Error_t  expectedError,
+                                const CycleContext_t &context,
+                                const char           *check)
+{
+  if (actualError != expectedError)
+  {
+    char failure[192];
+
+    static_cast<void>(std::snprintf(failure,
+                                    sizeof(failure),
+                                    "%s: got \"%s\", expected \"%s\"",
+                                    check,
+                                    Atams::getErrorString(actualError),
+                                    Atams::getErrorString(expectedError)));
+
+    failInCycle(context, Atams::VAR_ID_NULL, failure);
+  }
 }
 
 /**
@@ -668,8 +705,7 @@ static void updateTestNode(Atams::Node          &hubNode,
                            std::mt19937         &random,
                            const CycleContext_t &context)
 {
-  requireInCycle(hubNode.getBusError() == expectedBusError, context, Atams::VAR_ID_NULL,
-                 "Hub Node bus error is not the one expected from the injected faults");
+  requireErrorInCycle(hubNode.getBusError(), expectedBusError, context, "Hub Node bus error");
 
   if (expectedBusError == Atams::ERROR_NONE)
   {
@@ -786,10 +822,8 @@ void testUpdateCycleRandom(const AtamsTestHarness::Mode_t mode)
     const Atams::ProcessState_t state {runUpdateCycle(bus, loop, hubNodes[0U], cycleFunction, error)};
 
     /* Injected faults fail single Nodes, never the whole cycle */
-    if ((state != Atams::PROCESS_COMPLETE) || (error != Atams::ERROR_NONE))
-    {
-      failInCycle(context, Atams::VAR_ID_NULL, Atams::getErrorString(error));
-    }
+    requireInCycle(state == Atams::PROCESS_COMPLETE, context, Atams::VAR_ID_NULL, "Cycle did not complete");
+    requireErrorInCycle(error, Atams::ERROR_NONE, context, "Cycle error");
 
     const Atams::Error_t processError {bus.processResponseBuffers()};
 
@@ -798,10 +832,7 @@ void testUpdateCycleRandom(const AtamsTestHarness::Mode_t mode)
     getExpectedBusErrors(injectedFaults, context, expectedBusErrors, corruptPacketCount);
     countInjectedFaults(injectedFaults, faultCounts);
 
-    if (processError != getFirstExpectedBusError(expectedBusErrors))
-    {
-      failInCycle(context, Atams::VAR_ID_NULL, Atams::getErrorString(processError));
-    }
+    requireErrorInCycle(processError, getFirstExpectedBusError(expectedBusErrors), context, "processResponseBuffers()");
   }
 
   loop.stop();

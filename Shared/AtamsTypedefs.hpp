@@ -285,8 +285,7 @@ enum AccessResponse_t: uint8_t
 {
   RESPONSE_NACK      = 0U,
   RESPONSE_ACK_READ  = 1U,
-  RESPONSE_ACK_WRITE = 2U,
-  RESPONSE_FATAL     = 3U
+  RESPONSE_ACK_WRITE = 2U
 };
 static_assert(sizeof(Atams::AccessResponse_t) == 1U, "Atams::AccessResponse_t size invalid");
 
