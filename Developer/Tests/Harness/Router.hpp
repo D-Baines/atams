@@ -6,49 +6,10 @@
   *
   * @brief   Simulated shared bus connecting the harness Hub and Node Platforms.
   *
-  * @details Every device on the router hears every transmission, including its own
-  *          (echo), as on a real shared bus. Delivery is
-  *          queued: transmit() only records the bytes, and update() puts them on the
-  *          bus, delivering them to the receivers, then reports transmit completion to
-  *          the sender, as an interrupt or DMA driven peripheral would.
-  *
-  *          Each device's events go to the RouterCallbackHandler object registered
-  *          for it with setCallbackHandler(), normally the harness Platform object
-  *          for that device.
-  *
-  *          Optional seeded chunking makes sending take time, as on a real bus: each
-  *          update() puts the next random-length piece of the oldest transmission on
-  *          the bus, every receiver gets that same piece, and the sender's transmit
-  *          completion comes after the last piece. Later transmissions wait until the
-  *          bus is free. Receivers see packets arrive in pieces, and
-  *          cancelTransmissions() can stop a transmission part way, as a reset would.
-  *          The router never reassembles packets.
-  *
-  *          Optional fault injection: once enabled with setFaultInjection(), each
-  *          transmission has the given percentage chance of one random fault from
-  *          Fault_t. The faults come from a generator with a fixed seed, so a run with
-  *          the same traffic gets the same faults. The traffic log records each
-  *          transmission's fault, so a test knows which error to expect. A fault is
-  *          only picked for a packet whose message type it applies to, as
-  *          isFaultApplicable() decides. FAULT_SYNC_COUNT gives a packet the previous
-  *          cycle's sync count, so it looks like a packet that arrived a cycle late.
-  *          Content faults change what a packet holds and keep its CRC valid, so the
-  *          receiver's own checks must catch them; they need setContentFaultInfo().
-  *          getInjectedFaults() lists the faults injected since clearInjectedFaults(),
-  *          so a test can clear before an update cycle and read after it. A fault is
-  *          listed when the packet is transmitted.
-  *
-  *          Every transmission is kept in a capped traffic log. Packet headers are
-  *          decoded where possible for display only; decoding never affects delivery.
-  *
-  *          Uses only harness types in its interface, so it can be shared by Node
-  *          library copies built under a different namespace.
-  *
-  *          Thread safe. Once setCallbackHandler(), setReceiving() or setConnected()
-  *          returns, no delivery collected before the call is still running or
-  *          waiting to run, as a peripheral's interrupt would be disabled on real
-  *          hardware. Handlers may call transmit() from their callbacks, but must not
-  *          call those three functions, which wait for the callbacks to finish.
+  * @details Every device hears every transmission, including its own, as on a real
+  *          shared bus. transmit() queues bytes and update() delivers them. Tests can
+  *          also chunk transmissions, inject faults and override read values, and
+  *          read a traffic log of everything sent. Thread safe.
   *
   * @version v1.0
   ******************************************************************************
@@ -75,6 +36,7 @@
 #include <array>
 #include <condition_variable>
 #include <deque>
+#include <map>
 #include <mutex>
 #include <random>
 #include <vector>
@@ -241,6 +203,10 @@ class Router
 
   std::vector<InjectedFault_t> getInjectedFaults(void) const;
 
+  bool setReadValueOverride(const uint16_t varID, const uint32_t valueBits);
+
+  void clearReadValueOverrides(void);
+
   bool transmit(const DeviceID_t sender, const uint8_t *bytesPtr, const uint16_t length);
 
   bool cancelTransmissions(const DeviceID_t sender);
@@ -297,6 +263,8 @@ class Router
 
   uint16_t getRandomChunkLength(void);
 
+  void applyReadValueOverrides(std::vector<uint8_t> &bytes) const;
+
   Fault_t pickRandomFault(const std::vector<PacketInfo_t> &packets);
 
   Fault_t applyFault(Transmission &transmission, const Fault_t fault, uint16_t &varID);
@@ -348,6 +316,7 @@ class Router
   std::mt19937                              faultRandom_           {faultSeed_}; /* Must be declared after faultSeed_ */
   std::vector<InjectedFault_t>              injectedFaults_;                     /* Since the last clearInjectedFaults() */
   ContentFaultInfo                          contentFaultInfo_;                   /* No vars until setContentFaultInfo(), so no content faults */
+  std::map<uint16_t, uint32_t>              readValueOverrides_;                 /* Value bits by var ID, from setReadValueOverride() */
   std::deque<TrafficLogEntry>               trafficLog_;
   uint32_t                                  nextSequence_          {0U};
 };

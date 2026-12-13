@@ -86,7 +86,8 @@ void testNodeVarErrors(const AtamsTestHarness::Mode_t mode);
 
 /* BusInitTests.cpp */
 void testBusInitComplete(const AtamsTestHarness::Mode_t mode);
-void testBusInitMapMismatch(const AtamsTestHarness::Mode_t mode);
+void testBusInitGenInfoMismatch(const AtamsTestHarness::Mode_t mode);
+void testBusInitNodePacketSizeTooSmall(const AtamsTestHarness::Mode_t mode);
 void testBusInitNoNodeAtID(const AtamsTestHarness::Mode_t mode);
 void testBusInitAllTestNodes(const AtamsTestHarness::Mode_t mode);
 
@@ -157,10 +158,11 @@ static int32_t runTests(void)
   runTest("NodeVarErrors",     &testNodeVarErrors,     MODE_POLLING);
 
   /* Bus init over the router */
-  runTest("BusInitComplete",    &testBusInitComplete,    MODE_POLLING);
-  runTest("BusInitComplete",    &testBusInitComplete,    MODE_THREADED);
-  runTest("BusInitMapMismatch", &testBusInitMapMismatch, MODE_POLLING);
-  runTest("BusInitNoNodeAtID",  &testBusInitNoNodeAtID,  MODE_POLLING);
+  runTest("BusInitComplete",                &testBusInitComplete,                MODE_POLLING);
+  runTest("BusInitComplete",                &testBusInitComplete,                MODE_THREADED);
+  runTest("BusInitGenInfoMismatch",         &testBusInitGenInfoMismatch,         MODE_POLLING);
+  runTest("BusInitNodePacketSizeTooSmall",  &testBusInitNodePacketSizeTooSmall,  MODE_POLLING);
+  runTest("BusInitNoNodeAtID",              &testBusInitNoNodeAtID,              MODE_POLLING);
 
   /* Node config process, one Node */
   runTest("ConfigApplied",                 &testConfigApplied,                 MODE_POLLING);

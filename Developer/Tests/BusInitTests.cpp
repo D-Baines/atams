@@ -29,6 +29,7 @@
 
 #include <stdint.h>
 #include <algorithm>
+#include <cstring>
 #include <vector>
 
 #include "Harness/Assertions.hpp"
@@ -40,6 +41,7 @@
 #include "Node/CommsCore/CommsCore.hpp"
 #include "Node/Developer/FramingConstants.hpp"
 #include "TestHelpers.hpp"
+#include "TestNodeInterface.hpp"
 #include "TestNodeList.hpp"
 
 /*************************************************************************************/
@@ -62,6 +64,39 @@ static_assert(NODE_PACKET_LIMIT < Atams::HubPlatform::MAX_BUS_PACKET_SIZE_PRE_FR
               "The harness Node packet limit must be below the Hub's");
 static_assert(NODE_PACKET_LIMIT != Atams::MINIMUM_MAXIMUM_BUS_PACKET_SIZE_PRE_FRAMING,
               "The harness Node packet limit must differ from the limit used before Bus init");
+
+/* Flipped in the first byte of a var's value, so the value differs from the Node's real one */
+static constexpr uint8_t VALUE_CHANGE_MASK {0x01U};
+
+/*************************************************************************************/
+/* PRIVATE TYPEDEFS                                                                  */
+/*************************************************************************************/
+
+/** @brief A genInfo var, and the error Bus init must end with when the Node reports a different value for it */
+struct GenInfoMismatch_t
+{
+  Atams::VarID_t varID;
+  Atams::Error_t expectedError;
+};
+
+/*************************************************************************************/
+/* PRIVATE VARIABLES                                                                 */
+/*************************************************************************************/
+
+/* The Atams version is checked first, by its own step, so it has its own error */
+static constexpr GenInfoMismatch_t GEN_INFO_MISMATCHES[]
+{
+  {Atams::BlockUniversal::VAR_ATAMS_VERSION_MAJOR, Atams::ERROR_ATAMS_VERSION_MISMATCH},
+  {Atams::BlockUniversal::VAR_ATAMS_VERSION_MINOR, Atams::ERROR_ATAMS_VERSION_MISMATCH},
+  {Atams::BlockUniversal::VAR_MAP_GEN_DAY,         Atams::ERROR_MEMORY_MAP_MISMATCH   },
+  {Atams::BlockUniversal::VAR_MAP_GEN_MONTH,       Atams::ERROR_MEMORY_MAP_MISMATCH   },
+  {Atams::BlockUniversal::VAR_MAP_GEN_YEAR,        Atams::ERROR_MEMORY_MAP_MISMATCH   },
+  {Atams::BlockUniversal::VAR_MAP_GEN_HOUR,        Atams::ERROR_MEMORY_MAP_MISMATCH   },
+  {Atams::BlockUniversal::VAR_MAP_GEN_MINUTE,      Atams::ERROR_MEMORY_MAP_MISMATCH   },
+  {Atams::BlockUniversal::VAR_MAP_GEN_SECOND,      Atams::ERROR_MEMORY_MAP_MISMATCH   },
+  {Atams::BlockUniversal::VAR_MAP_CHECKSUM,        Atams::ERROR_MEMORY_MAP_MISMATCH   },
+  {Atams::BlockUniversal::VAR_MAP_NUMBER_OF_VARS,  Atams::ERROR_MEMORY_MAP_MISMATCH   },
+};
 
 /*************************************************************************************/
 /* PRIVATE FUNCTION DEFINITIONS                                                      */
@@ -103,13 +138,69 @@ static void checkBusInitCompletes(Atams::Bus &bus, AtamsTestHarness::StepLoop &l
   HARNESS_CHECK_EQ(hubNode.getEffectivePacketLimit(), NODE_PACKET_LIMIT);
 }
 
+/**
+ * @brief Check the Hub Node no longer holds a collected packet limit, so it uses the protocol minimum until the next Bus init.
+ */
+static void checkPacketLimitCleared(Atams::Node &hubNode)
+{
+  HARNESS_CHECK_EQ(hubNode.getNodeMaxPacketSize(),    0U);
+  HARNESS_CHECK_EQ(hubNode.getEffectivePacketLimit(), Atams::MINIMUM_MAXIMUM_BUS_PACKET_SIZE_PRE_FRAMING);
+}
+
+/**
+ * @brief Check Bus init fails with expectedError.
+ */
+static void checkBusInitFails(Atams::Bus &bus, AtamsTestHarness::StepLoop &loop, const Atams::Error_t expectedError)
+{
+  Atams::Error_t error {Atams::ERROR_NONE};
+
+  HARNESS_CHECK_EQ(runBusInit(bus, loop, error), Atams::PROCESS_ERROR);
+  HARNESS_CHECK_EQ(error, expectedError);
+
+  HARNESS_CHECK_EQ(bus.getBusInitState(error), Atams::PROCESS_ERROR);
+  HARNESS_CHECK_EQ(error, expectedError);
+}
+
+/**
+ * @brief  Flip the lowest bit of the value's first byte, so the value always changes
+ *         whatever the var's length.
+ *
+ * @param  varBits A value in the layout Router::setReadValueOverride() takes.
+ *
+ * @return The flipped value, in the same layout.
+ */
+static uint32_t flipFirstValueBit(const uint32_t varBits)
+{
+  uint8_t  valueBytes[sizeof(varBits)] {};
+  uint32_t changedVarBits {0U};
+
+  std::memcpy(valueBytes, &varBits, sizeof(varBits));
+  valueBytes[0U] ^= VALUE_CHANGE_MASK;
+  std::memcpy(&changedVarBits, valueBytes, sizeof(changedVarBits));
+
+  return (changedVarBits);
+}
+
+/**
+ * @return value in the layout Router::setReadValueOverride() takes.
+ */
+static uint32_t getVarBits(const uint16_t value)
+{
+  uint32_t varBits {0U};
+
+  std::memcpy(&varBits, &value, sizeof(value));
+
+  return (varBits);
+}
+
 /*************************************************************************************/
 /* PUBLIC FUNCTION DEFINITIONS                                                       */
 /*************************************************************************************/
 
 /**
  * @brief Bus init completes when the Node runs the Hub Node's Memory Map, and completes
- *        again when repeated.
+ *        again when repeated. Hub Node init and deinit clear the collected packet limit,
+ *        and the next Bus init collects it again.
  */
 void testBusInitComplete(const AtamsTestHarness::Mode_t mode)
 {
@@ -125,36 +216,77 @@ void testBusInitComplete(const AtamsTestHarness::Mode_t mode)
   checkBusInitCompletes(bus, loop, hubNode);
   checkBusInitCompletes(bus, loop, hubNode);
 
+  HARNESS_REQUIRE_EQ(hubNode.init(Atams::MapTest::hubMemoryMap), Atams::ERROR_NONE);
+  checkPacketLimitCleared(hubNode);
+  checkBusInitCompletes(bus, loop, hubNode);
+
+  hubNode.deinit();
+  checkPacketLimitCleared(hubNode);
+
   loop.stop();
 }
 
 /**
- * @brief Bus init fails with ERROR_MEMORY_MAP_MISMATCH when the Hub Node's Memory Map is valid
- *        but differs from the Node's.
+ * @brief Bus init fails when the Node reports a different value for any one genInfo var:
+ *        ERROR_ATAMS_VERSION_MISMATCH for the Atams version, ERROR_MEMORY_MAP_MISMATCH for
+ *        the rest. Bus init completes once the Node reports its real values again.
  */
-void testBusInitMapMismatch(const AtamsTestHarness::Mode_t mode)
+void testBusInitGenInfoMismatch(const AtamsTestHarness::Mode_t mode)
 {
-  /* The same map generated at a different time: valid on the Hub, but not the Node's map */
-  Atams::HubSharedMemoryMap_t regeneratedSharedMap(Atams::MapTest::hubMemoryMap.sharedMap);
-  regeneratedSharedMap.genInfo.genDay++;
+  AtamsTestHarness::Router   router;
+  Atams::Bus                 bus(addHubDevice(router));
+  Atams::Node                hubNode(TEST_NODE_ID);
+  AtamsTestHarness::StepLoop loop(router, mode);
+  std::vector<uint32_t>      nodeVarBits;
 
-  const Atams::Node::MemoryMap_t regeneratedMap(regeneratedSharedMap);
+  setUpOneNodeBus(router, loop, bus, hubNode, Atams::MapTest::hubMemoryMap);
+  setRouterContentFaultInfo(router);
+
+  HARNESS_REQUIRE_EQ(Atams::TestNodeInterface::get().getAllVarBits(nodeVarBits), Atams::ERROR_NONE);
+
+  loop.start();
+
+  for (const GenInfoMismatch_t &genInfoMismatch : GEN_INFO_MISMATCHES)
+  {
+    HARNESS_REQUIRE(router.setReadValueOverride(genInfoMismatch.varID, flipFirstValueBit(nodeVarBits[genInfoMismatch.varID])));
+
+    checkBusInitFails(bus, loop, genInfoMismatch.expectedError);
+
+    router.clearReadValueOverrides();
+  }
+
+  checkBusInitCompletes(bus, loop, hubNode);
+
+  loop.stop();
+}
+
+/**
+ * @brief Bus init fails with ERROR_NODE_PACKET_SIZE when the Node reports a packet limit
+ *        below the protocol minimum, and the Hub Node keeps no collected limit. Bus init
+ *        completes once the Node reports its real limit again.
+ */
+void testBusInitNodePacketSizeTooSmall(const AtamsTestHarness::Mode_t mode)
+{
+  static constexpr uint16_t TOO_SMALL_PACKET_LIMIT {Atams::MINIMUM_MAXIMUM_BUS_PACKET_SIZE_PRE_FRAMING - 1U};
 
   AtamsTestHarness::Router   router;
   Atams::Bus                 bus(addHubDevice(router));
   Atams::Node                hubNode(TEST_NODE_ID);
   AtamsTestHarness::StepLoop loop(router, mode);
-  Atams::Error_t             error {Atams::ERROR_NONE};
 
-  setUpOneNodeBus(router, loop, bus, hubNode, regeneratedMap);
+  setUpOneNodeBus(router, loop, bus, hubNode, Atams::MapTest::hubMemoryMap);
+  setRouterContentFaultInfo(router);
+
+  HARNESS_REQUIRE(router.setReadValueOverride(Atams::BlockUniversal::VAR_MAX_BUS_PACKET_SIZE, getVarBits(TOO_SMALL_PACKET_LIMIT)));
 
   loop.start();
 
-  HARNESS_CHECK_EQ(runBusInit(bus, loop, error), Atams::PROCESS_ERROR);
-  HARNESS_CHECK_EQ(error, Atams::ERROR_MEMORY_MAP_MISMATCH);
+  checkBusInitFails(bus, loop, Atams::ERROR_NODE_PACKET_SIZE);
+  checkPacketLimitCleared(hubNode);
 
-  HARNESS_CHECK_EQ(bus.getBusInitState(error), Atams::PROCESS_ERROR);
-  HARNESS_CHECK_EQ(error, Atams::ERROR_MEMORY_MAP_MISMATCH);
+  router.clearReadValueOverrides();
+
+  checkBusInitCompletes(bus, loop, hubNode);
 
   loop.stop();
 }

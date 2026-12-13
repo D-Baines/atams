@@ -253,6 +253,7 @@ enum Error_t: uint8_t
   ERROR_CONFIGURATION_CANCEL_FAILED  = 44U,
   ERROR_NVM_FORMAT_VERSION_MISMATCH  = 45U,
   ERROR_NVM_ENTRY_CORRUPT            = 46U,
+  ERROR_NODE_PACKET_SIZE             = 47U,
 
   NUMBER_OF_ATAMS_ERRORS
 };
@@ -598,7 +599,8 @@ constexpr const char *ERROR_STRINGS[NUMBER_OF_ATAMS_ERRORS]
   /* [Atams::ERROR_NODE_NOT_ON_BUS             ] = */ "Node Not On Bus",
   /* [Atams::ERROR_CONFIGURATION_CANCEL_FAILED ] = */ "Configuration Cancel Failed - Node May Be Stuck In Configuration Mode",
   /* [Atams::ERROR_NVM_FORMAT_VERSION_MISMATCH ] = */ "NVM Format Version Mismatch",
-  /* [Atams::ERROR_NVM_ENTRY_CORRUPT           ] = */ "NVM Entry Corrupt"
+  /* [Atams::ERROR_NVM_ENTRY_CORRUPT           ] = */ "NVM Entry Corrupt",
+  /* [Atams::ERROR_NODE_PACKET_SIZE            ] = */ "Node Packet Size Below Protocol Minimum"
 };
 
 constexpr const char *MESSAGE_TYPE_STRINGS[NUMBER_OF_MESSAGE_TYPES]

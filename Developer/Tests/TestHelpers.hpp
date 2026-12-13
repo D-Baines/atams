@@ -91,6 +91,8 @@ void configureTestNodes(AtamsTestHarness::Router       &router,
                         std::vector<Atams::Node>       &hubNodes,
                         const Atams::Node::MemoryMap_t &hubMemoryMap);
 
+void setRouterContentFaultInfo(AtamsTestHarness::Router &router);
+
 Atams::ProcessState_t runBusInit(Atams::Bus &bus, AtamsTestHarness::StepLoop &loop, Atams::Error_t &error);
 
 Atams::ProcessState_t runNodeConfig(Atams::Bus                 &bus,

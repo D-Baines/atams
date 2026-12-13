@@ -29,6 +29,7 @@
 #include <stdio.h>
 #include <algorithm>
 #include <chrono>
+#include <cstring>
 #include <iterator>
 #include <utility>
 
@@ -396,6 +397,39 @@ std::vector<InjectedFault_t> Router::getInjectedFaults(void) const
 }
 
 /**
+ * @brief  From now on, replace a var's value in every RESPONSE read datagram, as if the
+ *         Node held that value. Replaces any earlier override of the same var.
+ *
+ * @param  varID     Must be one of the vars given to setContentFaultInfo(), which the
+ *                   router needs to find each datagram in a response.
+ * @param  valueBits The value's bytes in the first bytes of a uint32_t, as std::memcpy()
+ *                   of the var's type into a zeroed uint32_t gives them. Only the var's
+ *                   length is used.
+ *
+ * @return false, with no override set, if varID is not in the content fault info vars.
+ */
+bool Router::setReadValueOverride(const uint16_t varID, const uint32_t valueBits)
+{
+  std::lock_guard<std::mutex> lock(stateMutex_);
+
+  if (varID >= contentFaultInfo_.vars.size()) return (false); /* Early Return */
+
+  readValueOverrides_[varID] = valueBits;
+
+  return (true);
+}
+
+/**
+ * @brief  Remove every read value override.
+ */
+void Router::clearReadValueOverrides(void)
+{
+  std::lock_guard<std::mutex> lock(stateMutex_);
+
+  readValueOverrides_.clear();
+}
+
+/**
  * @brief  Queue bytes for delivery by the next update(), and log them.
  *
  * @param  sender   The transmitting device.
@@ -425,6 +459,8 @@ bool Router::transmit(const DeviceID_t sender, const uint8_t *bytesPtr, const ui
     transmission.sender          = sender;
     transmission.senderConnected = devices_[sender].connected;
     transmission.bytes.assign(bytesPtr, bytesPtr + length);
+
+    applyReadValueOverrides(transmission.bytes);
 
     uint16_t faultVarID {ROUTER_VAR_ID_NONE};
 
@@ -795,6 +831,62 @@ Fault_t Router::pickRandomFault(const std::vector<PacketInfo_t> &packets)
 
   /* FAULT_DROP applies to every packet, so the list is never empty */
   return (applicableFaults[faultRandom_() % applicableFaultCount]);
+}
+
+/**
+ * @brief  Replace the value of every overridden var read in a RESPONSE, and re-encode
+ *         it with a valid CRC.
+ *
+ * @param  bytes One COBS frame ending in Atams::EOL_BYTE. Left unchanged if it is not a
+ *               valid RESPONSE, names a var the content fault info does not hold, or
+ *               holds no overridden var.
+ *
+ * @note   Caller must hold stateMutex_.
+ */
+void Router::applyReadValueOverrides(std::vector<uint8_t> &bytes) const
+{
+  std::vector<uint8_t> packet;
+  bool                 changed       {false};
+  uint16_t             datagramIndex {Atams::HEADER_INDEX_FIRST_DATAGRAM};
+
+  if (readValueOverrides_.empty())                                    return; /* Early Return */
+  if (!decodeFrame(bytes, packet))                                    return; /* Early Return */
+  if (packet[Atams::HEADER_INDEX_MSG_TYPE] != Atams::MESSAGE_RESPONSE) return; /* Early Return */
+
+  while ((datagramIndex + Atams::DATAGRAM_SIZE_HEADER) <= packet.size())
+  {
+    Atams::DatagramHeader_t datagramHeader;
+
+    Atams::bufferToDatagramHeader(&packet[datagramIndex], datagramHeader);
+
+    const uint16_t valueIndex {static_cast<uint16_t>(datagramIndex + Atams::DATAGRAM_SIZE_HEADER)};
+
+    if (datagramHeader.command != Atams::RESPONSE_ACK_READ)
+    {
+      datagramIndex = valueIndex;
+    }
+    else
+    {
+      if (datagramHeader.varID >= contentFaultInfo_.vars.size()) return; /* Early Return */
+
+      const uint8_t valueLength {contentFaultInfo_.vars[datagramHeader.varID].length};
+
+      if ((valueIndex + valueLength) > packet.size()) return; /* Early Return */
+      if (valueLength > sizeof(uint32_t))             return; /* Early Return */
+
+      const auto valueOverride {readValueOverrides_.find(datagramHeader.varID)};
+
+      if (valueOverride != readValueOverrides_.end())
+      {
+        std::memcpy(&packet[valueIndex], &valueOverride->second, valueLength);
+        changed = true;
+      }
+
+      datagramIndex = static_cast<uint16_t>(valueIndex + valueLength);
+    }
+  }
+
+  if (changed) static_cast<void>(encodeFrame(packet, bytes));
 }
 
 /**

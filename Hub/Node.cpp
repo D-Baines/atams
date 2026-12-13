@@ -105,9 +105,10 @@ Atams::Error_t Node::init(const MemoryMap_t &memoryMap)
     clearAllRequestPatterns(); /* Must run before validVarCount_ changes, as it only clears that many variables */
     resetVars();
 
-    memoryMap_      = &memoryMap.sharedMap;
-    validVarCount_  = memoryMap.sharedMap.genInfo.noOfVars;
-    busInitInvalid_ = true;
+    memoryMap_         = &memoryMap.sharedMap;
+    validVarCount_     = memoryMap.sharedMap.genInfo.noOfVars;
+    busInitInvalid_    = true;
+    nodeMaxPacketSize_ = 0U;
   }
   else
   {
@@ -1204,9 +1205,10 @@ void Node::deinit(void)
 {
   clearAllRequestPatterns(); /* Must run before validVarCount_ changes, as it only clears that many variables */
 
-  validVarCount_  = 0U;
-  memoryMap_      = nullptr;
-  busInitInvalid_ = true;
+  validVarCount_     = 0U;
+  memoryMap_         = nullptr;
+  busInitInvalid_    = true;
+  nodeMaxPacketSize_ = 0U;
   resetVars();
 }
 

@@ -1043,32 +1043,6 @@ static void updateTestNode(Atams::Node                &hubNode,
   }
 }
 
-/**
- * @brief Give the router the Memory Map and packet limits it builds content faults from.
- */
-static void setRouterContentFaultInfo(AtamsTestHarness::Router &router)
-{
-  const auto                        &sharedMap {Atams::MapTest::hubMemoryMap.sharedMap};
-  AtamsTestHarness::ContentFaultInfo  info;
-
-  for (uint16_t varIndex {0U}; varIndex < sharedMap.varInfoListLength; varIndex++)
-  {
-    const Atams::HubVarInfo_t &varInfo {sharedMap.varInfoList[varIndex]};
-
-    info.vars.push_back({Atams::TYPE_LENGTHS[varInfo.type], static_cast<uint8_t>(varInfo.externalAccess)});
-  }
-
-  info.hubPacketLimit = Atams::HubPlatform::MAX_BUS_PACKET_SIZE_PRE_FRAMING;
-
-  for (uint16_t nodeIndex {0U}; nodeIndex < NUMBER_OF_TEST_NODES; nodeIndex++)
-  {
-    info.nodePacketLimits.push_back({static_cast<uint8_t>(FIRST_TEST_NODE_ID + nodeIndex),
-                                     getTestNodes()[nodeIndex]->maxBusPacketSizePreFraming});
-  }
-
-  HARNESS_REQUIRE(router.setContentFaultInfo(info));
-}
-
 /*************************************************************************************/
 /* PUBLIC FUNCTION DEFINITIONS                                                       */
 /*************************************************************************************/

@@ -33,6 +33,7 @@
 #include "Harness/TestUtilities.hpp"
 #include "Node/CommsCore/CommsCore.hpp"
 #include "CommsPlatform.hpp"
+#include "Maps/Hub/MapTest/MapTest.hpp"
 #include "NodeTestMap.hpp"
 #include "Shared/Maps/BlockUniversal.hpp"
 #include "TestNodeList.hpp"
@@ -198,6 +199,34 @@ void configureTestNodes(AtamsTestHarness::Router       &router,
     HARNESS_REQUIRE_EQ(hubNode.init(hubMemoryMap), Atams::ERROR_NONE);
     HARNESS_REQUIRE_EQ(bus.addNodeToBus(hubNode),  Atams::ERROR_NONE);
   }
+}
+
+/**
+ * @brief  Give the router the test Memory Map and the packet limits of the test Nodes at
+ *         the IDs configureTestNodes() gives them, for content faults and read value
+ *         overrides.
+ */
+void setRouterContentFaultInfo(AtamsTestHarness::Router &router)
+{
+  const auto                        &sharedMap {Atams::MapTest::hubMemoryMap.sharedMap};
+  AtamsTestHarness::ContentFaultInfo  info;
+
+  for (uint16_t varIndex {0U}; varIndex < sharedMap.varInfoListLength; varIndex++)
+  {
+    const Atams::HubVarInfo_t &varInfo {sharedMap.varInfoList[varIndex]};
+
+    info.vars.push_back({Atams::TYPE_LENGTHS[varInfo.type], static_cast<uint8_t>(varInfo.externalAccess)});
+  }
+
+  info.hubPacketLimit = Atams::HubPlatform::MAX_BUS_PACKET_SIZE_PRE_FRAMING;
+
+  for (uint16_t nodeIndex {0U}; nodeIndex < NUMBER_OF_TEST_NODES; nodeIndex++)
+  {
+    info.nodePacketLimits.push_back({static_cast<uint8_t>(FIRST_TEST_NODE_ID + nodeIndex),
+                                     getTestNodes()[nodeIndex]->maxBusPacketSizePreFraming});
+  }
+
+  HARNESS_REQUIRE(router.setContentFaultInfo(info));
 }
 
 /**

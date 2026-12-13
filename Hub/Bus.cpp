@@ -1071,6 +1071,10 @@ void Bus::validateNodeUniversalBlock(Node &node)
   {
     process.terminate(Atams::ERROR_MEMORY_MAP);
   }
+  else if (maxPacketSize < Atams::MINIMUM_MAXIMUM_BUS_PACKET_SIZE_PRE_FRAMING)
+  {
+    process.terminate(Atams::ERROR_NODE_PACKET_SIZE);
+  }
   else
   {
     nodeCallbacks.setNodeMaxPacketSize(maxPacketSize);
