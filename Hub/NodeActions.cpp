@@ -137,12 +137,7 @@ void NodeActions::beginResetNode(Node &node)
 
 void NodeActions::beginClearWatchdogFault(Node &node)
 {
-  if (clearWatchdogFaultProcess_.getProcessState() == Atams::PROCESS_IN_PROGRESS)
-  {
-    return; /* Early Return */
-  }
-
-  clearWatchdogFaultProcess_.resetAndAssignNode(node);
+  beginPasscodeWrite(node, BlockUniversal::VAR_WATCHDOG_RESET, Atams::WATCHDOG_RESET_PASSCODE);
 }
 
 void NodeActions::beginValidateAtamsVersion(Node &node)
@@ -188,8 +183,8 @@ void NodeActions::abort(const Atams::Error_t error)
   abortProcess(setConfigVarProcess_,        error);
   abortProcess(storageProcess_,             error);
   abortProcess(resetNodeProcess_,           error);
-  abortProcess(clearWatchdogFaultProcess_,  error);
   abortProcess(setMultiConfigProcess_,      error);
+  abortProcess(passcodeWrite_.process,      error);
   abortReadMultiVars(busReadMultiVars_,     error);
   abortReadMultiVars(userReadMultiVars_,    error);
 }
@@ -200,10 +195,10 @@ Atams::ProcessState_t NodeActions::updateConfigStateEntry(Atams::Error_t &error)
 
   if (process.nullptrCheck(error)) return (process.getProcessState()); /* Early Return */
 
-  Node          &node        {*process.nodePtr};
-  uint8_t        configState {Atams::CONFIGURATION_STATUS_INACTIVE};
-  bool           ackReceived {false};
-  Atams::Error_t stepError   {Atams::ERROR_NONE};
+  Node                  &node            {*process.nodePtr};
+  uint8_t                configState     {Atams::CONFIGURATION_STATUS_INACTIVE};
+  Atams::ProcessState_t  subProcessState {Atams::PROCESS_IN_PROGRESS};
+  Atams::Error_t         stepError       {Atams::ERROR_NONE};
 
   switch (process.specificState)
   {
@@ -217,31 +212,21 @@ Atams::ProcessState_t NodeActions::updateConfigStateEntry(Atams::Error_t &error)
       stepError = node.stopStreamGetVarIfDataReady(BlockUniversal::VAR_CONFIGURATION_STATUS, configState);
       if      (stepError)                                         process.terminate(stepError);
       else if (configState == Atams::CONFIGURATION_STATUS_ACTIVE) process.setProcessComplete();
-      else                                                        process.specificState = ConfigEntryState::CLEAR_PASSCODE;
-      break;
-    case ConfigEntryState::CLEAR_PASSCODE:
-      /* The Node only enters on a change to the access passkey, so a passkey left over from a denied entry must be cleared first */
-      stepError = node.clearAckSetWriteStream(BlockUniversal::VAR_CONFIGURATION_PASSKEY, Atams::CONFIGURATION_PASSKEY_CANCEL);
-      if (stepError) process.terminate(stepError);
-      else           process.specificState = ConfigEntryState::CHECK_CLEAR_ACK;
-      break;
-    case ConfigEntryState::CHECK_CLEAR_ACK:
-      stepError = node.stopStreamGetWriteAck(BlockUniversal::VAR_CONFIGURATION_PASSKEY, ackReceived);
-      if      (stepError)    process.terminate(stepError);
-      else if (!ackReceived) process.terminate(Atams::ERROR_ACK_NOT_RECEIVED);
-      else                   process.specificState = ConfigEntryState::WRITE_PASSCODE;
+      else
+      {
+        beginPasscodeWrite(node, BlockUniversal::VAR_CONFIGURATION_PASSKEY, Atams::CONFIGURATION_PASSKEY_ACCESS);
+        process.specificState = ConfigEntryState::WRITE_PASSCODE;
+      }
       break;
     case ConfigEntryState::WRITE_PASSCODE:
-      stepError = node.clearAckSetWriteStream(BlockUniversal::VAR_CONFIGURATION_PASSKEY, Atams::CONFIGURATION_PASSKEY_ACCESS);
-      if (stepError) process.terminate(stepError);
-      else           process.specificState = ConfigEntryState::COLLECT_STATUS_POST;
-      break;
-    case ConfigEntryState::COLLECT_STATUS_POST:
-      stepError = node.stopStreamGetWriteAck(BlockUniversal::VAR_CONFIGURATION_PASSKEY, ackReceived);
-      if (!stepError && !ackReceived) stepError = Atams::ERROR_ACK_NOT_RECEIVED;
-      if (!stepError)                 stepError = node.clearDataReadySetReadStream(BlockUniversal::VAR_CONFIGURATION_STATUS);
-      if (stepError) process.terminate(stepError);
-      else           process.specificState = ConfigEntryState::CHECK_STATUS_POST;
+      subProcessState = updatePasscodeWrite(stepError);
+      if (subProcessState == Atams::PROCESS_COMPLETE)
+      {
+        stepError = node.clearDataReadySetReadStream(BlockUniversal::VAR_CONFIGURATION_STATUS);
+        if (stepError) process.terminate(stepError);
+        else           process.specificState = ConfigEntryState::CHECK_STATUS_POST;
+      }
+      else if (subProcessState == Atams::PROCESS_ERROR) process.terminate(stepError);
       break;
     case ConfigEntryState::CHECK_STATUS_POST:
       stepError = node.stopStreamGetVarIfDataReady(BlockUniversal::VAR_CONFIGURATION_STATUS, configState);
@@ -367,7 +352,6 @@ Atams::ProcessState_t NodeActions::updateResetNode(Atams::Error_t &error)
 
   Node                  &node            {*process.nodePtr};
   Atams::ProcessState_t  subProcessState {Atams::PROCESS_IN_PROGRESS};
-  bool                   ackReceived     {false};
   Atams::Error_t         stepError       {Atams::ERROR_NONE};
 
   switch (process.specificState)
@@ -378,19 +362,17 @@ Atams::ProcessState_t NodeActions::updateResetNode(Atams::Error_t &error)
       break;
     case ResetNodeState::ENTER_CONFIG:
       subProcessState = updateConfigStateEntry(stepError);
-      if      (subProcessState == Atams::PROCESS_COMPLETE) process.specificState = ResetNodeState::WRITE_PASSCODE;
-      else if (subProcessState == Atams::PROCESS_ERROR)    process.terminate(stepError);
+      if (subProcessState == Atams::PROCESS_COMPLETE)
+      {
+        beginPasscodeWrite(node, BlockUniversal::VAR_RESET_NODE, Atams::RESET_NODE_PASSCODE);
+        process.specificState = ResetNodeState::WRITE_PASSCODE;
+      }
+      else if (subProcessState == Atams::PROCESS_ERROR) process.terminate(stepError);
       break;
     case ResetNodeState::WRITE_PASSCODE:
-      stepError = node.clearAckSetWriteStream(BlockUniversal::VAR_RESET_NODE, Atams::RESET_NODE_PASSCODE);
-      if (stepError) cancelConfigProcess(process, stepError);
-      else           process.specificState = ResetNodeState::CHECK_ACK;
-      break;
-    case ResetNodeState::CHECK_ACK:
-      stepError = node.stopStreamGetWriteAck(BlockUniversal::VAR_RESET_NODE, ackReceived);
-      if      (stepError)    cancelConfigProcess(process, stepError);
-      else if (!ackReceived) cancelConfigProcess(process, Atams::ERROR_ACK_NOT_RECEIVED);
-      else                   process.setProcessComplete();
+      subProcessState = updatePasscodeWrite(stepError);
+      if      (subProcessState == Atams::PROCESS_COMPLETE) process.setProcessComplete();
+      else if (subProcessState == Atams::PROCESS_ERROR)    cancelConfigProcess(process, stepError);
       break;
     case ResetNodeState::CANCEL_CONFIG:
       updateCancelConfigState(process);
@@ -411,39 +393,7 @@ Atams::ProcessState_t NodeActions::updateResetNode(Atams::Error_t &error)
 
 Atams::ProcessState_t NodeActions::updateClearWatchdogFault(Atams::Error_t &error)
 {
-  NodeActions::ProcessHandler<ClearWatchdogFaultState> &process {clearWatchdogFaultProcess_};
-
-  if (process.nullptrCheck(error)) return (process.getProcessState()); /* Early Return */
-
-  Node          &node        {*process.nodePtr};
-  bool           ackReceived {false};
-  Atams::Error_t stepError   {Atams::ERROR_NONE};
-
-  switch (process.specificState)
-  {
-    case ClearWatchdogFaultState::START:
-      stepError = node.clearAckSetWriteStream(BlockUniversal::VAR_WATCHDOG_RESET, Atams::WATCHDOG_RESET_PASSCODE);
-      if (stepError) process.terminate(stepError);
-      else           process.specificState = ClearWatchdogFaultState::CHECK_ACK;
-      break;
-    case ClearWatchdogFaultState::CHECK_ACK:
-      stepError = node.stopStreamGetWriteAck(BlockUniversal::VAR_WATCHDOG_RESET, ackReceived);
-      if      (stepError)    process.terminate(stepError);
-      else if (!ackReceived) process.terminate(Atams::ERROR_ACK_NOT_RECEIVED);
-      else                   process.setProcessComplete();
-      break;
-    case ClearWatchdogFaultState::COMPLETE:
-    case ClearWatchdogFaultState::ERROR:
-      /* Do Nothing - Transitions handled by ProcessHandler */
-      break;
-    default:
-      process.terminate(Atams::ERROR_INVALID_CASE);
-      break;
-  }
-
-  error = process.getError();
-
-  return (process.getProcessState());
+  return (updatePasscodeWrite(error));
 }
 
 Atams::ProcessState_t NodeActions::updateValidateAtamsVersion(Atams::Error_t &error, bool &versionIsCompatible)
@@ -605,37 +555,41 @@ Atams::ProcessState_t NodeActions::updateStorageProcess(Atams::Error_t &error, c
       else           process.specificState = StorageProcessState::PROGRESS_READ_PRE;
       break;
     case StorageProcessState::PROGRESS_READ_PRE:
-      /* Stream active - second read should occur */
+      /* The Node device clears VAR_STORAGE_PROCESS_COMPLETE on a read, this extra read clears the state to ensure the next read value is up-to-date */
       process.specificState = StorageProcessState::PROGRESS_CHECK_PRE;
       break;
     case StorageProcessState::PROGRESS_CHECK_PRE:
       stepError = node.stopStreamGetVarIfDataReady(BlockUniversal::VAR_STORAGE_PROCESS_COMPLETE, storeComplete);
       if      (stepError)                           cancelConfigProcess(process, stepError);
-      else if (storeComplete == Atams::ATAMS_FALSE) process.specificState = StorageProcessState::CLEAR_PASSCODE;
-      else                                          cancelConfigProcess(process, Atams::ERROR_STORAGE_PROCESS_FAILED);
-      break;
-    case StorageProcessState::CLEAR_PASSCODE:
-      stepError = node.clearAckSetWriteStream(passcodeVarID, static_cast<uint32_t>(0U));
-      if (stepError) cancelConfigProcess(process, stepError);
-      else           process.specificState = StorageProcessState::WRITE_PASSCODE;
-      break;
-    case StorageProcessState::WRITE_PASSCODE:
-      stepError = node.setVar(passcodeVarID, passcode);
-      if (stepError) cancelConfigProcess(process, Atams::ERROR_MEMORY_MAP);
-      else           process.specificState = StorageProcessState::STATUS_STREAM;
-      break;
-    case StorageProcessState::STATUS_STREAM:
-      static_cast<void>(node.stopStream(passcodeVarID));
-      stepError = node.clearDataReadySetReadStream(BlockUniversal::VAR_STORAGE_PROCESS_COMPLETE);
-      if (!stepError) stepError = node.clearDataReadySetReadStream(BlockUniversal::VAR_STORAGE_STATUS);
-      if (stepError)
+      else if (storeComplete == Atams::ATAMS_FALSE)
       {
-        cancelConfigProcess(process, stepError);
+        beginPasscodeWrite(node, passcodeVarID, passcode);
+        process.specificState = StorageProcessState::WRITE_PASSCODE;
       }
       else
       {
-        process.prevEventTime = currentTime;
-        process.specificState = StorageProcessState::STATUS_CHECK_POST;
+        cancelConfigProcess(process, Atams::ERROR_STORAGE_PROCESS_FAILED);
+      }
+      break;
+    case StorageProcessState::WRITE_PASSCODE:
+      subProcessState = updatePasscodeWrite(stepError);
+      if (subProcessState == Atams::PROCESS_COMPLETE)
+      {
+        stepError = node.clearDataReadySetReadStream(BlockUniversal::VAR_STORAGE_PROCESS_COMPLETE);
+        if (!stepError) stepError = node.clearDataReadySetReadStream(BlockUniversal::VAR_STORAGE_STATUS);
+        if (stepError)
+        {
+          cancelConfigProcess(process, stepError);
+        }
+        else
+        {
+          process.prevEventTime = currentTime;
+          process.specificState = StorageProcessState::STATUS_CHECK_POST;
+        }
+      }
+      else if (subProcessState == Atams::PROCESS_ERROR)
+      {
+        cancelConfigProcess(process, stepError);
       }
       break;
     case StorageProcessState::STATUS_CHECK_POST:
@@ -957,6 +911,64 @@ void NodeActions::abortReadMultiVars(ReadMultiVarsContext &context, const Atams:
   }
 
   abortProcess(context.process, error);
+}
+
+void NodeActions::beginPasscodeWrite(Node &node, const Atams::VarID_t passcodeVarID, const uint32_t passcode)
+{
+  if (passcodeWrite_.process.getProcessState() == Atams::PROCESS_IN_PROGRESS)
+  {
+    return; /* Early Return */
+  }
+
+  passcodeWrite_.passcodeVarID = passcodeVarID;
+  passcodeWrite_.passcode      = passcode;
+  passcodeWrite_.process.resetAndAssignNode(node);
+}
+
+Atams::ProcessState_t NodeActions::updatePasscodeWrite(Atams::Error_t &error)
+{
+  NodeActions::ProcessHandler<PasscodeWriteState> &process {passcodeWrite_.process};
+
+  if (process.nullptrCheck(error)) return (process.getProcessState()); /* Early Return */
+
+  Node                 &node          {*process.nodePtr};
+  const Atams::VarID_t  passcodeVarID {passcodeWrite_.passcodeVarID};
+  bool                  ackReceived   {false};
+  Atams::Error_t        stepError     {Atams::ERROR_NONE};
+
+  switch (process.specificState)
+  {
+    case PasscodeWriteState::START:
+      stepError = node.clearAckSetWriteStream(passcodeVarID, Atams::PASSCODE_CLEARED);
+      if (stepError) process.terminate(stepError);
+      else           process.specificState = PasscodeWriteState::CHECK_CLEAR_ACK;
+      break;
+    case PasscodeWriteState::CHECK_CLEAR_ACK:
+      /* The passcode is written in the same update as the clear ack check, so no cycle passes without a passcode var write */
+      stepError = node.stopStreamGetWriteAck(passcodeVarID, ackReceived);
+      if (!stepError && !ackReceived) stepError = Atams::ERROR_ACK_NOT_RECEIVED;
+      if (!stepError)                 stepError = node.clearAckSetWriteStream(passcodeVarID, passcodeWrite_.passcode);
+      if (stepError) process.terminate(stepError);
+      else           process.specificState = PasscodeWriteState::CHECK_PASSCODE_ACK;
+      break;
+    case PasscodeWriteState::CHECK_PASSCODE_ACK:
+      stepError = node.stopStreamGetWriteAck(passcodeVarID, ackReceived);
+      if      (stepError)    process.terminate(stepError);
+      else if (!ackReceived) process.terminate(Atams::ERROR_ACK_NOT_RECEIVED);
+      else                   process.setProcessComplete();
+      break;
+    case PasscodeWriteState::COMPLETE:
+    case PasscodeWriteState::ERROR:
+      /* Do Nothing - Transitions handled by ProcessHandler */
+      break;
+    default:
+      process.terminate(Atams::ERROR_INVALID_CASE);
+      break;
+  }
+
+  error = process.getError();
+
+  return (process.getProcessState());
 }
 
 /*************************************************************************************/

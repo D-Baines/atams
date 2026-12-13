@@ -133,129 +133,104 @@ class NodeActions
 
   /*-- Private Static Constants -----------------------------------------------------*/
 
-  static constexpr uint32_t STORAGE_TIMEOUT     {5000U};
   static constexpr uint16_t MAX_READ_GROUP_VARS {32U}; /* Caps each read group so a large read leaves request packet space for other requests */
 
   /*-- Private Typedefs -------------------------------------------------------------*/
 
   enum class ConfigEntryState : uint8_t
   {
-    START               = 0U,
-    COLLECT_STATUS_PRE  = 1U,
-    CHECK_STATUS_PRE    = 2U,
-    CLEAR_PASSCODE      = 3U,
-    CHECK_CLEAR_ACK     = 4U,
-    WRITE_PASSCODE      = 5U,
-    COLLECT_STATUS_POST = 6U,
-    CHECK_STATUS_POST   = 7U,
-    COMPLETE            = 8U,
-    ERROR               = 9U
+    START,
+    COLLECT_STATUS_PRE,
+    CHECK_STATUS_PRE,
+    WRITE_PASSCODE,
+    CHECK_STATUS_POST,
+    COMPLETE,
+    ERROR
   };
 
   enum class ConfigExitState : uint8_t
   {
-    START               = 0U,
-    COLLECT_STATUS_PRE  = 1U,
-    CHECK_STATUS_PRE    = 2U,
-    WRITE_PASSCODE      = 3U,
-    COLLECT_STATUS_POST = 4U,
-    CHECK_STATUS_POST   = 5U,
-    COMPLETE            = 6U,
-    ERROR               = 7U
+    START,
+    COLLECT_STATUS_PRE,
+    CHECK_STATUS_PRE,
+    WRITE_PASSCODE,
+    COLLECT_STATUS_POST,
+    CHECK_STATUS_POST,
+    COMPLETE,
+    ERROR
   };
 
   enum class SetConfigVarState : uint8_t
   {
-    START              = 0U,
-    ENTER_CONFIG       = 1U,
-    WRITE              = 2U,
-    CHECK_ACK          = 3U,
-    CANCEL_CONFIG      = 4U,
-    BEGIN_APPLY_CONFIG = 5U,
-    APPLY_CONFIG       = 6U,
-    READ               = 7U,
-    CHECK_VALUE        = 8U,
-    COMPLETE           = 9U,
-    ERROR              = 10U
+    START,
+    ENTER_CONFIG,
+    WRITE,
+    CHECK_ACK,
+    CANCEL_CONFIG,
+    BEGIN_APPLY_CONFIG,
+    APPLY_CONFIG,
+    READ,
+    CHECK_VALUE,
+    COMPLETE,
+    ERROR
   };
 
   enum class StorageProcessState : uint8_t
   {
-    START              = 0U,
-    ENTER_CONFIG       = 1U,
-    PROGRESS_CLEAR     = 2U,
-    PROGRESS_READ_PRE  = 3U,
-    PROGRESS_CHECK_PRE = 4U,
-    CLEAR_PASSCODE     = 5U,
-    WRITE_PASSCODE     = 6U,
-    STATUS_STREAM      = 7U,
-    STATUS_CHECK_POST  = 8U,
-    CANCEL_CONFIG      = 9U,
-    BEGIN_EXIT_CONFIG  = 10U,
-    EXIT_CONFIG        = 11U,
-    COMPLETE           = 12U,
-    ERROR              = 13U
+    START,
+    ENTER_CONFIG,
+    PROGRESS_CLEAR,
+    PROGRESS_READ_PRE,
+    PROGRESS_CHECK_PRE,
+    WRITE_PASSCODE,
+    STATUS_CHECK_POST,
+    CANCEL_CONFIG,
+    BEGIN_EXIT_CONFIG,
+    EXIT_CONFIG,
+    COMPLETE,
+    ERROR
   };
 
   enum class ResetNodeState : uint8_t
   {
-    START          = 0U,
-    ENTER_CONFIG   = 1U,
-    WRITE_PASSCODE = 2U,
-    CHECK_ACK      = 3U,
-    CANCEL_CONFIG  = 4U,
-    COMPLETE       = 5U,
-    ERROR          = 6U
+    START,
+    ENTER_CONFIG,
+    WRITE_PASSCODE,
+    CANCEL_CONFIG,
+    COMPLETE,
+    ERROR
   };
 
-  enum class ClearWatchdogFaultState : uint8_t
+  enum class PasscodeWriteState : uint8_t
   {
-    START          = 0U,
-    WRITE_PASSCODE = 1U,
-    CHECK_ACK      = 2U,
-    COMPLETE       = 3U,
-    ERROR          = 4U
+    START,
+    CHECK_CLEAR_ACK,
+    CHECK_PASSCODE_ACK,
+    COMPLETE,
+    ERROR
   };
 
   enum class ReadMultiVarsState : uint8_t
   {
-    START                  = 0U,
-    CHECK_AND_STREAM_GROUP = 1U,
-    COMPLETE               = 2U,
-    ERROR                  = 3U
-  };
-
-  enum class ValidateMultiConfigState : uint8_t
-  {
-    START    = 0U,
-    COLLECT  = 1U,
-    VALIDATE = 2U,
-    COMPLETE = 3U,
-    ERROR    = 4U
-  };
-
-  enum class GetMultiConfigState : uint8_t
-  {
-    START            = 0U,
-    COLLECT          = 1U,
-    CHECK_DATA_READY = 2U,
-    COMPLETE         = 3U,
-    ERROR            = 4U
+    START,
+    CHECK_AND_STREAM_GROUP,
+    COMPLETE,
+    ERROR
   };
 
   enum class SetMultiConfigState : uint8_t
   {
-    START              = 0U,
-    ENTER_CONFIG       = 1U,
-    WRITE              = 2U,
-    CHECK_ACK          = 3U,
-    CANCEL_CONFIG      = 4U,
-    BEGIN_APPLY_CONFIG = 5U,
-    APPLY_CONFIG       = 6U,
-    READ               = 7U,
-    CHECK_VALUE        = 8U,
-    COMPLETE           = 9U,
-    ERROR              = 10U
+    START,
+    ENTER_CONFIG,
+    WRITE,
+    CHECK_ACK,
+    CANCEL_CONFIG,
+    BEGIN_APPLY_CONFIG,
+    APPLY_CONFIG,
+    READ,
+    CHECK_VALUE,
+    COMPLETE,
+    ERROR
   };
 
   typedef Atams::Error_t (&MultiConfigWriteFn_t)    (NodeActions &actionsHandler, Atams::Node &node);
@@ -320,6 +295,16 @@ class NodeActions
     uint16_t lastID     {0U};
   };
 
+  /* Every Node passcode only acts on a change to the passcode, so the var is cleared and acked before the passcode is written */
+  struct PasscodeWriteContext
+  {
+    explicit PasscodeWriteContext(const bool clearUniversalOnExit) : process(clearUniversalOnExit) {};
+
+    ProcessHandler<PasscodeWriteState> process;
+    Atams::VarID_t passcodeVarID {Atams::VAR_ID_NULL};
+    uint32_t       passcode      {Atams::PASSCODE_CLEARED};
+  };
+
   /*-- Private Objects --------------------------------------------------------------*/
 
   ProcessHandler<ConfigEntryState>         configEntryProcess_        {true};
@@ -327,8 +312,8 @@ class NodeActions
   ProcessHandler<SetConfigVarState>        setConfigVarProcess_       {true};
   ProcessHandler<StorageProcessState>      storageProcess_            {true};
   ProcessHandler<ResetNodeState>           resetNodeProcess_          {true};
-  ProcessHandler<ClearWatchdogFaultState>  clearWatchdogFaultProcess_ {true};
   ProcessHandler<SetMultiConfigState>      setMultiConfigProcess_     {true};
+  PasscodeWriteContext                     passcodeWrite_             {true};  /* Sub-process, and the whole clear watchdog fault process */
   ReadMultiVarsContext                     busReadMultiVars_          {true};  /* Only reads Universal vars */
   ReadMultiVarsContext                     userReadMultiVars_         {false}; /* Reads a user-chosen range, so stops only its own reads */
 
@@ -356,6 +341,10 @@ class NodeActions
   static void stopReadGroup(ReadMultiVarsContext &context);
 
   static void abortReadMultiVars(ReadMultiVarsContext &context, const Atams::Error_t error);
+
+  void beginPasscodeWrite(Node &node, const Atams::VarID_t passcodeVarID, const uint32_t passcode);
+
+  Atams::ProcessState_t updatePasscodeWrite(Atams::Error_t &error);
 
   template<typename T>
   static void abortProcess(ProcessHandler<T> &process, const Atams::Error_t error);

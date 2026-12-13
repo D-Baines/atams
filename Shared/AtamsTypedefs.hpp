@@ -74,6 +74,7 @@ constexpr uint32_t RESTORE_USER_BLOCKS_PASSCODE                {0x55534552U};
 constexpr uint32_t RESTORE_ALL_PASSCODE                        {0x52535452U};
 constexpr uint32_t RESET_NODE_PASSCODE                         {0x4E525354U};
 constexpr uint32_t WATCHDOG_RESET_PASSCODE                     {0x57444F47U};
+constexpr uint32_t PASSCODE_CLEARED                            {0x00000000U};
 constexpr uint32_t COBS_MAX_DATA_PER_CODE                      {254U};
 constexpr uint32_t COBS_TERMINATOR_SIZE                        {1U};
 constexpr uint32_t MINIMUM_MAXIMUM_BUS_PACKET_SIZE             {64U};
