@@ -84,6 +84,8 @@ TestNodeDevices_t addTestNodes(AtamsTestHarness::Router   &router,
                                AtamsTestHarness::StepLoop &loop,
                                const uint16_t              nodeCount);
 
+void addConnectedTestNode(AtamsTestHarness::Router &router, AtamsTestHarness::StepLoop &loop);
+
 void configureTestNodes(AtamsTestHarness::Router       &router,
                         AtamsTestHarness::StepLoop     &loop,
                         Atams::Bus                     &bus,

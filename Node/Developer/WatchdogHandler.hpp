@@ -83,13 +83,13 @@ class WatchdogHandler
 
   uint32_t getWatchdogPeriod(void);
 
-  void toggleWatchdog(const uint32_t currentTime);
+  void feed(void);
 
-  void update(const uint32_t currentTime);
+  void update(void);
 
   uint32_t getWatchdogFault(void);
 
-  void reset(const uint32_t currentTime);
+  void reset(void);
 
   private:
 

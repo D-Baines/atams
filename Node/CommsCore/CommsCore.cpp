@@ -163,7 +163,7 @@ static void resetCommsState(void)
     circularBuffer.reset();
   }
 
-  s_watchdogHandler.reset(NodePlatform::getMillis());
+  s_watchdogHandler.reset();
 
   s_sharedData.watchdogFault.store(0U, std::memory_order_relaxed);
 
@@ -457,7 +457,7 @@ static void processRequestPacket(ChannelResponse   &response,
 
   if (response.aborted == false)
   {
-    s_watchdogHandler.toggleWatchdog(NodePlatform::getMillis());
+    s_watchdogHandler.feed();
     s_nodeCommsState = NODE_STATE_ACTIVE;
   }
 }
@@ -1295,8 +1295,6 @@ template <> Atams::Error_t getVar<float   >(const Atams::VarID_t varID, float   
  */
 void updateCommsPolling(void)
 {
-  uint32_t currentTime {NodePlatform::getMillis()};
-
   switch (s_nodeCommsState)
   {
     case Atams::NODE_STATE_UNINITIALISED:
@@ -1311,7 +1309,7 @@ void updateCommsPolling(void)
     case Atams::NODE_STATE_ACTIVE:
       NodePlatform::update();
       static_cast<void>(processRawMeshData());
-      s_watchdogHandler.update(currentTime);
+      s_watchdogHandler.update();
       s_sharedData.watchdogFault.store(s_watchdogHandler.getWatchdogFault(), std::memory_order_relaxed);
       break;
 
@@ -1327,7 +1325,7 @@ void updateCommsPolling(void)
     case Atams::NODE_STATE_RESTART_COMMS:
       if (NodePlatform::beginReceive(receiveCallback))
       {
-        s_watchdogHandler.toggleWatchdog(NodePlatform::getMillis());
+        s_watchdogHandler.feed();
         s_nodeCommsState = Atams::NODE_STATE_ACTIVE;
       }
       break;
@@ -1360,8 +1358,6 @@ void updateCommsPolling(void)
  */
 void updateCommsBlocking(void)
 {
-  uint32_t currentTime {NodePlatform::getMillis()};
-
   switch (s_nodeCommsState)
   {
     case Atams::NODE_STATE_UNINITIALISED:
@@ -1378,7 +1374,7 @@ void updateCommsBlocking(void)
     case Atams::NODE_STATE_ACTIVE:
       if (s_packetTakenLastUpdate == false) NodePlatform::acquireWaitOnReceiveSempahore(WatchdogHandler::WATCHDOG_UPDATE_PERIOD);
       s_packetTakenLastUpdate = processRawMeshData();
-      s_watchdogHandler.update(currentTime);
+      s_watchdogHandler.update();
       s_sharedData.watchdogFault.store(s_watchdogHandler.getWatchdogFault(), std::memory_order_relaxed);
       break;
 
@@ -1394,7 +1390,7 @@ void updateCommsBlocking(void)
     case Atams::NODE_STATE_RESTART_COMMS:
       if (NodePlatform::beginReceive(receiveCallback))
       {
-        s_watchdogHandler.toggleWatchdog(NodePlatform::getMillis());
+        s_watchdogHandler.feed();
         s_nodeCommsState = Atams::NODE_STATE_ACTIVE;
       }
       break;

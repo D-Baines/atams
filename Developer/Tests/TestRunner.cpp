@@ -101,6 +101,15 @@ void testConfigNodeResetAfterApply(const AtamsTestHarness::Mode_t mode);
 void testConfigNodeResetAfterStore(const AtamsTestHarness::Mode_t mode);
 void testConfigWriteOutsideConfigState(const AtamsTestHarness::Mode_t mode);
 
+/* WatchdogTests.cpp */
+void testWatchdogDisabled(const AtamsTestHarness::Mode_t mode);
+void testWatchdogNoFaultWhileFed(const AtamsTestHarness::Mode_t mode);
+void testWatchdogFaultAfterPeriod(const AtamsTestHarness::Mode_t mode);
+void testWatchdogAbortedRequestsDontFeed(const AtamsTestHarness::Mode_t mode);
+void testWatchdogClear(const AtamsTestHarness::Mode_t mode);
+void testWatchdogClearWhileInactive(const AtamsTestHarness::Mode_t mode);
+void testWatchdogStoreDoesNotTrip(const AtamsTestHarness::Mode_t mode);
+
 /* UpdateCycleRandomTests.cpp */
 void testUpdateCycleRandom(const AtamsTestHarness::Mode_t mode);
 
@@ -127,8 +136,8 @@ static int32_t runTests(void)
   runTest("RouterWaitForTraffic",      &testRouterWaitForTraffic,      MODE_POLLING);
 
   /* StepLoop checks */
-  runTest("StepLoop",             &testStepLoop,             MODE_POLLING);
-  runTest("StepLoop",             &testStepLoop,             MODE_THREADED);
+  runTest("StepLoop", &testStepLoop, MODE_POLLING);
+  runTest("StepLoop", &testStepLoop, MODE_THREADED);
 
   /* Shared circular buffer, no bus traffic */
   runTest("CircularBufferPackets",  &testCircularBufferPackets,  MODE_POLLING);
@@ -159,11 +168,11 @@ static int32_t runTests(void)
   runTest("NodeVarErrors",     &testNodeVarErrors,     MODE_POLLING);
 
   /* Bus init over the router */
-  runTest("BusInitComplete",                &testBusInitComplete,                MODE_POLLING);
-  runTest("BusInitComplete",                &testBusInitComplete,                MODE_THREADED);
-  runTest("BusInitGenInfoMismatch",         &testBusInitGenInfoMismatch,         MODE_POLLING);
-  runTest("BusInitNodePacketSizeTooSmall",  &testBusInitNodePacketSizeTooSmall,  MODE_POLLING);
-  runTest("BusInitNoNodeAtID",              &testBusInitNoNodeAtID,              MODE_POLLING);
+  runTest("BusInitComplete",                &testBusInitComplete,               MODE_POLLING);
+  runTest("BusInitComplete",                &testBusInitComplete,               MODE_THREADED);
+  runTest("BusInitGenInfoMismatch",         &testBusInitGenInfoMismatch,        MODE_POLLING);
+  runTest("BusInitNodePacketSizeTooSmall",  &testBusInitNodePacketSizeTooSmall, MODE_POLLING);
+  runTest("BusInitNoNodeAtID",              &testBusInitNoNodeAtID,             MODE_POLLING);
 
   /* Node config process, one Node */
   runTest("ConfigApplied",                 &testConfigApplied,                 MODE_POLLING);
@@ -175,6 +184,15 @@ static int32_t runTests(void)
   runTest("ConfigNodeResetAfterApply",     &testConfigNodeResetAfterApply,     MODE_POLLING);
   runTest("ConfigNodeResetAfterStore",     &testConfigNodeResetAfterStore,     MODE_POLLING);
   runTest("ConfigWriteOutsideConfigState", &testConfigWriteOutsideConfigState, MODE_POLLING);
+
+  /* Node watchdog, one Node */
+  runTest("WatchdogDisabled",                &testWatchdogDisabled,                MODE_POLLING);
+  runTest("WatchdogNoFaultWhileFed",         &testWatchdogNoFaultWhileFed,         MODE_POLLING);
+  runTest("WatchdogFaultAfterPeriod",        &testWatchdogFaultAfterPeriod,        MODE_POLLING);
+  runTest("WatchdogAbortedRequestsDontFeed", &testWatchdogAbortedRequestsDontFeed, MODE_POLLING);
+  runTest("WatchdogClear",                   &testWatchdogClear,                   MODE_POLLING);
+  runTest("WatchdogClearWhileInactive",      &testWatchdogClearWhileInactive,      MODE_POLLING);
+  runTest("WatchdogStoreDoesNotTrip",        &testWatchdogStoreDoesNotTrip,        MODE_POLLING);
 
   /* Several Nodes, given their IDs with the config process */
   runTest("BusInitAllTestNodes", &testBusInitAllTestNodes, MODE_POLLING);

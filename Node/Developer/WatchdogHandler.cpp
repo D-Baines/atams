@@ -6,8 +6,8 @@
   *
   * @brief   Implementation of the Atams Node software watchdog handler.
   *
-  * @details Implements the WatchdogHandler class. toggleWatchdog() records the
-  *          time of each valid request. When the time since the last one exceeds
+  * @details Implements the WatchdogHandler class. feed() records the time of each
+  *          valid request. When the time since the last one exceeds
   *          the watchdog period, update() flags a fault internally and in the
   *          Universal Data Block. The watchdog fault is cleared when
   *          BlockUniversal::VAR_WATCHDOG_RESET changes to
@@ -34,6 +34,7 @@
 #include "WatchdogHandler.hpp"
 
 #include "../CommsCore/CommsCore.hpp"
+#include "CommsPlatform.hpp"
 #include "../../Shared/Maps/BlockUniversal.hpp"
 
 /*************************************************************************************/
@@ -56,13 +57,14 @@ uint32_t WatchdogHandler::getWatchdogPeriod(void)
   return (m_watchdogPeriod);
 }
 
-void WatchdogHandler::toggleWatchdog(const uint32_t currentTime)
+void WatchdogHandler::feed(void)
 {
-  m_lastFeedTime = currentTime;
+  m_lastFeedTime = NodePlatform::getMillis();
 }
 
-void WatchdogHandler::update(const uint32_t currentTime)
+void WatchdogHandler::update(void)
 {
+  const uint32_t currentTime    {NodePlatform::getMillis()};
   const uint32_t previousStatus {m_watchdogStatus};
   uint32_t       watchdogReset  {0U};
 
@@ -93,9 +95,9 @@ uint32_t WatchdogHandler::getWatchdogFault(void)
   return (m_watchdogStatus == WATCHDOG_FAULT_ACTIVE);
 }
 
-void WatchdogHandler::reset(const uint32_t currentTime)
+void WatchdogHandler::reset(void)
 {
-  m_lastFeedTime      = currentTime;
+  m_lastFeedTime      = NodePlatform::getMillis();
   m_prevWatchdogReset = Atams::WATCHDOG_RESET_PASSCODE;
   m_watchdogPeriod    = 0U;
   m_watchdogStatus    = WATCHDOG_FAULT_INACTIVE;

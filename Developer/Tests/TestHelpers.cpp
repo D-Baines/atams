@@ -160,6 +160,17 @@ TestNodeDevices_t addTestNodes(AtamsTestHarness::Router   &router,
 }
 
 /**
+ * @brief  Add the plain Node library copy to the router and the loop, connected and at the
+ *         default Node ID. Call before StepLoop::start().
+ */
+void addConnectedTestNode(AtamsTestHarness::Router &router, AtamsTestHarness::StepLoop &loop)
+{
+  const TestNodeDevices_t devices {addTestNodes(router, loop, 1U)};
+
+  HARNESS_REQUIRE(router.setConnected(devices[0U], true));
+}
+
+/**
  * @brief Give each Node added by addTestNodes() its own Node ID with the Hub's config
  *        process, then add it to the Bus.
  *

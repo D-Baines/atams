@@ -84,16 +84,6 @@ static_assert(NEW_CONFIG.watchdogPeriod != BlockUniversal::DEFAULT_WATCHDOG_PERI
 /*************************************************************************************/
 
 /**
- * @brief Add the plain Node library copy to the router and the loop, connected.
- */
-static void addConnectedNode(AtamsTestHarness::Router &router, AtamsTestHarness::StepLoop &loop)
-{
-  const TestNodeDevices_t devices {addTestNodes(router, loop, 1U)};
-
-  HARNESS_REQUIRE(router.setConnected(devices[0U], true));
-}
-
-/**
  * @brief Check the Node's own config variables hold the expected ID, bitrate and period.
  */
 static void checkNodeConfigVars(const uint8_t nodeID, const uint8_t bitrate, const uint32_t watchdogPeriod)
@@ -167,7 +157,7 @@ void testConfigApplied(const AtamsTestHarness::Mode_t mode)
   AtamsTestHarness::StepLoop loop(router, mode);
   Atams::Error_t             error {Atams::ERROR_NONE};
 
-  addConnectedNode(router, loop);
+  addConnectedTestNode(router, loop);
 
   loop.start();
 
@@ -192,7 +182,7 @@ void testConfigStoredInNVM(const AtamsTestHarness::Mode_t mode)
   AtamsTestHarness::StepLoop loop(router, mode);
   Atams::Error_t             error {Atams::ERROR_NONE};
 
-  addConnectedNode(router, loop);
+  addConnectedTestNode(router, loop);
 
   loop.start();
 
@@ -221,7 +211,7 @@ void testConfigWrongCurrentID(const AtamsTestHarness::Mode_t mode)
   Atams::NodeConfig_t config {NEW_CONFIG};
   config.currentNodeID = UNUSED_NODE_ID;
 
-  addConnectedNode(router, loop);
+  addConnectedTestNode(router, loop);
 
   loop.start();
 
@@ -244,7 +234,7 @@ void testConfigDenied(const AtamsTestHarness::Mode_t mode)
   AtamsTestHarness::StepLoop loop(router, mode);
   Atams::Error_t             error {Atams::ERROR_NONE};
 
-  addConnectedNode(router, loop);
+  addConnectedTestNode(router, loop);
 
   Atams::NodePlatform::setConfigurationAllowed(false);
 
@@ -282,7 +272,7 @@ void testConfigVersionMismatch(const AtamsTestHarness::Mode_t mode)
   Atams::Error_t             error {Atams::ERROR_NONE};
   std::vector<uint32_t>      nodeVarBits;
 
-  addConnectedNode(router, loop);
+  addConnectedTestNode(router, loop);
   setRouterContentFaultInfo(router);
 
   HARNESS_REQUIRE_EQ(Atams::TestNodeInterface::get().getAllVarBits(nodeVarBits), Atams::ERROR_NONE);
@@ -368,7 +358,7 @@ static void checkConfigWithNodeReset(const AtamsTestHarness::Mode_t mode, const 
   Atams::Error_t             error     {Atams::ERROR_NONE};
   bool                       nodeReset {false};
 
-  addConnectedNode(router, loop);
+  addConnectedTestNode(router, loop);
 
   loop.start();
 
@@ -448,7 +438,7 @@ void testConfigWriteOutsideConfigState(const AtamsTestHarness::Mode_t mode)
   Atams::Error_t             error       {Atams::ERROR_NONE};
   bool                       ackReceived {true};
 
-  addConnectedNode(router, loop);
+  addConnectedTestNode(router, loop);
 
   loop.start();
 

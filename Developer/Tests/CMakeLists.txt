@@ -107,6 +107,7 @@ add_executable(AtamsHostTests
     NodeLibraryTests.cpp
     BusInitTests.cpp
     ConfigTests.cpp
+    WatchdogTests.cpp
     UpdateCycleRandomTests.cpp
     TestHelpers.cpp
     TestNodeList.cpp
