@@ -44,6 +44,7 @@
 /*************************************************************************************/
 
 #include <stdint.h>
+#include <vector>
 
 #include "Harness/Router.hpp"
 
@@ -77,6 +78,16 @@ struct TestNodeInterface_t
 
   /* The Node library's getVar() for a uint32_t variable. Returns the Error_t value */
   uint8_t  (*getVarUint32)(const uint16_t varID, uint32_t &value);
+
+  /* Every variable's raw bytes, indexed by var ID, each in the low bytes of a uint32_t.
+   * Returns the Error_t value of the first getVar() that fails */
+  uint8_t  (*getAllVarBits)(std::vector<uint32_t> &varBits);
+
+  /* Number of update calls (polling or blocking) that have finished, Node test app included */
+  uint32_t (*getUpdateCount)(void);
+
+  /* Number of times the Node has entered the configuration state since power-on */
+  uint32_t (*getConfigurationEntryCount)(void);
 
   /* The copy's NodePlatform::MAX_BUS_PACKET_SIZE_PRE_FRAMING */
   uint16_t maxBusPacketSizePreFraming;

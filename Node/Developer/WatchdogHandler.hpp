@@ -83,7 +83,7 @@ class WatchdogHandler
 
   uint32_t getWatchdogPeriod(void);
 
-  void toggleWatchdog(void);
+  void toggleWatchdog(const uint32_t currentTime);
 
   void update(const uint32_t currentTime);
 
@@ -106,11 +106,10 @@ class WatchdogHandler
   /*-- Private Variables ------------------------------------------------------------*/
 
   /* reset() must return every variable below to its initial value */
-  uint32_t m_prevWatchdogUpdateTime {0U};
-  uint32_t m_prevWatchdogReset      {Atams::WATCHDOG_RESET_PASSCODE};
-  uint32_t m_watchdogPeriod         {0U};
-  uint32_t m_watchdogCount          {0U};
-  uint32_t m_watchdogStatus         {WATCHDOG_FAULT_INACTIVE};
+  uint32_t m_lastFeedTime      {0U};
+  uint32_t m_prevWatchdogReset {Atams::WATCHDOG_RESET_PASSCODE};
+  uint32_t m_watchdogPeriod    {0U};
+  uint32_t m_watchdogStatus    {WATCHDOG_FAULT_INACTIVE};
 
   /*-- Private Function Declarations -------------------------------------------------*/
 

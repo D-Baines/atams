@@ -146,6 +146,9 @@ static bool                              s_nvmUnitWritten[NVM_NUMBER_OF_UNITS];
 static std::atomic<bool>                 s_inConfigurationState {false};
 static std::atomic<bool>                 s_configurationAllowed {true};
 
+/* Every allowed entry to the configuration state since power-on, so tests can check none happened */
+static std::atomic<uint32_t>             s_configurationEntryCount {0U};
+
 /*************************************************************************************/
 /* CommsPeripheral - PUBLIC FUNCTION DEFINITIONS                                     */
 /*************************************************************************************/
@@ -470,6 +473,8 @@ bool enterConfigurationState(void)
     AtamsTestHarness::reportBackgroundFailure(__FILE__, __LINE__, "enterConfigurationState: already in the configuration state");
   }
 
+  s_configurationEntryCount++;
+
   return (true);
 }
 
@@ -525,6 +530,14 @@ void attachToRouter(AtamsTestHarness::Router &router, const AtamsTestHarness::De
 void setConfigurationAllowed(const bool allowed)
 {
   s_configurationAllowed.store(allowed);
+}
+
+/**
+ * @return The number of times enterConfigurationState() has allowed entry since power-on.
+ */
+uint32_t getConfigurationEntryCount(void)
+{
+  return (s_configurationEntryCount.load());
 }
 
 /**

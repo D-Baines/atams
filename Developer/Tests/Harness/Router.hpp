@@ -32,6 +32,8 @@
   *          only picked for a packet whose message type it applies to, as
   *          isFaultApplicable() decides. FAULT_SYNC_COUNT gives a packet the previous
   *          cycle's sync count, so it looks like a packet that arrived a cycle late.
+  *          Content faults change what a packet holds and keep its CRC valid, so the
+  *          receiver's own checks must catch them; they need setContentFaultInfo().
   *          getInjectedFaults() lists the faults injected since clearInjectedFaults(),
   *          so a test can clear before an update cycle and read after it. A fault is
   *          listed when the packet is transmitted.
@@ -92,14 +94,50 @@ namespace AtamsTestHarness {
 /** @brief Identifies a device added to a Router */
 typedef uint8_t DeviceID_t;
 
+/** @brief InjectedFault_t var ID for a fault that names no var. Not a valid Atams var ID */
+constexpr uint16_t ROUTER_VAR_ID_NONE {0xFFFFU};
+
 /** @brief Faults the router can inject into a transmission */
 enum Fault_t: uint8_t
 {
-  FAULT_NONE        = 0U,
-  FAULT_DROP        = 1U, /* Reaches no one, but the sender's transmission still completes */
-  FAULT_CORRUPT_CRC = 2U, /* One bit of the packet CRC flipped, framing left valid */
-  FAULT_SYNC_COUNT  = 3U, /* Sync count reduced by one, as a packet from the previous cycle would have, with a valid CRC */
+  FAULT_NONE         = 0U,
+  FAULT_DROP         = 1U, /* Reaches no one, but the sender's transmission still completes */
+  FAULT_CORRUPT_CRC  = 2U, /* One bit of the packet CRC flipped, framing left valid */
+  FAULT_SYNC_COUNT   = 3U, /* Sync count reduced by one, as a packet from the previous cycle would have, with a valid CRC */
+  FAULT_CORRUPT_COBS = 4U, /* First COBS code byte set to point past the frame's end, so the frame fails COBS decode */
+  FAULT_TOO_SHORT    = 5U, /* Packet cut to one byte shorter than a packet header, in a valid COBS frame */
+
+  /* Content faults: the packet is changed and re-encoded with a valid CRC. Only picked once setContentFaultInfo() is given vars */
+  FAULT_STRAY_BYTE         = 6U,  /* One byte appended */
+  FAULT_BAD_VAR_ID         = 7U,  /* Request: read of the first var ID past the map appended. Response: write ack of it appended */
+  FAULT_BAD_ACCESS         = 8U,  /* Request: write to a read-only var appended. Response: write ack of a read-only var appended */
+  FAULT_BAD_COMMAND        = 9U,  /* A datagram for a read-only var with a command no access or access response uses appended */
+  FAULT_RESPONSE_TOO_LONG  = 10U, /* Datagrams replaced with reads, just enough that the response would not fit the Node's own packet limit */
+  FAULT_BAD_ERROR_CODE     = 11U, /* Abort response error set to the first value past the Atams errors */
+  FAULT_SYNC_NODE_ID       = 12U, /* SYNC Node ID changed from NODE_ID_NULL */
   NUMBER_OF_FAULTS
+};
+
+/** @brief The length and access of one Memory Map var, for building content faults */
+struct ContentFaultVar_t
+{
+  uint8_t length         {0U}; /* Bytes */
+  uint8_t externalAccess {0U}; /* Atams::Access_t value */
+};
+
+/** @brief The packet limit between the Hub and one Node */
+struct NodePacketLimit_t
+{
+  uint8_t  nodeID      {0U};
+  uint16_t packetLimit {0U}; /* The Node's MAX_BUS_PACKET_SIZE_PRE_FRAMING */
+};
+
+/** @brief What the router needs to know to build content faults */
+struct ContentFaultInfo
+{
+  std::vector<ContentFaultVar_t> vars;                 /* Indexed by var ID; the Hub and every Node share the map */
+  uint16_t                       hubPacketLimit {0U};  /* The Hub's MAX_BUS_PACKET_SIZE_PRE_FRAMING */
+  std::vector<NodePacketLimit_t> nodePacketLimits;
 };
 
 /** @brief Header fields of one packet found in a logged transmission */
@@ -115,9 +153,10 @@ struct PacketInfo_t
 /** @brief A fault the router injected, and the packet it was injected into */
 struct InjectedFault_t
 {
-  Fault_t fault       {FAULT_NONE};
-  uint8_t messageType {0U};        /* Atams::MESSAGE_UNKNOWN if the packet header could not be read */
-  uint8_t nodeID      {0U};
+  Fault_t  fault       {FAULT_NONE};
+  uint8_t  messageType {0U};                 /* Atams::MESSAGE_UNKNOWN if the packet header could not be read */
+  uint8_t  nodeID      {0U};
+  uint16_t varID       {ROUTER_VAR_ID_NONE}; /* The var a content fault's added datagram names */
 };
 
 /** @brief One transmission in the traffic log */
@@ -146,6 +185,10 @@ constexpr uint16_t ROUTER_TRAFFIC_LOG_CAPACITY  {1000U};
 /*************************************************************************************/
 
 bool isFaultApplicable(const Fault_t fault, const uint8_t messageType);
+
+bool isContentFault(const Fault_t fault);
+
+const char * getFaultName(const Fault_t fault);
 
 /*************************************************************************************/
 /* CLASS DEFINITIONS                                                                 */
@@ -191,6 +234,8 @@ class Router
   bool setChunking(const bool enabled, const uint32_t seed, const uint16_t maxChunkLength);
 
   bool setFaultInjection(const bool enabled, const uint8_t faultChancePercent);
+
+  bool setContentFaultInfo(const ContentFaultInfo &info);
 
   void clearInjectedFaults(void);
 
@@ -254,32 +299,57 @@ class Router
 
   Fault_t pickRandomFault(const std::vector<PacketInfo_t> &packets);
 
-  Fault_t applyFault(Transmission &transmission, const Fault_t fault);
+  Fault_t applyFault(Transmission &transmission, const Fault_t fault, uint16_t &varID);
+
+  bool applyContentFault(std::vector<uint8_t> &bytes, const Fault_t fault, uint16_t &varID) const;
+
+  bool changeContent(std::vector<uint8_t> &packet, const Fault_t fault, uint16_t &varID) const;
+
+  bool replaceWithReadsUntilResponseTooLong(std::vector<uint8_t> &packet, const uint16_t packetLimit, uint16_t &varID) const;
+
+  uint16_t getPacketLimit(const uint8_t messageType, const uint8_t nodeID) const;
+
+  uint16_t getNodePacketLimit(const uint8_t nodeID) const;
+
+  uint16_t findReadOnlyVar(void) const;
+
+  uint16_t findLongestReadableVar(void) const;
+
+  static void appendDatagramHeader(std::vector<uint8_t> &packet, const uint8_t command, const uint16_t varID);
 
   static bool corruptCRC(std::vector<uint8_t> &bytes);
 
   static bool reduceSyncCount(std::vector<uint8_t> &bytes);
 
+  static bool corruptCOBS(std::vector<uint8_t> &bytes);
+
+  static bool cutBelowHeaderLength(std::vector<uint8_t> &bytes);
+
+  static bool decodeFrame(const std::vector<uint8_t> &bytes, std::vector<uint8_t> &packet);
+
+  static bool encodeFrame(std::vector<uint8_t> &packet, std::vector<uint8_t> &bytes);
+
   static std::vector<PacketInfo_t> decodePackets(const std::vector<uint8_t> &bytes);
 
   /*-- Private Variables ------------------------------------------------------------*/
 
-  std::mutex                                deliveryMutex_;            /* Held by update() while collecting and calling callbacks; always taken before stateMutex_ */
-  mutable std::mutex                        stateMutex_;               /* Guards all other state; never held while calling callbacks */
+  std::mutex                                deliveryMutex_;                      /* Held by update() while collecting and calling callbacks; always taken before stateMutex_ */
+  mutable std::mutex                        stateMutex_;                         /* Guards all other state; never held while calling callbacks */
   std::condition_variable                   trafficSignal_;
   std::array<Device, ROUTER_MAX_DEVICES>    devices_;
-  uint8_t                                     deviceCount_     {0U};
+  uint8_t                                   deviceCount_           {0U};
   std::deque<Transmission>                  transmitQueue_;
-  bool                                        chunkingEnabled_ {false};
-  uint16_t                                    maxChunkLength_  {1U};
-  std::mt19937                                random_;                   /* Seeded by setChunking() */
-  bool                                        faultInjectionEnabled_ {false};
-  uint8_t                                     faultChancePercent_    {0U};      /* Chance of a fault per transmission while enabled */
-  uint32_t                                    faultSeed_             {24680U};  /* Fixed, so the same traffic gets the same faults on every run */
-  std::mt19937                                faultRandom_           {faultSeed_}; /* Must be declared after faultSeed_ */
-  std::vector<InjectedFault_t>                injectedFaults_;           /* Since the last clearInjectedFaults() */
+  bool                                      chunkingEnabled_       {false};
+  uint16_t                                  maxChunkLength_        {1U};
+  std::mt19937                              random_;                             /* Seeded by setChunking() */
+  bool                                      faultInjectionEnabled_ {false};
+  uint8_t                                   faultChancePercent_    {0U};         /* Chance of a fault per transmission while enabled */
+  uint32_t                                  faultSeed_             {24680U};     /* Fixed, so the same traffic gets the same faults on every run */
+  std::mt19937                              faultRandom_           {faultSeed_}; /* Must be declared after faultSeed_ */
+  std::vector<InjectedFault_t>              injectedFaults_;                     /* Since the last clearInjectedFaults() */
+  ContentFaultInfo                          contentFaultInfo_;                   /* No vars until setContentFaultInfo(), so no content faults */
   std::deque<TrafficLogEntry>               trafficLog_;
-  uint32_t                                    nextSequence_    {0U};
+  uint32_t                                  nextSequence_          {0U};
 };
 
 } /* End Namespace - AtamsTestHarness */

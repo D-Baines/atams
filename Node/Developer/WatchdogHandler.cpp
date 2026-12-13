@@ -6,12 +6,12 @@
   *
   * @brief   Implementation of the Atams Node software watchdog handler.
   *
-  * @details Implements the WatchdogHandler class. update() increments an 
-  *          internal counter every milliseconds. When the counter exceeds the 
-  *          watchdog period, a fault is is flagged internally and in the 
-  *          Universal Data Block. Calls to toggleWatchdog() reset the counter.
-  *          The watchdog fault is cleared if BlockUniversal::VAR_WATCHDOG_RESET
-  *          is set to Atams::WATCHDOG_RESET_PASSCODE.
+  * @details Implements the WatchdogHandler class. toggleWatchdog() records the
+  *          time of each valid request. When the time since the last one exceeds
+  *          the watchdog period, update() flags a fault internally and in the
+  *          Universal Data Block. The watchdog fault is cleared when
+  *          BlockUniversal::VAR_WATCHDOG_RESET changes to
+  *          Atams::WATCHDOG_RESET_PASSCODE.
   *
   * @version v1.0
   ******************************************************************************
@@ -56,56 +56,35 @@ uint32_t WatchdogHandler::getWatchdogPeriod(void)
   return (m_watchdogPeriod);
 }
 
-void WatchdogHandler::toggleWatchdog(void)
+void WatchdogHandler::toggleWatchdog(const uint32_t currentTime)
 {
-  m_watchdogCount = 0U;
+  m_lastFeedTime = currentTime;
 }
 
 void WatchdogHandler::update(const uint32_t currentTime)
 {
+  const uint32_t previousStatus {m_watchdogStatus};
+  uint32_t       watchdogReset  {0U};
 
-  if ((currentTime - m_prevWatchdogUpdateTime) > WATCHDOG_UPDATE_PERIOD)
+  static_cast<void>(Atams::getVar(BlockUniversal::VAR_WATCHDOG_RESET, watchdogReset));
+
+  const bool clearRequested {(watchdogReset       == Atams::WATCHDOG_RESET_PASSCODE) &&
+                             (m_prevWatchdogReset != Atams::WATCHDOG_RESET_PASSCODE) };
+
+  const bool periodExceeded {(m_watchdogPeriod > 0U) && ((currentTime - m_lastFeedTime) > m_watchdogPeriod)};
+
+  m_prevWatchdogReset = watchdogReset;
+
+  switch (m_watchdogStatus)
   {
-    switch (m_watchdogStatus)
-    {
-      case WATCHDOG_FAULT_INACTIVE:
+    case WATCHDOG_FAULT_INACTIVE: if (periodExceeded) m_watchdogStatus = WATCHDOG_FAULT_ACTIVE;   break;
+    case WATCHDOG_FAULT_ACTIVE:   if (clearRequested) m_watchdogStatus = WATCHDOG_FAULT_INACTIVE; break;
+    default:                      m_watchdogStatus = WATCHDOG_FAULT_ACTIVE;                       break;
+  }
 
-        if (m_watchdogCount < UINT32_MAX) m_watchdogCount++;
-
-        if ((m_watchdogPeriod > 0U              ) &&
-            (m_watchdogCount  > m_watchdogPeriod) )
-        {
-          m_watchdogStatus = WATCHDOG_FAULT_ACTIVE;
-        }
-
-        break;
-
-      case WATCHDOG_FAULT_ACTIVE:
-      {
-        uint32_t watchdogReset {0U};
-
-        static_cast<void>(Atams::getVar(BlockUniversal::VAR_WATCHDOG_RESET, watchdogReset));
-
-        if ((watchdogReset       == Atams::WATCHDOG_RESET_PASSCODE) &&
-            (m_prevWatchdogReset != Atams::WATCHDOG_RESET_PASSCODE) )
-        {
-          m_watchdogStatus = WATCHDOG_FAULT_INACTIVE;
-        }
-
-        m_prevWatchdogReset = watchdogReset;
-
-        break;
-      }
-      default:
-
-        m_watchdogStatus = WATCHDOG_FAULT_ACTIVE;
-
-        break;
-    }
-
-    Atams::setVar(BlockUniversal::VAR_WATCHDOG_FAULT_ACTIVE, static_cast<uint8_t>(m_watchdogStatus));
-
-    m_prevWatchdogUpdateTime = currentTime;
+  if (m_watchdogStatus != previousStatus)
+  {
+    static_cast<void>(Atams::setVar(BlockUniversal::VAR_WATCHDOG_FAULT_ACTIVE, static_cast<uint8_t>(m_watchdogStatus)));
   }
 }
 
@@ -116,11 +95,10 @@ uint32_t WatchdogHandler::getWatchdogFault(void)
 
 void WatchdogHandler::reset(void)
 {
-  m_prevWatchdogUpdateTime = 0U;
-  m_prevWatchdogReset      = Atams::WATCHDOG_RESET_PASSCODE;
-  m_watchdogPeriod         = 0U;
-  m_watchdogCount          = 0U;
-  m_watchdogStatus         = WATCHDOG_FAULT_INACTIVE;
+  m_lastFeedTime      = 0U;
+  m_prevWatchdogReset = Atams::WATCHDOG_RESET_PASSCODE;
+  m_watchdogPeriod    = 0U;
+  m_watchdogStatus    = WATCHDOG_FAULT_INACTIVE;
 }
 
 

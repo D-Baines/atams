@@ -136,6 +136,8 @@ void attachToRouter(AtamsTestHarness::Router &router, const AtamsTestHarness::De
 
 void setConfigurationAllowed(const bool allowed);
 
+uint32_t getConfigurationEntryCount(void);
+
 void resetForNextTest(void);
 
 

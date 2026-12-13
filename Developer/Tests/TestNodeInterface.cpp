@@ -30,6 +30,9 @@
 #include "TestNodeInterface.hpp"
 
 #include <stdint.h>
+#include <atomic>
+#include <cstring>
+#include <vector>
 
 #include "CommsPlatform.hpp"
 #include "Harness/Assertions.hpp"
@@ -82,6 +85,9 @@ struct WriteVarValues_t
 /* Only used by the thread running the Node's updates, after init on the test thread */
 static WriteVarValues_t s_typesValues;
 static WriteVarValues_t s_typesNvmValues;
+
+/* Written by the thread running the Node's updates, read by the test thread */
+static std::atomic<uint32_t> s_updateCount {0U};
 
 /*************************************************************************************/
 /* PRIVATE FUNCTION DEFINITIONS                                                      */
@@ -149,11 +155,55 @@ static uint8_t init(void)
   return (static_cast<uint8_t>(error));
 }
 
+template <typename T>
+static Atams::Error_t getVarBits(const Atams::VarID_t varID, uint32_t &varBits)
+{
+  static_assert(sizeof(T) <= sizeof(varBits), "Variable type wider than the bits it is copied into");
+
+  T value {};
+
+  const Atams::Error_t error {Atams::getVar(varID, value)};
+
+  varBits = 0U;
+  std::memcpy(&varBits, &value, sizeof(value));
+
+  return (error);
+}
+
+static uint8_t getAllVarBits(std::vector<uint32_t> &varBits)
+{
+  const auto     &sharedMap {Atams::MapTest::nodeMemoryMap.sharedMap};
+  Atams::Error_t  error     {Atams::ERROR_NONE};
+
+  varBits.assign(sharedMap.varInfoListLength, 0U);
+
+  for (uint16_t varIndex {0U}; (varIndex < sharedMap.varInfoListLength) && (error == Atams::ERROR_NONE); varIndex++)
+  {
+    const Atams::VarID_t varID {static_cast<Atams::VarID_t>(varIndex)};
+
+    switch (sharedMap.varInfoList[varIndex].type)
+    {
+      case Atams::TYPE_UINT8:  error = getVarBits<uint8_t> (varID, varBits[varIndex]); break;
+      case Atams::TYPE_INT8:   error = getVarBits<int8_t>  (varID, varBits[varIndex]); break;
+      case Atams::TYPE_UINT16: error = getVarBits<uint16_t>(varID, varBits[varIndex]); break;
+      case Atams::TYPE_INT16:  error = getVarBits<int16_t> (varID, varBits[varIndex]); break;
+      case Atams::TYPE_UINT32: error = getVarBits<uint32_t>(varID, varBits[varIndex]); break;
+      case Atams::TYPE_INT32:  error = getVarBits<int32_t> (varID, varBits[varIndex]); break;
+      case Atams::TYPE_FLOAT:  error = getVarBits<float>   (varID, varBits[varIndex]); break;
+      default:                 error = Atams::ERROR_VAR_TYPE;                         break;
+    }
+  }
+
+  return (static_cast<uint8_t>(error));
+}
+
 static void pollingUpdate(void)
 {
   Atams::updateCommsPolling();
 
   runNodeApp(NODE_APP_INCREMENT_NEW_WRITES);
+
+  s_updateCount++;
 }
 
 static void blockingUpdate(void)
@@ -161,11 +211,18 @@ static void blockingUpdate(void)
   Atams::updateCommsBlocking();
 
   runNodeApp(NODE_APP_INCREMENT_NEW_WRITES);
+
+  s_updateCount++;
 }
 
 static uint8_t getVarUint32(const uint16_t varID, uint32_t &value)
 {
   return (static_cast<uint8_t>(Atams::getVar(static_cast<Atams::VarID_t>(varID), value)));
+}
+
+static uint32_t getUpdateCount(void)
+{
+  return (s_updateCount);
 }
 
 /*************************************************************************************/
@@ -180,6 +237,9 @@ static const AtamsTests::TestNodeInterface_t s_interface
   &blockingUpdate,
   &Atams::NodePlatform::resetForNextTest,
   &getVarUint32,
+  &getAllVarBits,
+  &getUpdateCount,
+  &Atams::NodePlatform::getConfigurationEntryCount,
   Atams::NodePlatform::MAX_BUS_PACKET_SIZE_PRE_FRAMING
 };
 

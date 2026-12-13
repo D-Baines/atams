@@ -27,7 +27,9 @@
 #include "Router.hpp"
 
 #include <stdio.h>
+#include <algorithm>
 #include <chrono>
+#include <iterator>
 #include <utility>
 
 #include "TestUtilities.hpp"
@@ -59,8 +61,22 @@ static constexpr uint16_t COBS_BLOCK_LENGTH {254U};
 /* Bytes COBS adds to every frame: the overhead byte and the EOL */
 static constexpr uint16_t COBS_FRAMING_BYTES {2U};
 
+/* The largest COBS code byte, used by FAULT_CORRUPT_COBS */
+static constexpr uint16_t COBS_MAX_CODE_VALUE {255U};
+
 /* Fault chance is a percentage */
 static constexpr uint32_t PERCENT_RANGE {100U};
+
+/* Byte appended by FAULT_STRAY_BYTE */
+static constexpr uint8_t STRAY_BYTE_VALUE {0x00U};
+
+/* Datagram command used by FAULT_BAD_COMMAND: neither an Atams::Access_t nor an Atams::AccessResponse_t value */
+static constexpr uint8_t UNUSED_DATAGRAM_COMMAND {3U};
+
+/* SYNC Node ID given by FAULT_SYNC_NODE_ID */
+static constexpr uint8_t SYNC_FAULT_NODE_ID {0U};
+
+static_assert(SYNC_FAULT_NODE_ID != Atams::NODE_ID_NULL, "SYNC_FAULT_NODE_ID must differ from the SYNC Node ID");
 
 /*************************************************************************************/
 /* PRIVATE VARIABLES                                                                 */
@@ -76,14 +92,24 @@ static const char * const s_messageTypeNames[Atams::NUMBER_OF_MESSAGE_TYPES] =
   /* [Atams::MESSAGE_SYNC                 ] = */ "SYNC",
 };
 
-/* Traffic log suffix for each fault */
 static const char * const s_faultNames[NUMBER_OF_FAULTS] =
 {
-  /* [FAULT_NONE       ] = */ "",
-  /* [FAULT_DROP       ] = */ "  (fault: dropped)",
-  /* [FAULT_CORRUPT_CRC] = */ "  (fault: corrupt CRC)",
-  /* [FAULT_SYNC_COUNT ] = */ "  (fault: previous sync count)",
+  /* [FAULT_NONE             ] = */ "none",
+  /* [FAULT_DROP             ] = */ "dropped",
+  /* [FAULT_CORRUPT_CRC      ] = */ "corrupt CRC",
+  /* [FAULT_SYNC_COUNT       ] = */ "previous sync count",
+  /* [FAULT_CORRUPT_COBS     ] = */ "corrupt COBS",
+  /* [FAULT_TOO_SHORT        ] = */ "too short",
+  /* [FAULT_STRAY_BYTE       ] = */ "stray byte",
+  /* [FAULT_BAD_VAR_ID       ] = */ "bad var ID",
+  /* [FAULT_BAD_ACCESS       ] = */ "bad access",
+  /* [FAULT_BAD_COMMAND      ] = */ "bad command",
+  /* [FAULT_RESPONSE_TOO_LONG] = */ "response too long",
+  /* [FAULT_BAD_ERROR_CODE   ] = */ "bad error code",
+  /* [FAULT_SYNC_NODE_ID     ] = */ "SYNC Node ID",
 };
+
+static const char * const INVALID_FAULT_NAME {"invalid fault"};
 
 /*************************************************************************************/
 /* PUBLIC FUNCTION DEFINITIONS                                                       */
@@ -96,21 +122,42 @@ static const char * const s_faultNames[NUMBER_OF_FAULTS] =
  * @param  messageType Atams::MessageType_t value from the packet header, or
  *                     Atams::MESSAGE_UNKNOWN if the header could not be read.
  *
- * @return true for FAULT_DROP, FAULT_CORRUPT_CRC and FAULT_SYNC_COUNT on any packet.
- *         false for FAULT_NONE and values outside Fault_t.
+ * @return true for FAULT_DROP, FAULT_CORRUPT_CRC, FAULT_SYNC_COUNT and FAULT_STRAY_BYTE
+ *         on any packet. FAULT_BAD_VAR_ID, FAULT_BAD_ACCESS and FAULT_BAD_COMMAND on
+ *         requests (REQUEST and REQUEST_SYNCED) and RESPONSE. FAULT_RESPONSE_TOO_LONG on
+ *         requests. FAULT_BAD_ERROR_CODE on ABORT_RESPONSE. FAULT_SYNC_NODE_ID on SYNC.
+ *         false otherwise, and for FAULT_NONE and values outside Fault_t.
  */
 bool isFaultApplicable(const Fault_t fault, const uint8_t messageType)
 {
   bool applicable {false};
 
-  static_cast<void>(messageType);
+  const bool request  {(messageType == Atams::MESSAGE_REQUEST) || (messageType == Atams::MESSAGE_REQUEST_SYNCED)};
+  const bool response {messageType == Atams::MESSAGE_RESPONSE};
 
   switch (fault)
   {
     case FAULT_DROP:        /* Fall-through */
     case FAULT_CORRUPT_CRC: /* Fall-through */
-    case FAULT_SYNC_COUNT:
+    case FAULT_SYNC_COUNT:   /* Fall-through */
+    case FAULT_CORRUPT_COBS: /* Fall-through */
+    case FAULT_TOO_SHORT:    /* Fall-through */
+    case FAULT_STRAY_BYTE:
       applicable = true;
+      break;
+    case FAULT_BAD_VAR_ID:  /* Fall-through */
+    case FAULT_BAD_ACCESS:  /* Fall-through */
+    case FAULT_BAD_COMMAND:
+      applicable = (request || response);
+      break;
+    case FAULT_RESPONSE_TOO_LONG:
+      applicable = request;
+      break;
+    case FAULT_BAD_ERROR_CODE:
+      applicable = (messageType == Atams::MESSAGE_ABORT_RESPONSE);
+      break;
+    case FAULT_SYNC_NODE_ID:
+      applicable = (messageType == Atams::MESSAGE_SYNC);
       break;
     default:
       /* Do Nothing */
@@ -118,6 +165,23 @@ bool isFaultApplicable(const Fault_t fault, const uint8_t messageType)
   }
 
   return (applicable);
+}
+
+/**
+ * @return true if the fault changes what a packet holds, keeping its CRC valid. See
+ *         Fault_t.
+ */
+bool isContentFault(const Fault_t fault)
+{
+  return ((fault >= FAULT_STRAY_BYTE) && (fault < NUMBER_OF_FAULTS));
+}
+
+/**
+ * @return The fault's name for printing, e.g. "corrupt CRC". "none" for FAULT_NONE.
+ */
+const char * getFaultName(const Fault_t fault)
+{
+  return ((fault < NUMBER_OF_FAULTS) ? s_faultNames[fault] : INVALID_FAULT_NAME);
 }
 
 /**
@@ -284,6 +348,34 @@ bool Router::setFaultInjection(const bool enabled, const uint8_t faultChancePerc
 }
 
 /**
+ * @brief  Give the router the Memory Map and packet limits it builds content faults
+ *         from. Content faults are only picked while info.vars is not empty.
+ *
+ * @param  info Copied. Empty vars turn content faults off.
+ *
+ * @return false, with the info unchanged, if vars is not empty and either the Hub
+ *         packet limit is 0 or the first var ID past the map is not a valid var ID.
+ *
+ * @note   A content fault is not applied to a packet it would make longer than the
+ *         packet limit between the Hub and the receiving Node, or every Node for a SYNC.
+ */
+bool Router::setContentFaultInfo(const ContentFaultInfo &info)
+{
+  const bool invalidInfo {(info.hubPacketLimit == 0U) || (info.vars.size() > Atams::VAR_ID_NULL)};
+
+  if (!info.vars.empty() && invalidInfo)
+  {
+    return (false); /* Early Return */
+  }
+
+  std::lock_guard<std::mutex> lock(stateMutex_);
+
+  contentFaultInfo_ = info;
+
+  return (true);
+}
+
+/**
  * @brief  Empty the list returned by getInjectedFaults().
  */
 void Router::clearInjectedFaults(void)
@@ -334,8 +426,12 @@ bool Router::transmit(const DeviceID_t sender, const uint8_t *bytesPtr, const ui
     transmission.senderConnected = devices_[sender].connected;
     transmission.bytes.assign(bytesPtr, bytesPtr + length);
 
-    /* Decoded before the fault, which may change the bytes, to pick a fault that applies to the packet */
-    entry.fault           = applyFault(transmission, pickRandomFault(decodePackets(transmission.bytes)));
+    uint16_t faultVarID {ROUTER_VAR_ID_NONE};
+
+    /* Decoded before the fault, which may change the bytes or leave them undecodable */
+    const std::vector<PacketInfo_t> originalPackets {decodePackets(transmission.bytes)};
+
+    entry.fault           = applyFault(transmission, pickRandomFault(originalPackets), faultVarID);
     entry.sequence        = transmission.sequence;
     entry.senderConnected = transmission.senderConnected;
     entry.bytes           = transmission.bytes;
@@ -346,12 +442,13 @@ bool Router::transmit(const DeviceID_t sender, const uint8_t *bytesPtr, const ui
       InjectedFault_t injectedFault;
 
       injectedFault.fault = entry.fault;
+      injectedFault.varID = faultVarID;
 
       /* Atams sends one packet per transmission */
-      if (!entry.packets.empty() && entry.packets.front().decoded)
+      if (!originalPackets.empty() && originalPackets.front().decoded)
       {
-        injectedFault.messageType = entry.packets.front().messageType;
-        injectedFault.nodeID      = entry.packets.front().nodeID;
+        injectedFault.messageType = originalPackets.front().messageType;
+        injectedFault.nodeID      = originalPackets.front().nodeID;
       }
 
       injectedFaults_.push_back(injectedFault);
@@ -505,14 +602,18 @@ void Router::printTrafficLog(const uint16_t lastEntries) const
   {
     const TrafficLogEntry &entry {trafficLog_[entryIndex]};
 
-    printf("#%-6u %8u ms  %-10s %3u bytes%s%s%s\n",
+    const bool faulted {entry.fault != FAULT_NONE};
+
+    printf("#%-6u %8u ms  %-10s %3u bytes%s%s%s%s%s\n",
            static_cast<unsigned>(entry.sequence),
            static_cast<unsigned>(entry.timeMs),
            devices_[entry.sender].name,
            static_cast<unsigned>(entry.bytes.size()),
            entry.senderConnected ? "" : "  (sender disconnected)",
            entry.cancelled       ? "  (cancelled)"          : "",
-           s_faultNames[(entry.fault < NUMBER_OF_FAULTS) ? entry.fault : FAULT_NONE]);
+           faulted               ? "  (fault: "             : "",
+           faulted               ? getFaultName(entry.fault) : "",
+           faulted               ? ")"                      : "");
 
     for (const PacketInfo_t &packet : entry.packets)
     {
@@ -655,6 +756,7 @@ uint16_t Router::getRandomChunkLength(void)
 /**
  * @brief  While fault injection is enabled, pick no fault, or with a faultChancePercent_
  *         chance, one random fault from those that apply to the transmission's packet.
+ *         Content faults are only picked while setContentFaultInfo() has given vars.
  *
  * @param  packets The transmission's packets, as decodePackets() reads them. Atams sends
  *                 one packet per transmission, so only the first is used.
@@ -664,21 +766,31 @@ uint16_t Router::getRandomChunkLength(void)
  */
 Fault_t Router::pickRandomFault(const std::vector<PacketInfo_t> &packets)
 {
-  if (!faultInjectionEnabled_) return (FAULT_NONE); /* Early Return */
+  if (!faultInjectionEnabled_)
+  {
+    return (FAULT_NONE); /* Early Return */
+  }
 
-  if ((faultRandom_() % PERCENT_RANGE) >= faultChancePercent_) return (FAULT_NONE); /* Early Return */
+  if ((faultRandom_() % PERCENT_RANGE) >= faultChancePercent_) 
+  {
+    return (FAULT_NONE); /* Early Return */
+  }
 
-  const uint8_t messageType {(!packets.empty() && packets.front().decoded) ? packets.front().messageType
-                                                                           : static_cast<uint8_t>(Atams::MESSAGE_UNKNOWN)};
+  const uint8_t messageType {(!packets.empty() && packets.front().decoded) ? 
+                             packets.front().messageType                   : 
+                             static_cast<uint8_t>(Atams::MESSAGE_UNKNOWN)  };
 
   Fault_t  applicableFaults[NUMBER_OF_FAULTS] {};
-  uint32_t applicableFaultCount {0U};
+  uint32_t applicableFaultCount               {0U};
+
+  const bool contentFaultsEnabled {!contentFaultInfo_.vars.empty()};
 
   for (uint8_t faultValue {FAULT_NONE + 1U}; faultValue < NUMBER_OF_FAULTS; faultValue++)
   {
-    const Fault_t fault {static_cast<Fault_t>(faultValue)};
+    const Fault_t fault     {static_cast<Fault_t>(faultValue)};
+    const bool    available {contentFaultsEnabled || !isContentFault(fault)};
 
-    if (isFaultApplicable(fault, messageType)) applicableFaults[applicableFaultCount++] = fault;
+    if (available && isFaultApplicable(fault, messageType)) applicableFaults[applicableFaultCount++] = fault;
   }
 
   /* FAULT_DROP applies to every packet, so the list is never empty */
@@ -688,11 +800,14 @@ Fault_t Router::pickRandomFault(const std::vector<PacketInfo_t> &packets)
 /**
  * @brief  Apply a fault to a transmission.
  *
+ * @param  varID Set to the var a content fault's added datagram names. Left unchanged
+ *               for other faults, and when no fault is applied.
+ *
  * @return The fault applied. FAULT_NONE if it could not be applied to these bytes.
  *
  * @note   Caller must hold stateMutex_.
  */
-Fault_t Router::applyFault(Transmission &transmission, const Fault_t fault)
+Fault_t Router::applyFault(Transmission &transmission, const Fault_t fault, uint16_t &varID)
 {
   if (fault >= NUMBER_OF_FAULTS) return (FAULT_NONE); /* Early Return */
 
@@ -700,6 +815,8 @@ Fault_t Router::applyFault(Transmission &transmission, const Fault_t fault)
 
   switch (fault)
   {
+    case FAULT_NONE:
+      break;
     case FAULT_DROP:
       transmission.dropped = true;
       break;
@@ -709,12 +826,250 @@ Fault_t Router::applyFault(Transmission &transmission, const Fault_t fault)
     case FAULT_SYNC_COUNT:
       if (!reduceSyncCount(transmission.bytes)) appliedFault = FAULT_NONE;
       break;
+    case FAULT_CORRUPT_COBS:
+      if (!corruptCOBS(transmission.bytes)) appliedFault = FAULT_NONE;
+      break;
+    case FAULT_TOO_SHORT:
+      if (!cutBelowHeaderLength(transmission.bytes)) appliedFault = FAULT_NONE;
+      break;
     default:
-      /* Do Nothing */
+      if (!applyContentFault(transmission.bytes, fault, varID)) appliedFault = FAULT_NONE;
       break;
   }
 
   return (appliedFault);
+}
+
+/**
+ * @brief  Apply a content fault: decode the packet, change it, and re-encode it with a
+ *         valid CRC.
+ *
+ * @param  bytes One COBS frame ending in Atams::EOL_BYTE. Replaced with the changed frame.
+ * @param  varID Set to the var the added datagram names, if the fault adds one.
+ *
+ * @return false, with bytes and varID unchanged, if the bytes are not one valid packet
+ *         the fault applies to, the fault cannot be built from contentFaultInfo_, or the
+ *         changed packet is longer than its packet limit.
+ *
+ * @note   Caller must hold stateMutex_.
+ */
+bool Router::applyContentFault(std::vector<uint8_t> &bytes, const Fault_t fault, uint16_t &varID) const
+{
+  std::vector<uint8_t> packet;
+  uint16_t             addedVarID {varID};
+
+  if (!decodeFrame(bytes, packet)) return (false); /* Early Return */
+
+  const uint8_t messageType {packet[Atams::HEADER_INDEX_MSG_TYPE]};
+  const uint8_t nodeID      {packet[Atams::HEADER_INDEX_NODE_ID]};
+
+  if (!isFaultApplicable(fault, messageType)) return (false); /* Early Return */
+
+  if (!changeContent(packet, fault, addedVarID)) return (false); /* Early Return */
+
+  if (packet.size() > getPacketLimit(messageType, nodeID)) return (false); /* Early Return */
+
+  if (!encodeFrame(packet, bytes)) return (false); /* Early Return */
+
+  varID = addedVarID;
+
+  return (true);
+}
+
+/**
+ * @brief  Make a content fault's change to a decoded packet. See Fault_t for each change.
+ *
+ * @param  packet The decoded packet, header included. Must hold at least a packet header,
+ *                and be a message type the fault applies to.
+ * @param  varID  Set to the var the added datagram names, if the fault adds one.
+ *
+ * @return false if the fault cannot be built from contentFaultInfo_ for this packet.
+ */
+bool Router::changeContent(std::vector<uint8_t> &packet, const Fault_t fault, uint16_t &varID) const
+{
+  const uint8_t  messageType   {packet[Atams::HEADER_INDEX_MSG_TYPE]};
+  const bool     request       {(messageType == Atams::MESSAGE_REQUEST) || (messageType == Atams::MESSAGE_REQUEST_SYNCED)};
+  const uint16_t invalidVarID  {static_cast<uint16_t>(contentFaultInfo_.vars.size())};
+  const uint16_t readOnlyVarID {findReadOnlyVar()};
+  bool           changed       {true};
+
+  switch (fault)
+  {
+    case FAULT_STRAY_BYTE:
+      packet.push_back(STRAY_BYTE_VALUE);
+      break;
+
+    case FAULT_BAD_VAR_ID:
+      appendDatagramHeader(packet, request ? Atams::ACCESS_READ : Atams::RESPONSE_ACK_WRITE, invalidVarID);
+      varID = invalidVarID;
+      break;
+
+    case FAULT_BAD_ACCESS:
+      changed = (readOnlyVarID != ROUTER_VAR_ID_NONE);
+
+      if (changed)
+      {
+        appendDatagramHeader(packet, request ? Atams::ACCESS_WRITE : Atams::RESPONSE_ACK_WRITE, readOnlyVarID);
+
+        if (request) packet.resize(packet.size() + contentFaultInfo_.vars[readOnlyVarID].length, 0U);
+
+        varID = readOnlyVarID;
+      }
+      break;
+
+    case FAULT_BAD_COMMAND:
+      changed = (readOnlyVarID != ROUTER_VAR_ID_NONE);
+
+      if (changed)
+      {
+        appendDatagramHeader(packet, UNUSED_DATAGRAM_COMMAND, readOnlyVarID);
+        varID = readOnlyVarID;
+      }
+      break;
+
+    case FAULT_RESPONSE_TOO_LONG:
+      changed = replaceWithReadsUntilResponseTooLong(packet, getNodePacketLimit(packet[Atams::HEADER_INDEX_NODE_ID]), varID);
+      break;
+
+    case FAULT_BAD_ERROR_CODE:
+      changed = (packet.size() == Atams::ABORT_PACKET_SIZE);
+
+      if (changed) packet[Atams::ABORT_INDEX_ERROR] = Atams::NUMBER_OF_ATAMS_ERRORS;
+      break;
+
+    case FAULT_SYNC_NODE_ID:
+      packet[Atams::HEADER_INDEX_NODE_ID] = SYNC_FAULT_NODE_ID;
+      break;
+
+    default:
+      changed = false;
+      break;
+  }
+
+  return (changed);
+}
+
+/**
+ * @brief  Replace a request's datagrams with reads of the longest readable var, just
+ *         enough that the Node's response would be longer than packetLimit.
+ *
+ * @param  packet      The decoded request, header included.
+ * @param  packetLimit The Node's own packet limit, which its response buffer is sized to.
+ *                     A response within it but over the Hub's limit would be sent and
+ *                     lost, not aborted.
+ * @param  varID       Set to the var the reads name.
+ *
+ * @return false, with packet and varID unchanged, if no var is readable or packetLimit
+ *         is 0.
+ */
+bool Router::replaceWithReadsUntilResponseTooLong(std::vector<uint8_t> &packet, const uint16_t packetLimit, uint16_t &varID) const
+{
+  const uint16_t readVarID {findLongestReadableVar()};
+
+  if ((readVarID == ROUTER_VAR_ID_NONE) || (packetLimit == 0U)) return (false); /* Early Return */
+
+  const uint16_t readResponseLength {static_cast<uint16_t>(Atams::DATAGRAM_SIZE_HEADER + contentFaultInfo_.vars[readVarID].length)};
+  uint16_t       responseLength     {Atams::PACKET_HEADER_SIZE};
+
+  packet.resize(Atams::PACKET_HEADER_SIZE);
+
+  while (responseLength <= packetLimit)
+  {
+    appendDatagramHeader(packet, Atams::ACCESS_READ, readVarID);
+    responseLength = static_cast<uint16_t>(responseLength + readResponseLength);
+  }
+
+  varID = readVarID;
+
+  return (true);
+}
+
+/**
+ * @brief  The longest a packet can be, before framing, for every device it is meant for
+ *         to receive it.
+ *
+ * @return The smaller of the Hub's limit and the Node's limit for a packet to or from
+ *         one Node, or the smallest limit of the Hub and every Node for a SYNC. 0 if
+ *         contentFaultInfo_ has no limit for the Node, or no Node limits for a SYNC.
+ */
+uint16_t Router::getPacketLimit(const uint8_t messageType, const uint8_t nodeID) const
+{
+  uint16_t packetLimit {contentFaultInfo_.hubPacketLimit};
+  bool     nodeFound   {false};
+
+  for (const NodePacketLimit_t &nodePacketLimit : contentFaultInfo_.nodePacketLimits)
+  {
+    if ((messageType == Atams::MESSAGE_SYNC) || (nodePacketLimit.nodeID == nodeID))
+    {
+      packetLimit = std::min(packetLimit, nodePacketLimit.packetLimit);
+      nodeFound   = true;
+    }
+  }
+
+  return (nodeFound ? packetLimit : 0U);
+}
+
+/**
+ * @return The Node's own packet limit from contentFaultInfo_, or 0 if it has none.
+ */
+uint16_t Router::getNodePacketLimit(const uint8_t nodeID) const
+{
+  uint16_t packetLimit {0U};
+
+  for (const NodePacketLimit_t &nodePacketLimit : contentFaultInfo_.nodePacketLimits)
+  {
+    if (nodePacketLimit.nodeID == nodeID) packetLimit = nodePacketLimit.packetLimit;
+  }
+
+  return (packetLimit);
+}
+
+/**
+ * @return The lowest var ID with read-only external access, or ROUTER_VAR_ID_NONE.
+ */
+uint16_t Router::findReadOnlyVar(void) const
+{
+  for (uint16_t varID {0U}; varID < contentFaultInfo_.vars.size(); varID++)
+  {
+    if (contentFaultInfo_.vars[varID].externalAccess == Atams::ACCESS_READ) return (varID); /* Early Return */
+  }
+
+  return (ROUTER_VAR_ID_NONE);
+}
+
+/**
+ * @return The lowest var ID of the longest var with read access, or ROUTER_VAR_ID_NONE.
+ */
+uint16_t Router::findLongestReadableVar(void) const
+{
+  uint16_t longestVarID {ROUTER_VAR_ID_NONE};
+  uint8_t  longestLength {0U};
+
+  for (uint16_t varID {0U}; varID < contentFaultInfo_.vars.size(); varID++)
+  {
+    const ContentFaultVar_t &var {contentFaultInfo_.vars[varID]};
+
+    if ((var.externalAccess >= Atams::ACCESS_READ) && (var.length > longestLength))
+    {
+      longestVarID  = varID;
+      longestLength = var.length;
+    }
+  }
+
+  return (longestVarID);
+}
+
+void Router::appendDatagramHeader(std::vector<uint8_t> &packet, const uint8_t command, const uint16_t varID)
+{
+  Atams::DatagramHeader_t datagramHeader;
+  uint8_t                 headerBytes[Atams::DATAGRAM_SIZE_HEADER] {};
+
+  datagramHeader.command = command;
+  datagramHeader.varID   = static_cast<Atams::VarID_t>(varID);
+
+  Atams::datagramHeaderToBuffer(datagramHeader, headerBytes);
+
+  packet.insert(packet.end(), std::begin(headerBytes), std::end(headerBytes));
 }
 
 /**
@@ -780,22 +1135,111 @@ bool Router::corruptCRC(std::vector<uint8_t> &bytes)
  */
 bool Router::reduceSyncCount(std::vector<uint8_t> &bytes)
 {
-  const uint16_t       length        {static_cast<uint16_t>(bytes.size())};
-  std::vector<uint8_t> decoded(length);
-  uint16_t             decodedLength {0U};
+  std::vector<uint8_t> packet;
 
-  if (Atams::decodeBusPacket(bytes.data(), length, decoded.data(), length, decodedLength) != Atams::ERROR_NONE)
+  if (!decodeFrame(bytes, packet)) return (false); /* Early Return */
+
+  packet[Atams::HEADER_INDEX_SYNC] = static_cast<uint8_t>(packet[Atams::HEADER_INDEX_SYNC] - SYNC_COUNT_FAULT_OFFSET);
+
+  return (encodeFrame(packet, bytes));
+}
+
+/**
+ * @brief  Set the frame's first COBS code byte to the frame's length, so its block runs
+ *         past the EOL and the frame fails COBS decode. A valid frame's first code always
+ *         ends its block before the EOL, so the byte always changes.
+ *
+ * @param  bytes One COBS frame ending in Atams::EOL_BYTE. Changed in place.
+ *
+ * @return false, with the bytes unchanged, if they are not one valid packet, or the frame
+ *         is longer than the largest COBS code.
+ */
+bool Router::corruptCOBS(std::vector<uint8_t> &bytes)
+{
+  std::vector<uint8_t> packet;
+
+  if (!decodeFrame(bytes, packet))         return (false); /* Early Return */
+  if (bytes.size() > COBS_MAX_CODE_VALUE)  return (false); /* Early Return */
+
+  bytes.front() = static_cast<uint8_t>(bytes.size());
+
+  return (true);
+}
+
+/**
+ * @brief  Cut the packet to one byte shorter than a packet header and re-frame it with
+ *         valid COBS, so receivers decode it but reject it as too short to hold a header.
+ *
+ * @param  bytes One COBS frame ending in Atams::EOL_BYTE. Replaced with the cut frame.
+ *
+ * @return false, with the bytes unchanged, if they are not one valid packet.
+ */
+bool Router::cutBelowHeaderLength(std::vector<uint8_t> &bytes)
+{
+  std::vector<uint8_t> packet;
+
+  if (!decodeFrame(bytes, packet)) return (false); /* Early Return */
+
+  packet.resize(Atams::PACKET_HEADER_SIZE - 1U);
+
+  const uint16_t       packetLength {static_cast<uint16_t>(packet.size())};
+  std::vector<uint8_t> encoded(packetLength + COBS_FRAMING_BYTES);
+
+  const Atams::COBS::Result_t encodeResult {Atams::COBS::encode(packet.data(),
+                                                                packetLength,
+                                                                encoded.data(),
+                                                                static_cast<uint16_t>(encoded.size()))};
+
+  if (encodeResult.status != Atams::COBS::ERROR_NONE) return (false); /* Early Return */
+
+  encoded.resize(encodeResult.outputLength);
+  bytes = std::move(encoded);
+
+  return (true);
+}
+
+/**
+ * @brief  Decode one frame and check its CRC.
+ *
+ * @param  bytes  One COBS frame ending in Atams::EOL_BYTE.
+ * @param  packet Set to the decoded packet, header included.
+ *
+ * @return false if the bytes are not one valid packet holding at least a packet header.
+ */
+bool Router::decodeFrame(const std::vector<uint8_t> &bytes, std::vector<uint8_t> &packet)
+{
+  const uint16_t length       {static_cast<uint16_t>(bytes.size())};
+  uint16_t       packetLength {0U};
+
+  packet.assign(length, 0U);
+
+  if (Atams::decodeBusPacket(bytes.data(), length, packet.data(), length, packetLength) != Atams::ERROR_NONE)
   {
     return (false); /* Early Return */
   }
 
-  decoded[Atams::HEADER_INDEX_SYNC] = static_cast<uint8_t>(decoded[Atams::HEADER_INDEX_SYNC] - SYNC_COUNT_FAULT_OFFSET);
+  packet.resize(packetLength);
+
+  return (packetLength >= Atams::PACKET_HEADER_SIZE);
+}
+
+/**
+ * @brief  Calculate a packet's CRC and frame it.
+ *
+ * @param  packet The packet, header included. Its CRC field is filled in.
+ * @param  bytes  Replaced with the frame, ending in Atams::EOL_BYTE.
+ *
+ * @return false, with bytes unchanged, if the packet could not be encoded.
+ */
+bool Router::encodeFrame(std::vector<uint8_t> &packet, std::vector<uint8_t> &bytes)
+{
+  const uint16_t packetLength {static_cast<uint16_t>(packet.size())};
 
   /* COBS adds one byte per full block plus the overhead byte and the EOL */
-  std::vector<uint8_t> encoded(decodedLength + (decodedLength / COBS_BLOCK_LENGTH) + COBS_FRAMING_BYTES);
+  std::vector<uint8_t> encoded(packetLength + (packetLength / COBS_BLOCK_LENGTH) + COBS_FRAMING_BYTES);
   uint16_t             encodedLength {0U};
 
-  if (Atams::encodeBusPacket(decoded.data(), decodedLength, encoded.data(), static_cast<uint16_t>(encoded.size()), encodedLength) != Atams::ERROR_NONE)
+  if (Atams::encodeBusPacket(packet.data(), packetLength, encoded.data(), static_cast<uint16_t>(encoded.size()), encodedLength) != Atams::ERROR_NONE)
   {
     return (false); /* Early Return */
   }

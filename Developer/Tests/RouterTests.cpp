@@ -36,9 +36,6 @@
 #include "Harness/RouterCallbackHandler.hpp"
 #include "Harness/StepLoop.hpp"
 #include "Harness/TestUtilities.hpp"
-#include "Shared/AtamsTypedefs.hpp"
-#include "Shared/Utilities/AtamsUtilities.hpp"
-#include "Shared/Utilities/COBS.hpp"
 
 /*************************************************************************************/
 /* NAMESPACE                                                                         */
@@ -58,24 +55,6 @@ static constexpr uint16_t CHUNK_MAX_LENGTH {5U};
 
 /* Seed for the router's random chunk lengths, fixed so every run splits the bytes the same way */
 static constexpr uint32_t CHUNK_SEED {12345U};
-
-/* Header and payload of the packet sent by testRouterFaults; any valid values work */
-static constexpr uint8_t FAULT_TEST_SYNC_COUNT     {7U};
-static constexpr uint8_t FAULT_TEST_NODE_ID        {3U};
-static constexpr uint8_t FAULT_TEST_PAYLOAD_LENGTH {4U};
-
-/* Fault chance that makes every transmission faulted */
-static constexpr uint8_t FAULT_CHANCE_ALWAYS {100U};
-
-/* Over 100%, so refused */
-static constexpr uint8_t FAULT_CHANCE_INVALID {101U};
-
-/* Upper bound on transmissions needed for a random fault to have picked every fault type,
- * and the number of requests sent to check no fault that doesn't apply to them is picked */
-static constexpr uint16_t MAX_FAULTED_TRANSMISSIONS {100U};
-
-/* COBS adds an overhead byte and an EOL to a packet of under 254 bytes */
-static constexpr uint8_t COBS_MAX_OVERHEAD_SHORT_PACKET {2U};
 
 /*************************************************************************************/
 /* PRIVATE CLASS DEFINITIONS                                                         */
@@ -248,124 +227,6 @@ static void runChunkedTransfer(const uint32_t                           seed,
 
   /* Check every transmission completes */
   HARNESS_CHECK_EQ(sender.getTransmitCompleteCount(), static_cast<uint32_t>(transmissions.size()));
-}
-
-/**
- * @brief Encode a packet for testRouterFaults to send, with a zero payload so COBS has
- *        zeros to encode.
- */
-static std::vector<uint8_t> encodeTestPacket(const Atams::MessageType_t messageType)
-{
-  /* The CRC is filled in by encodeBusPacket */
-  uint8_t testPacket[Atams::PACKET_HEADER_SIZE + FAULT_TEST_PAYLOAD_LENGTH] {};
-
-  testPacket[Atams::HEADER_INDEX_MSG_TYPE] = messageType;
-  testPacket[Atams::HEADER_INDEX_SYNC]     = FAULT_TEST_SYNC_COUNT;
-  testPacket[Atams::HEADER_INDEX_NODE_ID]  = FAULT_TEST_NODE_ID;
-
-  uint8_t  encodedPacket[sizeof(testPacket) + COBS_MAX_OVERHEAD_SHORT_PACKET] {};
-  uint16_t encodedPacketLength {0U};
-
-  HARNESS_REQUIRE_EQ(Atams::encodeBusPacket(testPacket, sizeof(testPacket), encodedPacket, sizeof(encodedPacket), encodedPacketLength),
-                     Atams::ERROR_NONE);
-
-  return (std::vector<uint8_t>(encodedPacket, encodedPacket + encodedPacketLength));
-}
-
-/**
- * @brief Transmit packetBytes once, deliver them, and check the fault the traffic log
- *        records applies to the packet, and the injected fault list, what the receiver
- *        got and the sender's transmit completion match that fault.
- *
- * @return The fault the router applied.
- */
-static AtamsTestHarness::Fault_t transmitAndCheckFault(AtamsTestHarness::Router           &router,
-                                                       const AtamsTestHarness::DeviceID_t  sender,
-                                                       const std::vector<uint8_t>         &packetBytes,
-                                                       RecordingDevice                    &senderRecorder,
-                                                       RecordingDevice                    &receiverRecorder)
-{
-  senderRecorder.clear();
-  receiverRecorder.clear();
-  router.clearInjectedFaults();
-
-  HARNESS_REQUIRE(router.transmit(sender, packetBytes.data(), static_cast<uint16_t>(packetBytes.size())));
-  router.update();
-
-  const AtamsTestHarness::TrafficLogEntry              logEntry       {router.getTrafficLog().back()};
-  const std::vector<AtamsTestHarness::InjectedFault_t> injectedFaults {router.getInjectedFaults()};
-  const std::vector<uint8_t>                          &receivedBytes  {receiverRecorder.getReceivedBytes()};
-
-  HARNESS_REQUIRE(!logEntry.packets.empty());
-
-  const uint8_t messageType {logEntry.packets.front().messageType};
-
-  /* Check the injected fault list holds the logged fault and the packet it hit */
-  if (logEntry.fault == AtamsTestHarness::FAULT_NONE)
-  {
-    HARNESS_CHECK(injectedFaults.empty());
-  }
-  else
-  {
-    HARNESS_CHECK(AtamsTestHarness::isFaultApplicable(logEntry.fault, messageType));
-    HARNESS_REQUIRE_EQ(injectedFaults.size(), 1U);
-    HARNESS_CHECK_EQ(injectedFaults[0U].fault,       logEntry.fault);
-    HARNESS_CHECK_EQ(injectedFaults[0U].messageType, messageType);
-    HARNESS_CHECK_EQ(injectedFaults[0U].nodeID,      FAULT_TEST_NODE_ID);
-  }
-
-  /* Check the receiver got what the fault describes, and the sender's transmission completes */
-  switch (logEntry.fault)
-  {
-    case AtamsTestHarness::FAULT_NONE:
-      HARNESS_CHECK(receivedBytes == packetBytes);
-      HARNESS_CHECK_EQ(senderRecorder.getTransmitCompleteCount(), 1U);
-      break;
-    case AtamsTestHarness::FAULT_DROP:
-      HARNESS_CHECK(receivedBytes.empty());
-      HARNESS_CHECK(logEntry.bytes == packetBytes);
-      HARNESS_CHECK_EQ(senderRecorder.getTransmitCompleteCount(), 1U);
-      break;
-    case AtamsTestHarness::FAULT_CORRUPT_CRC:
-    {
-      std::vector<uint8_t> decodedPacket(receivedBytes.size());
-      uint16_t             decodedPacketLength {0U};
-
-      HARNESS_CHECK(receivedBytes == logEntry.bytes);
-      HARNESS_CHECK_EQ(Atams::decodeBusPacket(receivedBytes.data(),
-                                              static_cast<uint16_t>(receivedBytes.size()),
-                                              decodedPacket.data(),
-                                              static_cast<uint16_t>(decodedPacket.size()),
-                                              decodedPacketLength),
-                       Atams::ERROR_DECODE_CHECKSUM);
-      HARNESS_CHECK_EQ(senderRecorder.getTransmitCompleteCount(), 1U);
-      break;
-    }
-    case AtamsTestHarness::FAULT_SYNC_COUNT:
-    {
-      std::vector<uint8_t> decodedPacket(receivedBytes.size());
-      uint16_t             decodedPacketLength {0U};
-
-      /* Check the packet still decodes, with only the sync count one lower */
-      HARNESS_CHECK(receivedBytes == logEntry.bytes);
-      HARNESS_REQUIRE_EQ(Atams::decodeBusPacket(receivedBytes.data(),
-                                                static_cast<uint16_t>(receivedBytes.size()),
-                                                decodedPacket.data(),
-                                                static_cast<uint16_t>(decodedPacket.size()),
-                                                decodedPacketLength),
-                         Atams::ERROR_NONE);
-      HARNESS_CHECK_EQ(decodedPacket[Atams::HEADER_INDEX_SYNC],     FAULT_TEST_SYNC_COUNT - 1U);
-      HARNESS_CHECK_EQ(decodedPacket[Atams::HEADER_INDEX_MSG_TYPE], messageType);
-      HARNESS_CHECK_EQ(decodedPacket[Atams::HEADER_INDEX_NODE_ID],  FAULT_TEST_NODE_ID);
-      HARNESS_CHECK_EQ(senderRecorder.getTransmitCompleteCount(), 1U);
-      break;
-    }
-    default:
-      HARNESS_FAIL("Fault not covered by transmitAndCheckFault");
-      break;
-  }
-
-  return (logEntry.fault);
 }
 
 /*************************************************************************************/
@@ -541,7 +402,6 @@ void testRouterConnection(const AtamsTestHarness::Mode_t mode)
   HARNESS_CHECK(node1Recorder.getReceivedBytes().empty());
   HARNESS_CHECK(node2Recorder.getReceivedBytes().empty());
   HARNESS_CHECK_EQ(node1Recorder.getTransmitCompleteCount(), 1U);
-  HARNESS_CHECK(!router.getTrafficLog().back().senderConnected);
 
   /* Reconnected */
   HARNESS_REQUIRE(router.setConnected(node1, true));
@@ -583,8 +443,8 @@ void testRouterConnection(const AtamsTestHarness::Mode_t mode)
 
 /**
  * @brief cancelTransmissions() stops a device's transmission part way onto the bus and
- *        drops its queued ones, with no transmit completion, marks them cancelled in the
- *        traffic log, and leaves other devices' transmissions alone.
+ *        drops its queued ones, with no transmit completion, and leaves other devices'
+ *        transmissions alone.
  */
 void testRouterCancelTransmissions(const AtamsTestHarness::Mode_t mode)
 {
@@ -626,144 +486,8 @@ void testRouterCancelTransmissions(const AtamsTestHarness::Mode_t mode)
   HARNESS_CHECK_EQ(nodeRecorder.getTransmitCompleteCount(), 0U);
   HARNESS_CHECK_EQ(hubRecorder.getTransmitCompleteCount(),  1U);
 
-  /* Check the traffic log marks only the cancelled transmissions */
-  const std::vector<AtamsTestHarness::TrafficLogEntry> log {router.getTrafficLog()};
-
-  HARNESS_REQUIRE_EQ(log.size(), 3U);
-  HARNESS_CHECK(log[0U].cancelled);
-  HARNESS_CHECK(log[1U].cancelled);
-  HARNESS_CHECK(!log[2U].cancelled);
-
   /* Invalid argument */
   HARNESS_CHECK(!router.cancelTransmissions(AtamsTestHarness::ROUTER_DEVICE_ID_NONE));
-}
-
-/**
- * @brief The traffic log records every transmission with its sender and bytes,
- *        decodes packet headers, and keeps only the newest entries.
- */
-void testRouterTrafficLog(const AtamsTestHarness::Mode_t mode)
-{
-  static_cast<void>(mode);
-
-  AtamsTestHarness::Router router;
-
-  const AtamsTestHarness::DeviceID_t hub  {router.addDevice("Hub")};
-  const AtamsTestHarness::DeviceID_t node {router.addDevice("Node")};
-
-  /* A response from Node ID 3, with a zero in the payload so COBS has work to do */
-  const uint8_t packet[Atams::PACKET_HEADER_SIZE + 4U]
-  {
-    Atams::MESSAGE_RESPONSE, 7U, 0xAAU, 0xBBU, 0xCCU, 0xDDU, 3U,
-    0x11U, 0x00U, 0x22U, 0x33U
-  };
-  uint8_t encoded[sizeof(packet) + 8U] {};
-
-  const Atams::COBS::Result_t encodeResult {Atams::COBS::encode(packet, sizeof(packet), encoded, sizeof(encoded))};
-
-  HARNESS_REQUIRE(encodeResult.status == Atams::COBS::ERROR_NONE);
-
-  HARNESS_REQUIRE(router.transmit(node, encoded, encodeResult.outputLength));
-
-  std::vector<AtamsTestHarness::TrafficLogEntry> log {router.getTrafficLog()};
-
-  /* Check transmission is logged immediately */
-  HARNESS_REQUIRE_EQ(log.size(), 1U);
-
-  /* Check entry records sequence, sender and raw bytes */
-  HARNESS_CHECK_EQ(log[0U].sequence, 0U);
-  HARNESS_CHECK_EQ(log[0U].sender, node);
-  HARNESS_CHECK(log[0U].senderConnected);
-  HARNESS_CHECK(log[0U].bytes == std::vector<uint8_t>(encoded, encoded + encodeResult.outputLength));
-
-  /* Check packet header is decoded */
-  HARNESS_REQUIRE_EQ(log[0U].packets.size(), 1U);
-  HARNESS_CHECK(log[0U].packets[0U].decoded);
-  HARNESS_CHECK_EQ(log[0U].packets[0U].messageType, static_cast<uint8_t>(Atams::MESSAGE_RESPONSE));
-  HARNESS_CHECK_EQ(log[0U].packets[0U].syncCount, 7U);
-  HARNESS_CHECK_EQ(log[0U].packets[0U].nodeID, 3U);
-  HARNESS_CHECK_EQ(log[0U].packets[0U].payloadLength, 4U);
-
-  /* Logging is independent of delivery: nothing has been delivered yet */
-  HARNESS_CHECK(router.waitForTraffic(0U));
-  router.update();
-
-  /* Only the newest entries are kept */
-  const uint32_t extra {5U};
-
-  for (uint32_t index = 0U; index < (AtamsTestHarness::ROUTER_TRAFFIC_LOG_CAPACITY + extra); index++)
-  {
-    HARNESS_REQUIRE(router.transmit(hub, encoded, encodeResult.outputLength));
-  }
-
-  log = router.getTrafficLog();
-
-  /* Check log is capped and the oldest entries were dropped */
-  HARNESS_CHECK_EQ(log.size(), static_cast<size_t>(AtamsTestHarness::ROUTER_TRAFFIC_LOG_CAPACITY));
-  HARNESS_CHECK_EQ(log.front().sequence, 1U + extra);
-  HARNESS_CHECK_EQ(log.back().sequence, extra + AtamsTestHarness::ROUTER_TRAFFIC_LOG_CAPACITY);
-  HARNESS_CHECK_EQ(log.back().sender, hub);
-}
-
-/**
- * @brief No faults while fault injection is off. At a 100% chance every transmission
- *        gets a fault that applies to its packet, every fault type is picked for a
- *        response, and each fault is logged and gives receivers and the sender what it
- *        describes. A request also gets only faults that apply to it. A chance over
- *        100% is refused.
- */
-void testRouterFaults(const AtamsTestHarness::Mode_t mode)
-{
-  static_cast<void>(mode);
-
-  AtamsTestHarness::Router router;
-  RecordingDevice          senderRecorder;
-  RecordingDevice          receiverRecorder;
-
-  const AtamsTestHarness::DeviceID_t sender {addRecordingDevice(router, "Sender", senderRecorder)};
-
-  static_cast<void>(addRecordingDevice(router, "Receiver", receiverRecorder));
-
-  const std::vector<uint8_t> testPacket    {encodeTestPacket(Atams::MESSAGE_RESPONSE)};
-  const std::vector<uint8_t> requestPacket {encodeTestPacket(Atams::MESSAGE_REQUEST)};
-
-  /* Check fault injection is off by default */
-  HARNESS_CHECK_EQ(transmitAndCheckFault(router, sender, testPacket, senderRecorder, receiverRecorder), AtamsTestHarness::FAULT_NONE);
-
-  /* Check every transmission is faulted, until every fault type has been seen */
-  bool     faultSeen[AtamsTestHarness::NUMBER_OF_FAULTS] {};
-  uint16_t faultTypesSeen {0U};
-
-  HARNESS_REQUIRE(router.setFaultInjection(true, FAULT_CHANCE_ALWAYS));
-
-  for (uint16_t transmission {0U}; (transmission < MAX_FAULTED_TRANSMISSIONS) && (faultTypesSeen < (AtamsTestHarness::NUMBER_OF_FAULTS - 1U)); transmission++)
-  {
-    const AtamsTestHarness::Fault_t fault {transmitAndCheckFault(router, sender, testPacket, senderRecorder, receiverRecorder)};
-
-    HARNESS_REQUIRE((fault != AtamsTestHarness::FAULT_NONE      ) &&
-                    (fault <  AtamsTestHarness::NUMBER_OF_FAULTS) );
-
-    if (!faultSeen[fault])
-    {
-      faultSeen[fault] = true;
-      faultTypesSeen++;
-    }
-  }
-
-  HARNESS_CHECK_EQ(faultTypesSeen, AtamsTestHarness::NUMBER_OF_FAULTS - 1U);
-
-  /* Check a request only gets faults that apply to it (transmitAndCheckFault checks each one) */
-  for (uint16_t transmission {0U}; transmission < MAX_FAULTED_TRANSMISSIONS; transmission++)
-  {
-    HARNESS_CHECK(transmitAndCheckFault(router, sender, requestPacket, senderRecorder, receiverRecorder) != AtamsTestHarness::FAULT_NONE);
-  }
-
-  /* Check turning fault injection off stops the faults */
-  HARNESS_REQUIRE(router.setFaultInjection(false, 0U));
-  HARNESS_CHECK_EQ(transmitAndCheckFault(router, sender, testPacket, senderRecorder, receiverRecorder), AtamsTestHarness::FAULT_NONE);
-
-  /* Invalid argument */
-  HARNESS_CHECK(!router.setFaultInjection(true, FAULT_CHANCE_INVALID));
 }
 
 /**

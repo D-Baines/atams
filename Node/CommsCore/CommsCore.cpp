@@ -457,7 +457,7 @@ static void processRequestPacket(ChannelResponse   &response,
 
   if (response.aborted == false)
   {
-    s_watchdogHandler.toggleWatchdog();
+    s_watchdogHandler.toggleWatchdog(NodePlatform::getMillis());
     s_nodeCommsState = NODE_STATE_ACTIVE;
   }
 }
@@ -516,12 +516,15 @@ static void processEncodedMeshPacket(const NodePlatform::CommsPeripheralID_t com
         if (packetNodeID == localNodeID) copyRequestToSyncPacket(syncPacket, s_decodedPacket, s_decodedLength);
         break;
       case MESSAGE_SYNC:
-        /* Without the pending check, a stored request from 256 cycles ago would match the wrapped sync count and be processed again */
-        if ((syncPacket.pending                   == true           ) &&
-            (syncPacket.buffer[HEADER_INDEX_SYNC] == packetSyncCount) ) processRequestPacket(response, syncPacket.buffer, syncPacket.length);
-        else                                                            abortResponseSyncMismatch(response, packetSyncCount);
+        if ((packetNodeID == NODE_ID_NULL) && (s_decodedLength == PACKET_HEADER_SIZE))
+        {
+          /* Without the pending check, a stored request from 256 cycles ago would match the wrapped sync count and be processed again */
+          if ((syncPacket.pending                   == true           ) &&
+              (syncPacket.buffer[HEADER_INDEX_SYNC] == packetSyncCount) ) processRequestPacket(response, syncPacket.buffer, syncPacket.length);
+          else                                                            abortResponseSyncMismatch(response, packetSyncCount);
+          sendResponsePacket(commsChannel, response, Atams::MESSAGE_RESPONSE);
+        }
         syncPacket.pending = false;
-        sendResponsePacket(commsChannel, response, Atams::MESSAGE_RESPONSE);
         break;
       default:
         /* Do Nothing */
