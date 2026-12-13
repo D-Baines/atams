@@ -29,6 +29,7 @@
 /*************************************************************************************/
 
 #include <stdint.h>
+#include <vector>
 
 #include "CommsPlatform.hpp"
 #include "Harness/Assertions.hpp"
@@ -42,6 +43,7 @@
 #include "NodeTestMap.hpp"
 #include "Shared/Maps/BlockUniversal.hpp"
 #include "TestHelpers.hpp"
+#include "TestNodeInterface.hpp"
 
 /*************************************************************************************/
 /* NAMESPACE                                                                         */
@@ -254,6 +256,53 @@ void testConfigDenied(const AtamsTestHarness::Mode_t mode)
   checkDefaultConfigVars();
 
   Atams::NodePlatform::setConfigurationAllowed(true);
+
+  HARNESS_CHECK_EQ(runNodeConfig(bus, loop, NEW_CONFIG, error), Atams::PROCESS_COMPLETE);
+  HARNESS_CHECK_EQ(error, Atams::ERROR_NONE);
+
+  checkNewConfigVars();
+
+  loop.stop();
+}
+
+/**
+ * @brief The config process fails with ERROR_ATAMS_VERSION_MISMATCH when the Node reports
+ *        a different Atams major or minor version, before entering the configuration state,
+ *        so the Node keeps its config. A later config process succeeds once the Node reports
+ *        its real version again.
+ */
+void testConfigVersionMismatch(const AtamsTestHarness::Mode_t mode)
+{
+  static constexpr Atams::VarID_t VERSION_VAR_IDS[] {BlockUniversal::VAR_ATAMS_VERSION_MAJOR,
+                                                     BlockUniversal::VAR_ATAMS_VERSION_MINOR};
+
+  AtamsTestHarness::Router   router;
+  Atams::Bus                 bus(addHubDevice(router));
+  AtamsTestHarness::StepLoop loop(router, mode);
+  Atams::Error_t             error {Atams::ERROR_NONE};
+  std::vector<uint32_t>      nodeVarBits;
+
+  addConnectedNode(router, loop);
+  setRouterContentFaultInfo(router);
+
+  HARNESS_REQUIRE_EQ(Atams::TestNodeInterface::get().getAllVarBits(nodeVarBits), Atams::ERROR_NONE);
+
+  const uint32_t configurationEntryCount {Atams::NodePlatform::getConfigurationEntryCount()};
+
+  loop.start();
+
+  for (const Atams::VarID_t versionVarID : VERSION_VAR_IDS)
+  {
+    HARNESS_REQUIRE(router.setReadValueOverride(versionVarID, flipFirstValueBit(nodeVarBits[versionVarID])));
+
+    HARNESS_CHECK_EQ(runNodeConfig(bus, loop, NEW_CONFIG, error), Atams::PROCESS_ERROR);
+    HARNESS_CHECK_EQ(error, Atams::ERROR_ATAMS_VERSION_MISMATCH);
+
+    HARNESS_CHECK_EQ(Atams::NodePlatform::getConfigurationEntryCount(), configurationEntryCount);
+    checkDefaultConfigVars();
+
+    router.clearReadValueOverrides();
+  }
 
   HARNESS_CHECK_EQ(runNodeConfig(bus, loop, NEW_CONFIG, error), Atams::PROCESS_COMPLETE);
   HARNESS_CHECK_EQ(error, Atams::ERROR_NONE);

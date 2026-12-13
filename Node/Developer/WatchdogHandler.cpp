@@ -93,9 +93,9 @@ uint32_t WatchdogHandler::getWatchdogFault(void)
   return (m_watchdogStatus == WATCHDOG_FAULT_ACTIVE);
 }
 
-void WatchdogHandler::reset(void)
+void WatchdogHandler::reset(const uint32_t currentTime)
 {
-  m_lastFeedTime      = 0U;
+  m_lastFeedTime      = currentTime;
   m_prevWatchdogReset = Atams::WATCHDOG_RESET_PASSCODE;
   m_watchdogPeriod    = 0U;
   m_watchdogStatus    = WATCHDOG_FAULT_INACTIVE;

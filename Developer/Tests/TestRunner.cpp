@@ -96,6 +96,7 @@ void testConfigApplied(const AtamsTestHarness::Mode_t mode);
 void testConfigStoredInNVM(const AtamsTestHarness::Mode_t mode);
 void testConfigWrongCurrentID(const AtamsTestHarness::Mode_t mode);
 void testConfigDenied(const AtamsTestHarness::Mode_t mode);
+void testConfigVersionMismatch(const AtamsTestHarness::Mode_t mode);
 void testConfigNodeResetAfterApply(const AtamsTestHarness::Mode_t mode);
 void testConfigNodeResetAfterStore(const AtamsTestHarness::Mode_t mode);
 void testConfigWriteOutsideConfigState(const AtamsTestHarness::Mode_t mode);
@@ -170,6 +171,7 @@ static int32_t runTests(void)
   runTest("ConfigStoredInNVM",             &testConfigStoredInNVM,             MODE_POLLING);
   runTest("ConfigWrongCurrentID",          &testConfigWrongCurrentID,          MODE_POLLING);
   runTest("ConfigDenied",                  &testConfigDenied,                  MODE_POLLING);
+  runTest("ConfigVersionMismatch",         &testConfigVersionMismatch,         MODE_POLLING);
   runTest("ConfigNodeResetAfterApply",     &testConfigNodeResetAfterApply,     MODE_POLLING);
   runTest("ConfigNodeResetAfterStore",     &testConfigNodeResetAfterStore,     MODE_POLLING);
   runTest("ConfigWriteOutsideConfigState", &testConfigWriteOutsideConfigState, MODE_POLLING);

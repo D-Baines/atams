@@ -93,6 +93,8 @@ void configureTestNodes(AtamsTestHarness::Router       &router,
 
 void setRouterContentFaultInfo(AtamsTestHarness::Router &router);
 
+uint32_t flipFirstValueBit(const uint32_t varBits);
+
 Atams::ProcessState_t runBusInit(Atams::Bus &bus, AtamsTestHarness::StepLoop &loop, Atams::Error_t &error);
 
 Atams::ProcessState_t runNodeConfig(Atams::Bus                 &bus,

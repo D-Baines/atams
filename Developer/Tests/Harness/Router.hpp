@@ -199,6 +199,8 @@ class Router
 
   bool setContentFaultInfo(const ContentFaultInfo &info);
 
+  bool setForcedFault(const Fault_t fault, const uint8_t messageType);
+
   void clearInjectedFaults(void);
 
   std::vector<InjectedFault_t> getInjectedFaults(void) const;
@@ -265,7 +267,9 @@ class Router
 
   void applyReadValueOverrides(std::vector<uint8_t> &bytes) const;
 
-  Fault_t pickRandomFault(const std::vector<PacketInfo_t> &packets);
+  Fault_t getFaultToInject(const uint8_t messageType);
+
+  Fault_t pickRandomFault(const uint8_t messageType);
 
   Fault_t applyFault(Transmission &transmission, const Fault_t fault, uint16_t &varID);
 
@@ -301,24 +305,26 @@ class Router
 
   /*-- Private Variables ------------------------------------------------------------*/
 
-  std::mutex                                deliveryMutex_;                      /* Held by update() while collecting and calling callbacks; always taken before stateMutex_ */
-  mutable std::mutex                        stateMutex_;                         /* Guards all other state; never held while calling callbacks */
+  std::mutex                                deliveryMutex_;                       /* Held by update() while collecting and calling callbacks; always taken before stateMutex_ */
+  mutable std::mutex                        stateMutex_;                          /* Guards all other state; never held while calling callbacks */
   std::condition_variable                   trafficSignal_;
   std::array<Device, ROUTER_MAX_DEVICES>    devices_;
-  uint8_t                                   deviceCount_           {0U};
+  uint8_t                                   deviceCount_            {0U};
   std::deque<Transmission>                  transmitQueue_;
-  bool                                      chunkingEnabled_       {false};
-  uint16_t                                  maxChunkLength_        {1U};
-  std::mt19937                              random_;                             /* Seeded by setChunking() */
-  bool                                      faultInjectionEnabled_ {false};
-  uint8_t                                   faultChancePercent_    {0U};         /* Chance of a fault per transmission while enabled */
-  uint32_t                                  faultSeed_             {24680U};     /* Fixed, so the same traffic gets the same faults on every run */
-  std::mt19937                              faultRandom_           {faultSeed_}; /* Must be declared after faultSeed_ */
-  std::vector<InjectedFault_t>              injectedFaults_;                     /* Since the last clearInjectedFaults() */
-  ContentFaultInfo                          contentFaultInfo_;                   /* No vars until setContentFaultInfo(), so no content faults */
-  std::map<uint16_t, uint32_t>              readValueOverrides_;                 /* Value bits by var ID, from setReadValueOverride() */
+  bool                                      chunkingEnabled_        {false};
+  uint16_t                                  maxChunkLength_         {1U};
+  std::mt19937                              random_;                              /* Seeded by setChunking() */
+  bool                                      faultInjectionEnabled_  {false};
+  uint8_t                                   faultChancePercent_     {0U};         /* Chance of a fault per transmission while enabled */
+  Fault_t                                   forcedFault_            {FAULT_NONE}; /* Given to every packet of forcedFaultMessageType_ in place of a random fault */
+  uint8_t                                   forcedFaultMessageType_ {0U};
+  uint32_t                                  faultSeed_              {24680U};     /* Fixed, so the same traffic gets the same faults on every run */
+  std::mt19937                              faultRandom_            {faultSeed_}; /* Must be declared after faultSeed_ */
+  std::vector<InjectedFault_t>              injectedFaults_;                      /* Since the last clearInjectedFaults() */
+  ContentFaultInfo                          contentFaultInfo_;                    /* No vars until setContentFaultInfo(), so no content faults */
+  std::map<uint16_t, uint32_t>              readValueOverrides_;                  /* Value bits by var ID, from setReadValueOverride() */
   std::deque<TrafficLogEntry>               trafficLog_;
-  uint32_t                                  nextSequence_          {0U};
+  uint32_t                                  nextSequence_           {0U};
 };
 
 } /* End Namespace - AtamsTestHarness */

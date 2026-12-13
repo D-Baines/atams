@@ -163,7 +163,7 @@ static void resetCommsState(void)
     circularBuffer.reset();
   }
 
-  s_watchdogHandler.reset();
+  s_watchdogHandler.reset(NodePlatform::getMillis());
 
   s_sharedData.watchdogFault.store(0U, std::memory_order_relaxed);
 
@@ -1325,7 +1325,11 @@ void updateCommsPolling(void)
       break;
 
     case Atams::NODE_STATE_RESTART_COMMS:
-      if (NodePlatform::beginReceive(receiveCallback)) s_nodeCommsState = Atams::NODE_STATE_ACTIVE;
+      if (NodePlatform::beginReceive(receiveCallback))
+      {
+        s_watchdogHandler.toggleWatchdog(NodePlatform::getMillis());
+        s_nodeCommsState = Atams::NODE_STATE_ACTIVE;
+      }
       break;
 
     default:
@@ -1388,7 +1392,11 @@ void updateCommsBlocking(void)
       break;
 
     case Atams::NODE_STATE_RESTART_COMMS:
-      if (NodePlatform::beginReceive(receiveCallback)) s_nodeCommsState = Atams::NODE_STATE_ACTIVE;
+      if (NodePlatform::beginReceive(receiveCallback))
+      {
+        s_watchdogHandler.toggleWatchdog(NodePlatform::getMillis());
+        s_nodeCommsState = Atams::NODE_STATE_ACTIVE;
+      }
       break;
 
 

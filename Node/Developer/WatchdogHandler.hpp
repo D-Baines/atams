@@ -89,7 +89,7 @@ class WatchdogHandler
 
   uint32_t getWatchdogFault(void);
 
-  void reset(void);
+  void reset(const uint32_t currentTime);
 
   private:
 
@@ -105,7 +105,7 @@ class WatchdogHandler
 
   /*-- Private Variables ------------------------------------------------------------*/
 
-  /* reset() must return every variable below to its initial value */
+  /* reset() must return every variable below to its initial value, except m_lastFeedTime, which it sets to the current time */
   uint32_t m_lastFeedTime      {0U};
   uint32_t m_prevWatchdogReset {Atams::WATCHDOG_RESET_PASSCODE};
   uint32_t m_watchdogPeriod    {0U};

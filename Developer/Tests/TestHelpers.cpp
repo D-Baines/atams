@@ -28,6 +28,7 @@
 #include "TestHelpers.hpp"
 
 #include <stdint.h>
+#include <cstring>
 
 #include "Harness/Assertions.hpp"
 #include "Harness/TestUtilities.hpp"
@@ -51,6 +52,9 @@ namespace AtamsTests {
 /* Only stops a hung test. Well above any library timeout, including a Bus init
  * NVM store (HubPlatform::NVM_STORAGE_TIMEOUT). */
 static constexpr uint32_t HANG_TIMEOUT_MS {10000U};
+
+/* Flipped in the first byte of a var's value, so the value differs from the Node's real one */
+static constexpr uint8_t VALUE_CHANGE_MASK {0x01U};
 
 static_assert(AtamsTestHarness::StepLoop::MAX_NODES >= Atams::HubPlatform::NUMBER_OF_NODES_PER_BUS,
               "StepLoop::MAX_NODES must hold a full Bus of Nodes");
@@ -227,6 +231,26 @@ void setRouterContentFaultInfo(AtamsTestHarness::Router &router)
   }
 
   HARNESS_REQUIRE(router.setContentFaultInfo(info));
+}
+
+/**
+ * @brief  Flip the lowest bit of the value's first byte, so the value always changes
+ *         whatever the var's length.
+ *
+ * @param  varBits A value in the layout Router::setReadValueOverride() takes.
+ *
+ * @return The flipped value, in the same layout.
+ */
+uint32_t flipFirstValueBit(const uint32_t varBits)
+{
+  uint8_t  valueBytes[sizeof(varBits)] {};
+  uint32_t changedVarBits {0U};
+
+  std::memcpy(valueBytes, &varBits, sizeof(varBits));
+  valueBytes[0U] ^= VALUE_CHANGE_MASK;
+  std::memcpy(&changedVarBits, valueBytes, sizeof(changedVarBits));
+
+  return (changedVarBits);
 }
 
 /**

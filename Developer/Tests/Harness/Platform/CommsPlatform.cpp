@@ -32,8 +32,10 @@
 #include "CommsPlatform.hpp"
 
 #include <atomic>
+#include <chrono>
 #include <cstring>
 #include <mutex>
+#include <thread>
 #include <vector>
 
 #include "Harness/Assertions.hpp"
@@ -138,7 +140,6 @@ static std::mutex                        s_commsBufferMutexes[NUMBER_OF_COMMS_PE
 static AtamsTestHarness::BinarySemaphore s_receiveSemaphore;
 
 /* An unwritten unit reads as erased, so the zero-initialised state is fully erased NVM */
-static std::mutex                        s_nvmMutex;
 static uint8_t                           s_nvm[NVM_STORAGE_SIZE];
 static bool                              s_nvmUnitWritten[NVM_NUMBER_OF_UNITS];
 
@@ -298,8 +299,7 @@ void CommsPeripheral::onRouterTransmitComplete(void)
 /* PRIVATE FUNCTION DEFINITIONS                                                      */
 /*************************************************************************************/
 
-/* Caller must hold s_nvmMutex */
-static void eraseNVMNoLock(void)
+static void markAllNVMUnitsErased(void)
 {
   for (bool &unitWritten : s_nvmUnitWritten)
   {
@@ -395,13 +395,13 @@ void releaseWaitOnReceiveSemaphore(void)
 }
 
 /**
- * @brief Instant erase of the whole NVM.
+ * @brief Erase the whole NVM, blocking for NVM_ERASE_DELAY_MS as a real flash erase does.
  */
 bool eraseNVM(void)
 {
-  std::lock_guard<std::mutex> lock(s_nvmMutex);
+  std::this_thread::sleep_for(std::chrono::milliseconds(NVM_ERASE_DELAY_MS));
 
-  eraseNVMNoLock();
+  markAllNVMUnitsErased();
 
   return (true);
 }
@@ -418,8 +418,6 @@ bool readFromNVM(const uint32_t readIndex, uint8_t * outputPtr, const uint32_t r
     AtamsTestHarness::reportBackgroundFailure(__FILE__, __LINE__, "readFromNVM: null output or read outside NVM_STORAGE_SIZE");
     return (false); /* Early Return */
   }
-
-  std::lock_guard<std::mutex> lock(s_nvmMutex);
 
   for (uint32_t byteIndex {0U}; byteIndex < readLength; byteIndex++)
   {
@@ -444,8 +442,6 @@ bool writeToNVM(const uint32_t writeIndex, const uint8_t (&nvmUnit)[NodePlatform
   }
 
   const uint32_t unitIndex {writeIndex / NVM_UNIT_SIZE};
-
-  std::lock_guard<std::mutex> lock(s_nvmMutex);
 
   if (s_nvmUnitWritten[unitIndex])
   {
@@ -550,9 +546,7 @@ void resetForNextTest(void)
 
   s_configurationAllowed.store(true);
 
-  std::lock_guard<std::mutex> lock(s_nvmMutex);
-
-  eraseNVMNoLock();
+  markAllNVMUnitsErased();
 }
 
 } } /* End Namespace - Atams::NodePlatform */

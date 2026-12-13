@@ -377,6 +377,34 @@ bool Router::setContentFaultInfo(const ContentFaultInfo &info)
 }
 
 /**
+ * @brief  Give every packet of one message type the same fault, in place of a random
+ *         fault. Packets of other message types are left as sent.
+ *
+ * @param  fault       The fault. FAULT_NONE turns the forced fault off.
+ * @param  messageType Atams::MessageType_t value of the packets to fault. Ignored for
+ *                     FAULT_NONE.
+ *
+ * @return false, with the setting unchanged, if fault is not a Fault_t value, the fault
+ *         does not apply to messageType, or it is a content fault and
+ *         setContentFaultInfo() has been given no vars.
+ */
+bool Router::setForcedFault(const Fault_t fault, const uint8_t messageType)
+{
+  std::lock_guard<std::mutex> lock(stateMutex_);
+
+  if (fault != FAULT_NONE)
+  {
+    if (!isFaultApplicable(fault, messageType))                  return (false); /* Early Return */
+    if (isContentFault(fault) && contentFaultInfo_.vars.empty()) return (false); /* Early Return */
+  }
+
+  forcedFault_            = fault;
+  forcedFaultMessageType_ = messageType;
+
+  return (true);
+}
+
+/**
  * @brief  Empty the list returned by getInjectedFaults().
  */
 void Router::clearInjectedFaults(void)
@@ -467,7 +495,12 @@ bool Router::transmit(const DeviceID_t sender, const uint8_t *bytesPtr, const ui
     /* Decoded before the fault, which may change the bytes or leave them undecodable */
     const std::vector<PacketInfo_t> originalPackets {decodePackets(transmission.bytes)};
 
-    entry.fault           = applyFault(transmission, pickRandomFault(originalPackets), faultVarID);
+    /* Atams sends one packet per transmission */
+    const PacketInfo_t firstPacket   {originalPackets.empty() ? PacketInfo_t{} : originalPackets.front()};
+    const uint8_t      messageType   {firstPacket.decoded ? firstPacket.messageType : static_cast<uint8_t>(Atams::MESSAGE_UNKNOWN)};
+    const Fault_t      faultToInject {getFaultToInject(messageType)};
+
+    entry.fault           = applyFault(transmission, faultToInject, faultVarID);
     entry.sequence        = transmission.sequence;
     entry.senderConnected = transmission.senderConnected;
     entry.bytes           = transmission.bytes;
@@ -477,15 +510,10 @@ bool Router::transmit(const DeviceID_t sender, const uint8_t *bytesPtr, const ui
     {
       InjectedFault_t injectedFault;
 
-      injectedFault.fault = entry.fault;
-      injectedFault.varID = faultVarID;
-
-      /* Atams sends one packet per transmission */
-      if (!originalPackets.empty() && originalPackets.front().decoded)
-      {
-        injectedFault.messageType = originalPackets.front().messageType;
-        injectedFault.nodeID      = originalPackets.front().nodeID;
-      }
+      injectedFault.fault       = entry.fault;
+      injectedFault.varID       = faultVarID;
+      injectedFault.messageType = messageType;
+      injectedFault.nodeID      = firstPacket.nodeID;
 
       injectedFaults_.push_back(injectedFault);
     }
@@ -790,17 +818,34 @@ uint16_t Router::getRandomChunkLength(void)
 }
 
 /**
+ * @brief  The fault to inject into a transmission, from the fault settings: the forced
+ *         fault from setForcedFault() if the packet is of its message type, otherwise a
+ *         fault from pickRandomFault() while setFaultInjection() has it enabled.
+ *
+ * @param  messageType Atams::MessageType_t value of the transmission's packet, or
+ *                     Atams::MESSAGE_UNKNOWN if its header could not be read.
+ *
+ * @note   Caller must hold stateMutex_.
+ */
+Fault_t Router::getFaultToInject(const uint8_t messageType)
+{
+  const bool forcedFaultApplies {(forcedFault_ != FAULT_NONE) && (messageType == forcedFaultMessageType_)};
+
+  return (forcedFaultApplies ? forcedFault_ : pickRandomFault(messageType));
+}
+
+/**
  * @brief  While fault injection is enabled, pick no fault, or with a faultChancePercent_
  *         chance, one random fault from those that apply to the transmission's packet.
  *         Content faults are only picked while setContentFaultInfo() has given vars.
  *
- * @param  packets The transmission's packets, as decodePackets() reads them. Atams sends
- *                 one packet per transmission, so only the first is used.
+ * @param  messageType Atams::MessageType_t value of the transmission's packet, or
+ *                     Atams::MESSAGE_UNKNOWN if its header could not be read.
  *
  * @note   Uses the raw std::mt19937 output, as getRandomChunkLength() does. Caller must
  *         hold stateMutex_.
  */
-Fault_t Router::pickRandomFault(const std::vector<PacketInfo_t> &packets)
+Fault_t Router::pickRandomFault(const uint8_t messageType)
 {
   if (!faultInjectionEnabled_)
   {
@@ -811,10 +856,6 @@ Fault_t Router::pickRandomFault(const std::vector<PacketInfo_t> &packets)
   {
     return (FAULT_NONE); /* Early Return */
   }
-
-  const uint8_t messageType {(!packets.empty() && packets.front().decoded) ? 
-                             packets.front().messageType                   : 
-                             static_cast<uint8_t>(Atams::MESSAGE_UNKNOWN)  };
 
   Fault_t  applicableFaults[NUMBER_OF_FAULTS] {};
   uint32_t applicableFaultCount               {0U};

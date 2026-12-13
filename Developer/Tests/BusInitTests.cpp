@@ -65,9 +65,6 @@ static_assert(NODE_PACKET_LIMIT < Atams::HubPlatform::MAX_BUS_PACKET_SIZE_PRE_FR
 static_assert(NODE_PACKET_LIMIT != Atams::MINIMUM_MAXIMUM_BUS_PACKET_SIZE_PRE_FRAMING,
               "The harness Node packet limit must differ from the limit used before Bus init");
 
-/* Flipped in the first byte of a var's value, so the value differs from the Node's real one */
-static constexpr uint8_t VALUE_CHANGE_MASK {0x01U};
-
 /*************************************************************************************/
 /* PRIVATE TYPEDEFS                                                                  */
 /*************************************************************************************/
@@ -159,26 +156,6 @@ static void checkBusInitFails(Atams::Bus &bus, AtamsTestHarness::StepLoop &loop,
 
   HARNESS_CHECK_EQ(bus.getBusInitState(error), Atams::PROCESS_ERROR);
   HARNESS_CHECK_EQ(error, expectedError);
-}
-
-/**
- * @brief  Flip the lowest bit of the value's first byte, so the value always changes
- *         whatever the var's length.
- *
- * @param  varBits A value in the layout Router::setReadValueOverride() takes.
- *
- * @return The flipped value, in the same layout.
- */
-static uint32_t flipFirstValueBit(const uint32_t varBits)
-{
-  uint8_t  valueBytes[sizeof(varBits)] {};
-  uint32_t changedVarBits {0U};
-
-  std::memcpy(valueBytes, &varBits, sizeof(varBits));
-  valueBytes[0U] ^= VALUE_CHANGE_MASK;
-  std::memcpy(&changedVarBits, valueBytes, sizeof(changedVarBits));
-
-  return (changedVarBits);
 }
 
 /**

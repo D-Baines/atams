@@ -69,6 +69,9 @@ constexpr uint32_t NVM_UNIT_SIZE {32U};
 /** @brief A platform-maximum size, independent of the test Memory Map (checked in NodeTestMap.cpp) */
 constexpr uint32_t NVM_STORAGE_SIZE {1024U};
 
+/** @brief How long eraseNVM() blocks, as a real flash erase does. Longer than the Hub's response timeout, so every store leaves the Node deaf to requests for a while */
+constexpr uint32_t NVM_ERASE_DELAY_MS {100U};
+
 /*************************************************************************************/
 /* PUBLIC TYPEDEFS                                                                   */
 /*************************************************************************************/
