@@ -129,7 +129,7 @@ void exitConfigurationState(void);
 
 void setBitrate(const Atams::BitrateOption_t bitrateOption);
 
-Atams::Error_t resetNode(void);
+void resetNode(void);
 
 /*************************************************************************************/
 /* HARNESS FUNCTION DECLARATIONS                                                     */

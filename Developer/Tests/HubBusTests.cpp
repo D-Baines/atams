@@ -95,12 +95,12 @@ static void checkUpdateCyclesRefused(Atams::Bus &bus, Atams::Node &node)
   HARNESS_CHECK_EQ(error,                                  Atams::ERROR_INIT_ORDER);
 
   error = Atams::ERROR_NONE;
-  HARNESS_CHECK_EQ(bus.runSingleNodeUpdateCycle(error, node), Atams::PROCESS_ERROR);
-  HARNESS_CHECK_EQ(error,                                     Atams::ERROR_INIT_ORDER);
+  HARNESS_CHECK_EQ(bus.runSingleNodeUpdateCycle(error), Atams::PROCESS_ERROR);
+  HARNESS_CHECK_EQ(error,                               Atams::ERROR_INIT_ORDER);
 
   error = Atams::ERROR_NONE;
-  HARNESS_CHECK_EQ(bus.runSingleNodeUpdateCycleBlocking(error, node), Atams::PROCESS_ERROR);
-  HARNESS_CHECK_EQ(error,                                             Atams::ERROR_INIT_ORDER);
+  HARNESS_CHECK_EQ(bus.runSingleNodeUpdateCycleBlocking(error), Atams::PROCESS_ERROR);
+  HARNESS_CHECK_EQ(error,                                       Atams::ERROR_INIT_ORDER);
 }
 
 /**

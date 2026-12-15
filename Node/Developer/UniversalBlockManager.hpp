@@ -152,6 +152,8 @@ class UniversalBlockManager
   void checkConfigurationPasscodes(void);
 
   void cancelConfigurationValueChange(void);
+
+  static Atams::Error_t resetNodeProcess(void);
 };
 
 

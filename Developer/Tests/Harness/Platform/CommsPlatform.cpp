@@ -500,11 +500,9 @@ void setBitrate(const Atams::BitrateOption_t bitrateOption)
  *          this followed by initSingleCore(). Only call from a test while no thread is
  *          running the Node library's update functions.
  */
-Atams::Error_t resetNode(void)
+void resetNode(void)
 {
   s_commsPeripheral.resetHardware();
-
-  return (Atams::ERROR_NONE);
 }
 
 /*************************************************************************************/

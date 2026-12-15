@@ -196,6 +196,7 @@ class NodeActions
     START,
     ENTER_CONFIG,
     WRITE_PASSCODE,
+    CONFIRM_RESET,
     CANCEL_CONFIG,
     COMPLETE,
     ERROR

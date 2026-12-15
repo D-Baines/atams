@@ -83,7 +83,7 @@ configPasscodeCheckers_
     /* .requiredPasscode = */ Atams::RESET_NODE_PASSCODE,
     /* .passcode         = */ 0U,
     /* .prevPasscode     = */ 0U,
-    /* .processFunction  = */ NodePlatform::resetNode,
+    /* .processFunction  = */ resetNodeProcess,
     /* .isStorageProcess = */ false
   },
 }
@@ -294,6 +294,13 @@ void UniversalBlockManager::notifyStorageProcessComplete(const Atams::Error_t pr
 {
   static_cast<void>(Atams::setVar(BlockUniversal::VAR_STORAGE_STATUS,           static_cast<uint8_t>(processStatus)));
   static_cast<void>(Atams::setVar(BlockUniversal::VAR_STORAGE_PROCESS_COMPLETE, static_cast<uint8_t>(ATAMS_TRUE)));
+}
+
+Atams::Error_t UniversalBlockManager::resetNodeProcess(void)
+{
+  NodePlatform::resetNode();
+
+  return (Atams::ERROR_PLATFORM);
 }
 
 

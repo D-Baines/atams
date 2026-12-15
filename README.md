@@ -25,7 +25,7 @@ Atams is a C++ framework designed for use in embedded systems where a single cen
   <img height="500" src="https://atams.io/HubRunUpdateCycle.gif">
 </p>
 
-Atams is split into three sections: Autogen tooling, a Node library, and a Hub library. 
+Atams is split into three sections: Autogen tooling, a Node library, and a Hub library.
 
 The Atams Hub and Node libraries support the following features:
 
@@ -61,7 +61,6 @@ Atams primarily targets multi-drop buses (such as RS485, CAN FD, CAN XL, 10Base-
 - **Broadcast capability:** All Hub and Node devices must be able to receive all packets transmitted by all other devices on the same Atams Bus. Multi-casting or broadcasting must be available when using non-multi-drop hardware.
 
 > [!NOTE]
->
 > For UDP/IP, all devices — Hub and Nodes — should join a single multicast group and send all Atams traffic to it on a shared port. This is required by the [Synchronous Bus Update Cycle](#synchronous-bus-update-cycle) and works equally well for the [Asynchronous Bus Update Cycle](#asynchronous-bus-update-cycle).
 
 - **Self-reception:** Atams safely handles cases where a device receives its own messages.
@@ -88,14 +87,14 @@ The Atams Hub and Node libraries are compatible with any platform that meets the
 
 # C++ Language Standard
 
-The Atams Hub and Node libraries are compatible with C++17 and above, do not use any non-ISO C++ features, and are developed with the following compiler flags enabled:  
+The Atams Hub and Node libraries are compatible with C++17 and above, do not use any non-ISO C++ features, and are developed with the following compiler flags enabled:
 `-Wall -Wextra -Wpedantic -Wswitch-default -Wunreachable-code -Wformat`
 
 # Memory Maps
 
 Memory Map C++ files are required for operation of the Node and Hub libraries. They provide Atams with the information it needs to initialise and regulate interactions with the Atams variable storage.
 
-### Data Blocks 
+### Data Blocks
 
 Memory Maps are divided into variable groups, or "Data Blocks", to enable users to loosely limit access to certain blocks of variables to specific user files.
 
@@ -122,7 +121,7 @@ Memory Maps are divided into variable groups, or "Data Blocks", to enable users 
   float
   ```
 
-### Initialisation Functions 
+### Initialisation Functions
 
 The Node library Memory Map holds function references used to initialise the Universal Data Block, and restore variable values to factory defaults when required.
 
@@ -130,7 +129,7 @@ The Node library Memory Map holds function references used to initialise the Uni
 
 The Universal Data Block is included in all Memory Maps, and is used by the Atams libraries to implement Atams functionality. Hub access to important variables in the Universal Data Block is password protected, preventing accidental changes to key Node configuration values.
 
-### Gen Info 
+### Gen Info
 
 An Atams::GenInfo_t struct is generated with every Memory Map. This is used to track when the Memory Map files were generated, what Atams version they were generated for, and includes a checksum. This data is used by the Hub library during Bus initialisation to ensure the Hub device and Node device versions of the Memory Map are fully compatible.
 
@@ -158,27 +157,26 @@ A GUI tool is provided for auto-generating the Memory Map C++ files required by 
 
 ![alt text](Developer/Documentation/Images/MemoryMapExampleTable.png)
 
-Before using the autogen tool, fill out an Atams Memory Map table in the provided `.xlsx` format to specify the configuration information for each device variable. The table drives code generation and doubles as documentation for the Memory Map. The template is at:  
-`Atams/Autogen/TemplateMap.xlsx`.
+Before using the autogen tool, fill out an Atams Memory Map table in the provided `.xlsx` format to specify the configuration information for each device variable. The table drives code generation and doubles as documentation for the Memory Map. The template is at:`Atams/Autogen/TemplateMap.xlsx`.
 
 - **Data Blocks:** Define each Data Block in a separate sheet of the `.xlsx` file. Copy the original template sheet to maintain correct formatting. Sheet names are used as the Data Block name and converted to `PascalCase` namespaces with a `Block` prefix in the generated C++ files.
 - **Columns:**
 
 Only `Required` columns must be completed for successful generation. `Optional` columns are used for documentation purposes, to configure factory default and NVM behaviour, or to configure the Atams GUI:
 
-| Column Name     | Requirement  | Description                                                                                          |
-| :-------------: | :----------: | :--------------------------------------------------------------------------------------------------: |
-| Var Name        | Required     | Name of the device variable. Any format accepted — converted to `SCREAMING_SNAKE_CASE` with a `VAR_` prefix in the `VarID_t` enum. Used as an input argument to Atams functions; keep names concise where possible. Also hashed, together with its Data Block name, to drive [Automatic NVM Migration](#automatic-nvm-migration) — renaming a variable is treated as removing the old one and adding a new one, so its previously stored NVM value is not carried over. |
-| Data Type       | Required     | Select from the dropdown list. Atams will return errors if this variable is accessed with a mismatched type. Only the listed types are supported. |
-| External Access | Required     | `RO` (Read Only) — Hub can only read this variable. `RW` (Read/Write) — Hub can read and write this variable. |
-| Units           | Optional     | Shown beside the value in the Atams GUI.                                                             |
-| Min Limit       | Optional     | Lowest value the Atams GUI will accept or send. Not enforced by the Hub or Node libraries. Must be within the Data Type's range. |
-| Max Limit       | Optional     | Highest value the Atams GUI will accept or send. Not enforced by the Hub or Node libraries. Must be within the Data Type's range. |
-| Default         | Optional     | Value assigned on startup and during a factory restore. Any value previously stored in non-volatile memory will overwrite this on startup. Zero-initialised if left blank. |
-| NVM Storage     | Optional     | Marks the variable for inclusion in a STORE ALL operation. Not stored in non-volatile memory if left blank. |
-| Description     | Optional     | Documentation only.                                                                                  |
-| Widget          | Optional     | The widget used by the Atams GUI's config window, which only shows NVM variables: `Input`, `Checkbox`, `Dropdown`, `Value`, `BoolState` or `ReadOption`. |
-| Widget Options  | Optional     | One `value = label` pair per line (Alt+Enter in Excel), used by option widgets in the Atams GUI. Values must be within the Data Type's range and any limits. |
+|   Column Name   | Requirement |                                                                                                                                                                                                                                  Description                                                                                                                                                                                                                                  |
+| :-------------: | :---------: | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------: |
+|    Var Name    |  Required  | Name of the device variable. Any format accepted — converted to `SCREAMING_SNAKE_CASE` with a `VAR_` prefix in the `VarID_t` enum. Used as an input argument to Atams functions; keep names concise where possible. Also hashed, together with its Data Block name, to drive [Automatic NVM Migration](#automatic-nvm-migration) — renaming a variable is treated as removing the old one and adding a new one, so its previously stored NVM value is not carried over. |
+|    Data Type    |  Required  |                                                                                                                                                               Select from the dropdown list. Atams will return errors if this variable is accessed with a mismatched type. Only the listed types are supported.                                                                                                                                                               |
+| External Access |  Required  |                                                                                                                                                                              `RO` (Read Only) — Hub can only read this variable. `RW` (Read/Write) — Hub can read and write this variable.                                                                                                                                                                              |
+|      Units      |  Optional  |                                                                                                                                                                                                                    Shown beside the value in the Atams GUI.                                                                                                                                                                                                                    |
+|    Min Limit    |  Optional  |                                                                                                                                                                        Lowest value the Atams GUI will accept or send. Not enforced by the Hub or Node libraries. Must be within the Data Type's range.                                                                                                                                                                        |
+|    Max Limit    |  Optional  |                                                                                                                                                                       Highest value the Atams GUI will accept or send. Not enforced by the Hub or Node libraries. Must be within the Data Type's range.                                                                                                                                                                       |
+|     Default     |  Optional  |                                                                                                                                                   Value assigned on startup and during a factory restore. Any value previously stored in non-volatile memory will overwrite this on startup. Zero-initialised if left blank.                                                                                                                                                   |
+|   NVM Storage   |  Optional  |                                                                                                                                                                                  Marks the variable for inclusion in a STORE ALL operation. Not stored in non-volatile memory if left blank.                                                                                                                                                                                  |
+|   Description   |  Optional  |                                                                                                                                                                                                                              Documentation only.                                                                                                                                                                                                                              |
+|     Widget     |  Optional  |                                                                                                                                                      The widget used by the Atams GUI's config window, which only shows NVM variables: `Input`, `Checkbox`, `Dropdown`, `Value`, `BoolState` or `ReadOption`.                                                                                                                                                      |
+| Widget Options |  Optional  |                                                                                                                                                         One `value = label` pair per line (Alt+Enter in Excel), used by option widgets in the Atams GUI. Values must be within the Data Type's range and any limits.                                                                                                                                                         |
 
 ### Autogen GUI Application
 
@@ -190,7 +188,7 @@ Follow these steps to generate Memory Map files with the Atams Memory Map Genera
 
 - **Step 1:** Install the required Python dependencies:
 
-    `pip install -r Atams/Autogen/requirements.txt`
+  `pip install -r Atams/Autogen/requirements.txt`
 - **Step 2:** Launch the application by running `AtamsAutogen.py` from the `Atams/Autogen` folder.
 - **Step 3:** Browse and select the completed Memory Map Table `.xlsx` file for the Node device being developed.
 - **Step 4:** Browse and select the Atams Node library path (`Atams/Node`) used by the Node C++ project. A folder named after the Memory Map will be generated at `Atams/Node/Maps/<MapName>/`, containing the Node-specific Memory Map and Data Block files.
@@ -198,40 +196,38 @@ Follow these steps to generate Memory Map files with the Atams Memory Map Genera
 - **Step 6:** Enter a name for the Memory Map. Names are converted to `PascalCase` with a `Map` prefix to form the top-level namespace in the generated C++ files (e.g. `Atams::MapExample`).
 - **Step 7:** Click *Generate*. Before writing any files, the tool checks whether a folder with the given Memory Map name already exists in either output directory. If a conflict is found, a warning popup will ask for confirmation before overwriting any files. Generation status is shown at the bottom of the application.
 
-> [!NOTE]  
->
+> [!NOTE]
 > Previously selected file paths are remembered between sessions.
 
-> [!TIP]  
->
+> [!TIP]
 > If the Hub and Node are being developed on separate machines, generate Memory Maps to local repositories and use version control to keep them in sync. The Bus Initialisation Process will fail safely if the Hub and Node Memory Maps are incompatible — see [The Bus Initialisation Process](#the-bus-initialisation-process).
 
 # Memory Map Access
 
 Once the Memory Map C++ files have been generated, they are ready to be used in the Node and Hub libraries.
 
-- **Full Map Access:** If a user file needs access to all variables from an Atams Memory Map, it should include the Map file from the associated Map folder found in either `Atams/Node/Maps` for Node projects, or `Atams/Hub/Maps` for Hub projects. 
+- **Full Map Access:** If a user file needs access to all variables from an Atams Memory Map, it should include the Map file from the associated Map folder found in either `Atams/Node/Maps` for Node projects, or `Atams/Hub/Maps` for Hub projects.
 
-    **Hub example:**
+  **Hub example:**
 
   ```cpp
   #include "Atams/Hub/Maps/MapExample/MapExample.hpp"
   ```
 
-    **Node example:**
+  **Node example:**
 
   ```cpp
   #include "Atams/Node/Maps/MapExample/MapExample.hpp"
   ```
 - **Limited Data Block Access:** If a user file only requires access to a specific Data Block, it should only include the associated Block file found in the associated Map folder.
 
-    **Hub example:**
+  **Hub example:**
 
   ```cpp
   #include "Atams/Hub/Maps/MapExample/BlockExample1.hpp"
   ```
 
-    **Node example:**
+  **Node example:**
 
   ```cpp
   #include "Atams/Node/Maps/MapExample/BlockExample1.hpp"
@@ -242,7 +238,7 @@ Once the Memory Map C++ files have been generated, they are ready to be used in 
   Atams::MapExample::BlockExample::VAR_EXAMPLE_1
   ```
 
-    This nested namespace access can result in long variable names. It is recommended to use `using namespace` to access the required Memory Map or Data Block where sensible. Extra care must be taken when using `using namespace` in files that directly, or indirectly, includes multiple Memory Map or Data Block headers. 
+  This nested namespace access can result in long variable names. It is recommended to use `using namespace` to access the required Memory Map or Data Block where sensible. Extra care must be taken when using `using namespace` in files that directly, or indirectly, includes multiple Memory Map or Data Block headers.
 
   ```cpp
   #include "Atams/Node/Maps/MapExample/BlockExample1.hpp"
@@ -263,8 +259,7 @@ Once the Memory Map C++ files have been generated, they are ready to be used in 
   Atams::write(VAR_EXAMPLE_1, variableToWrite);
   ```
 
-> [!CAUTION]   
->
+> [!CAUTION]
 > Block-only headers provide a loose access limit — the compiler warns if you reference an ID that doesn't exist in included Map or Data Block headers. When using `using namespace`, be cautious of hidden includes pulling in IDs from other Blocks or Maps. Always aim to use the provided enum IDs rather than raw `uint16_t` values; Atams will return an error if a variable ID is outside of the bounds of the entire Memory Map.
 
 # Node Library
@@ -285,7 +280,7 @@ Atams/Node/CommsCore/CommsPlatform.cpp
 
 **Step 2 — Include the Comms Core header and Memory Map**
 
-See [Includes & Core Setup](#includes--core-setup).
+See [Includes &amp; Core Setup](#includes--core-setup).
 
 ```cpp
 #include "Atams/Node/CommsCore/CommsCore.hpp"
@@ -326,7 +321,6 @@ if (Atams::getWatchdogFault())
 ```
 
 > [!NOTE]
->
 > **Dual-core setup:** Steps 1–5 apply to the comms core. On the application core, also complete `Atams/Node/AppCore/AppPlatform.hpp` and `AppPlatform.cpp`, include `Atams/Node/AppCore/AppCore.hpp`, and call `Atams::initAppCore` once before accessing any variables. Use `Atams::initCommsCore` in place of `initSingleCore` on the comms core. See [App Core (Dual-Core Only)](#app-core-dual-core-only).
 
 ### Includes & Core Setup
@@ -335,10 +329,10 @@ The Node library is compatible with single and dual-core micro-controllers. The 
 
 - **Memory Map Includes:**
 
-    Node library Memory Map files should be included from `Atams/Node/Maps`. See [Memory Map Access](#memory-map-access) for details.
-- **Single Core Includes:** 
+  Node library Memory Map files should be included from `Atams/Node/Maps`. See [Memory Map Access](#memory-map-access) for details.
+- **Single Core Includes:**
 
-    If the Atams Node library is used on a single core platform, all Node device functions become accessible with the following header include:
+  If the Atams Node library is used on a single core platform, all Node device functions become accessible with the following header include:
 
   ```cpp
   #include "Atams/Node/CommsCore/CommsCore.hpp"
@@ -348,15 +342,15 @@ The Node library is compatible with single and dual-core micro-controllers. The 
   <img height="500" src="https://atams.io/CommsCoreInclude.gif">
 </p>
 
-- **Dual-Core Includes:** 
+- **Dual-Core Includes:**
 
-    If a dual-core setup is used, user application-core files should include the following header:
+  If a dual-core setup is used, user application-core files should include the following header:
 
   ```cpp
   #include "Atams/Node/AppCore/AppCore.hpp"
   ```
 
-    Files running communications-core functions should include the following header:
+  Files running communications-core functions should include the following header:
 
   ```cpp
   #include "Atams/Node/CommsCore/CommsCore.hpp"
@@ -366,8 +360,8 @@ The Node library is compatible with single and dual-core micro-controllers. The 
 
 The majority of Node library functions return the following type:
 
-- **Atams::Error_t**  
-  This enum type is used to notify the user of any function errors.  
+- **Atams::Error_t**
+  This enum type is used to notify the user of any function errors.
   The following function included from `Atams/Shared/AtamsTypedefs.hpp` converts the error value into a human readable `const char *` string:
 
   ```cpp
@@ -378,35 +372,33 @@ The majority of Node library functions return the following type:
 
 - **Overview:**
 
-    The Comms Core is responsible for updating the Node's communications interface - allowing external Hub devices to access the Node's variable storage, and trigger Node processes. On single-core platforms, user application code can access the variable storage using the Comms Core setter and getter functions.
-    
-- **Initialisation:** 
+  The Comms Core is responsible for updating the Node's communications interface - allowing external Hub devices to access the Node's variable storage, and trigger Node processes. On single-core platforms, user application code can access the variable storage using the Comms Core setter and getter functions.
+- **Initialisation:**
 
-    The Comms Core should be initialised with the Memory Map generated for the device-in-development. During initialisation, the Memory Map is validated, before the default values are loaded into the Atams variable storage. If compatible values exist in non-volatile memory (NVM), they are restored - replacing the default values where applicable. If all checks pass, and the init function returns `Atams::ERROR_NONE`, the Comms Core is ready for operation. 
+  The Comms Core should be initialised with the Memory Map generated for the device-in-development. During initialisation, the Memory Map is validated, before the default values are loaded into the Atams variable storage. If compatible values exist in non-volatile memory (NVM), they are restored - replacing the default values where applicable. If all checks pass, and the init function returns `Atams::ERROR_NONE`, the Comms Core is ready for operation.
 
-    The NVM restoration status can be checked by passing a second Atams::Error_t variable by reference to the init functions. This error is separated from the main error return, so that the Node can continue to operate if non-volatile storage cannot be restored. Each stored variable is matched against the current Memory Map by name, so ordinary Memory Map changes - adding, removing, renaming, or retyping variables - do not prevent full restoration. Unaffected variables are still restored from non-volatile memory, while a renamed or retyped variable simply starts again from its default value. Restoration only fails outright if the stoƒred data itself was written by an incompatible version of the Atams library or if a Platform layer error occurs.
+  The NVM restoration status can be checked by passing a second Atams::Error_t variable by reference to the init functions. This error is separated from the main error return, so that the Node can continue to operate if non-volatile storage cannot be restored. Each stored variable is matched against the current Memory Map by name, so ordinary Memory Map changes - adding, removing, renaming, or retyping variables - do not prevent full restoration. Unaffected variables are still restored from non-volatile memory, while a renamed or retyped variable simply starts again from its default value. Restoration only fails outright if the stoƒred data itself was written by an incompatible version of the Atams library or if a Platform layer error occurs.
 
-    There are two versions of the Comms Core init function found in `Atams/Node/CommsCore.hpp`:
+  There are two versions of the Comms Core init function found in `Atams/Node/CommsCore.hpp`:
 
-    Single-core function:
+  Single-core function:
 
   ```cpp
   Atams::Error_t initSingleCore(const MemoryMap_t &memoryMap, Atams::Error_t &nvmError)
   ```
 
-    Dual-core function (Dual-core only):
+  Dual-core function (Dual-core only):
 
   ```cpp
   Atams::Error_t initCommsCore(const MemoryMap_t &memoryMap, Atams::Error_t &nvmError)
   ```
 
-> [!NOTE]  
->
+> [!NOTE]
 > The dual-core init function handles synchronisation with the App Core. The function will hang if the App Core init is never run or does not complete successfully.
 
 **Single-core initialisation example:**
 
-  ```cpp
+```cpp
 
   #include "Atams/Node/CommsCore/CommsCore.hpp"
   #include "Atams/Node/Maps/MapExample/MapExample.hpp"
@@ -433,17 +425,17 @@ The majority of Node library functions return the following type:
       printf("\n");
     }
   }
-  ```
+```
 
 <p align="center">
   <img height="500" src="https://atams.io/NodeInit.gif">
 </p>
 
-- **Setting and Getting Variables:** 
+- **Setting and Getting Variables:**
 
-    The Node library `Atams::getVar` and `Atams::setVar` functions can be used to read from, and write to, the Atams variable storage from the user application code. The functions will return an error if the Memory Map has not be initialised successfully, if the variable ID is outside of the Memory Map range, or if the template argument variable type does not match the type specified for the variable in the Memory Map. A return of `Atams::ERROR_NONE` indicates a successful transfer.
+  The Node library `Atams::getVar` and `Atams::setVar` functions can be used to read from, and write to, the Atams variable storage from the user application code. The functions will return an error if the Memory Map has not be initialised successfully, if the variable ID is outside of the Memory Map range, or if the template argument variable type does not match the type specified for the variable in the Memory Map. A return of `Atams::ERROR_NONE` indicates a successful transfer.
 
-    **Getter example:**
+  **Getter example:**
 
   ```cpp
   #include "Atams/Node/CommsCore/CommsCore.hpp"
@@ -461,11 +453,11 @@ The majority of Node library functions return the following type:
   }
   ```
 
-    <p align="center">
+  <p align="center">
     <img height="500" src="https://atams.io/NodeGetVar.gif">
     </p>
 
-    **Setter example:**
+  **Setter example:**
 
   ```cpp
   #include "Atams/Node/CommsCore/CommsCore.hpp"
@@ -487,17 +479,17 @@ The majority of Node library functions return the following type:
   <img height="500" src="https://atams.io/NodeSetVar.gif">
 </p>
 
-- **Communications Update:** 
+- **Communications Update:**
 
-    The Atams communications update functions look for, and process, all incoming Bus messages. A single Request Packet from an Atams Hub can include read and write requests for multiple Atams variables. When a Request Packet is received, it is stored for processing at the appropriate time. During processing, the Comms Core validates the request packet, writes received write data to the Atams variable storage, transfers read data from the variable storage into a Response packet, and transmits the Response packet back to the Hub at the appropriate time.
+  The Atams communications update functions look for, and process, all incoming Bus messages. A single Request Packet from an Atams Hub can include read and write requests for multiple Atams variables. When a Request Packet is received, it is stored for processing at the appropriate time. During processing, the Comms Core validates the request packet, writes received write data to the Atams variable storage, transfers read data from the variable storage into a Response packet, and transmits the Response packet back to the Hub at the appropriate time.
 
-    The polling communications update function can be used in polling application setups. It should be called as often as possible. The longer the delay between calls, the slower the potential response time of the Node device:
+  The polling communications update function can be used in polling application setups. It should be called as often as possible. The longer the delay between calls, the slower the potential response time of the Node device:
 
   ```cpp
   void updateCommsPolling(void);
   ```
 
-    The alternative blocking update function can be called from a RTOS thread. The function will block the calling thread while waiting to receive new packets. The calling thread priority should be set as high as possible for fast Node response times.
+  The alternative blocking update function can be called from a RTOS thread. The function will block the calling thread while waiting to receive new packets. The calling thread priority should be set as high as possible for fast Node response times.
 
   ```cpp
   void updateCommsBlocking(void);
@@ -511,13 +503,13 @@ The majority of Node library functions return the following type:
 
 Non-volatile memory (NVM) storage survives ordinary Memory Map changes. Each stored variable is matched against the current Memory Map by name — specifically, a hash of its Data Block name and Var Name (see [Memory Map Tables](#memory-map-tables)) — rather than by its position in the Memory Map. This means adding, removing, reordering, renaming, or retyping variables does not require a factory reset of the rest of the Node's stored data.
 
-| Memory Map Change  | Behaviour on next boot                                                                                                                            |
-| :------------------ | :-------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Variable unchanged   | Restored from non-volatile memory as normal.                                                                                                         |
-| Variable added       | Restored to its default value, the same as any variable seeing non-volatile memory for the first time.                                              |
-| Variable removed     | Its stored value is dropped and the space it used is reclaimed.                                                                                      |
-| Variable renamed     | Treated as one variable removed and a different variable added — its previous value is not carried over, and it restarts at its default value.      |
-| Variable retyped     | Restarts at its default value — a stored value can never be reinterpreted as a different type, even between types of the same size (e.g. `float` and `uint32_t`). |
+| Memory Map Change  | Behaviour on next boot                                                                                                                                                 |
+| :----------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Variable unchanged | Restored from non-volatile memory as normal.                                                                                                                           |
+| Variable added     | Restored to its default value, the same as any variable seeing non-volatile memory for the first time.                                                                 |
+| Variable removed   | Its stored value is dropped and the space it used is reclaimed.                                                                                                        |
+| Variable renamed   | Treated as one variable removed and a different variable added — its previous value is not carried over, and it restarts at its default value.                        |
+| Variable retyped   | Restarts at its default value — a stored value can never be reinterpreted as a different type, even between types of the same size (e.g. `float` and `uint32_t`). |
 
 Migration only affects the specific variables that changed — unrelated variables are restored normally, no matter how many other variables were added, removed, renamed, or retyped in the same update. After a boot that migrates any data, the Node automatically rewrites its non-volatile memory in the current Memory Map's format, so reclaimed space does not accumulate indefinitely.
 
@@ -527,56 +519,51 @@ Restoration only fails outright, resetting every variable to its default value, 
 
 - **Overview:**
 
-    For dual-core applications, the App Core hosts the user application code. Setter and getter functions allow the user application code to access the same variable storage as the Comms Core.
-- **Initialisation:** 
+  For dual-core applications, the App Core hosts the user application code. Setter and getter functions allow the user application code to access the same variable storage as the Comms Core.
+- **Initialisation:**
 
-    The App Core must be initialised using the same Memory Map as the Comms Core. The following function from `Atams/Node/AppCore/AppCore.hpp` is used to initialise the application core. The function will validate the provided Memory Map, and then perform a blocking wait until the Comms Core initialisation completes. The function will return `Atams::ERROR_NONE` if initialisation is successful.
+  The App Core must be initialised using the same Memory Map as the Comms Core. The following function from `Atams/Node/AppCore/AppCore.hpp` is used to initialise the application core. The function will validate the provided Memory Map, and then perform a blocking wait until the Comms Core initialisation completes. The function will return `Atams::ERROR_NONE` if initialisation is successful.
 
   ```cpp
   Atams::Error_t initAppCore(const MemoryMap_t &memoryMap);
   ```
 - **Setting and Getting Variables:**
 
-    The App Core `getVar` and `setVar` functions operate identically to the communications core versions. Atams handles variable storage locks to prevent race conditions from occurring if both cores attempt to access variables simultaneously.
+  The App Core `getVar` and `setVar` functions operate identically to the communications core versions. Atams handles variable storage locks to prevent race conditions from occurring if both cores attempt to access variables simultaneously.
 
 ### Platform Setup
 
-The Node library is written to maximise compatibility with different user application setups. This includes single or multi-threaded applications running on single or dual-core microcontrollers, alongside polling or event-driven communications peripheral setups. Atams provides platform files that contain all the required user constants, function declarations, and empty function definitions. The required platform function definitions change depending upon the users application setup. Comments are provided above each constant and function definition to help with implementation. 
+The Node library is written to maximise compatibility with different user application setups. This includes single or multi-threaded applications running on single or dual-core microcontrollers, alongside polling or event-driven communications peripheral setups. Atams provides platform files that contain all the required user constants, function declarations, and empty function definitions. The required platform function definitions change depending upon the users application setup. Comments are provided above each constant and function definition to help with implementation.
 
-- **Platform Files:** 
+- **Platform Files:**
 
   The following Node library files need to be completed by the user:
 
-  Single and dual-core:  
-  `Atams/Node/SharedPlatform.cpp`  
-  `Atams/Node/CommsCore/CommsPlatform.hpp`  
-  `Atams/Node/CommsCore/CommsPlatform.cpp`
+  Single and dual-core:`Atams/Node/SharedPlatform.cpp``Atams/Node/CommsCore/CommsPlatform.hpp``Atams/Node/CommsCore/CommsPlatform.cpp`
 
-  Dual-core only:  
-  `Atams/Node/AppCore/AppPlatform.hpp`  
-  `Atams/Node/AppCore/AppPlatform.cpp`
-- **Function Comments:** 
+  Dual-core only:`Atams/Node/AppCore/AppPlatform.hpp``Atams/Node/AppCore/AppPlatform.cpp`
+- **Function Comments:**
 
   The following tags are present in the `.cpp` file function comments to indicate when completion of the definition is required. Non-applicable function definitions can be left empty. It is recommended to cast any unused function arguments to `void` to avoid compiler warnings.
 
-| Comment Tag                        | Requirement Condition |
-| :--------------------------------- | :---------- |
-| ALL                                | Required for all platform setups. |
-| MULTI-THREAD                       | Required when Atams functions are used from multiple threads, and/or interrupt contexts, on the given core. |
-| DUAL-CORE                          | Required when Atams functions are used on multiple MCU cores. |
-| POLLING COMMS                      | Required when the platform hardware needs to be polled in order to receive incoming bytes. |
-| EVENT DRIVEN COMMS                 | Required when incoming bytes are received into an interrupt or event context separate from the context running the Atams comms update function. |
-| MULTI-THREAD + EVENT DRIVEN COMMS  | Required when Atams::updateCommsBlocking() is used in combination with an event driven receive setup. |
+| Comment Tag                       | Requirement Condition                                                                                                                           |
+| :-------------------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------- |
+| ALL                               | Required for all platform setups.                                                                                                               |
+| MULTI-THREAD                      | Required when Atams functions are used from multiple threads, and/or interrupt contexts, on the given core.                                     |
+| DUAL-CORE                         | Required when Atams functions are used on multiple MCU cores.                                                                                   |
+| POLLING COMMS                     | Required when the platform hardware needs to be polled in order to receive incoming bytes.                                                      |
+| EVENT DRIVEN COMMS                | Required when incoming bytes are received into an interrupt or event context separate from the context running the Atams comms update function. |
+| MULTI-THREAD + EVENT DRIVEN COMMS | Required when Atams::updateCommsBlocking() is used in combination with an event driven receive setup.                                           |
 
-- **Platform Locks:** 
+- **Platform Locks:**
 
   Lock implementations need not be recursive, as the library never acquires the same lock twice. Implementations that disable or mask interrupts must save the previous mask state on acquire and restore it on release, rather than unconditionally re-enabling. The saved state can be stored in a static variable, per comms peripheral ID for the comms buffer lock.
-- **Platform Byte Pre-Processing:** 
+- **Platform Byte Pre-Processing:**
 
   No pre-processing of incoming bytes is required at the platform level. All incoming bytes can be passed directly to Atams using the provided receive callback functions. The incoming bytes must be passed to Atams in order, and the same bytes should not be passed to Atams more than once.
-- **Platform Reception Methods:** 
+- **Platform Reception Methods:**
 
-  Atams packets are compatible with polling, character delimited, or idle line reception methods. If a user wants to use character delimited reception methods - the delimiter should be set to hex `0x00`. 
+  Atams packets are compatible with polling, character delimited, or idle line reception methods. If a user wants to use character delimited reception methods - the delimiter should be set to hex `0x00`.
 - **Shared Memory Configuration (Dual-Core Only):**
 
   `ATAMS_DUAL_CORE_SHARED_MEMORY_ATTRIBUTE` in `Atams/Node/SharedPlatform.hpp` places the inter-core shared structs into a dedicated memory section. The memory region targeted by this attribute must be configured as **non-cacheable** in the MPU (or equivalent) on both cores. If the region is cacheable, each core may read from its own locally cached copy rather than RAM.
@@ -587,8 +574,9 @@ The Node library is written to maximise compatibility with different user applic
   `enterConfigurationState()` should return `true` if the application is in a safe state to accept these operations, or `false` to defer them until the next Hub attempt. The application must remain in the safe state until `exitConfigurationState()` is called, which signals that the library will not trigger any further blocking operations or resets until config state is entered again.
 
 > [!WARNING]
->
 > Do not return `true` from `enterConfigurationState()` if blocking functions cannot be safely called, or if a Node reset at that moment would cause unacceptable behaviour in the application.
+
+  `resetNode()` must restart the Node as at power-on and must not return.
 
 ### Watchdog Fault Handling
 
@@ -603,11 +591,9 @@ This function is available from both the Comms Core and App Core — the same ca
 The watchdog counter is reset automatically each time a valid Hub message is received, so no user action is required to keep the watchdog fed during normal operation.
 
 > [!IMPORTANT]
->
 > The watchdog fault does **not** clear automatically when Hub communications resume. Once a fault is active, it persists until the Hub explicitly clears it. Use `NodeActions::beginClearWatchdogFault` / `updateClearWatchdogFault` from the Hub Library to perform the clear — see [Node Actions](#node-actions) in the Hub Library section. The `VAR_WATCHDOG_FAULT_ACTIVE` variable in the Universal Data Block is also set when a fault is active, allowing the Hub to detect the fault state on reconnection.
 
 > [!NOTE]
->
 > Set the watchdog period to `0` in the Node Configuration to disable the watchdog entirely. See [The Node Configuration Process](#the-node-configuration-process).
 
 ### Maximising Node Performance
@@ -626,7 +612,7 @@ The blocking variant (`Atams::updateCommsBlocking()`) suspends the calling threa
   <img height="500" src="https://atams.io/BusConstruction.gif">
 </p>
 
-The Hub library includes two key classes: a Node class, and a Bus class. 
+The Hub library includes two key classes: a Node class, and a Bus class.
 
 **Node Class:** The Hub device user code needs to construct a Node class instance for each physical Node connected to the Hub. The Node class public interfaces allow the user to set and get variables stored in a Node instances variable storage. It also allows users to control the method and frequency by which the variables are transferred to and from the variable storage on the physical Node device.
 
@@ -684,7 +670,7 @@ Atams::ProcessState_t state {Atams::PROCESS_IN_PROGRESS};
 
 error = bus.beginBusInitProcess();
 
-do    
+do  
 {
   state = bus.updateBusInitProcess(error); 
 }
@@ -745,7 +731,6 @@ node1.getVar(BlockExample::VAR_EXAMPLE_1, readValue); // using namespace Atams::
 ```
 
 > [!NOTE]
->
 > **Commissioning (Step 1):** The Node Configuration Process writes the Node's configuration to its non-volatile memory, so it only needs to be run once when commissioning a new Node device, or when a configuration change is required. It is not part of the normal operational flow.
 >
 > **Power-on setup (Steps 2–5):** These steps must be run every time the Hub is powered on or the Hub library is initialised.
@@ -758,7 +743,7 @@ The majority of Hub library functions return one of the two following types:
 
 - **Atams::Error_t**
 
-This enum type is used to notify the user of any function or process errors.  
+This enum type is used to notify the user of any function or process errors.
 The following function included from `Atams/Shared/AtamsTypedefs.hpp` converts the error value into a human readable `const char *` string:
 
 ```cpp
@@ -793,15 +778,14 @@ This enum type is returned from any Atams function that includes a polled update
 
 - **Memory Map Includes:**
 
-    Hub library Memory Map files should be included from `Atams/Hub/Maps`. See [Memory Map Access](#memory-map-access) for details.
+  Hub library Memory Map files should be included from `Atams/Hub/Maps`. See [Memory Map Access](#memory-map-access) for details.
 - **Node Access Includes:**
 
-    Files responsible for initialising or accessing a Node instance should include the following header:  
-  `Atams/Hub/Node.hpp`
+  Files responsible for initialising or accessing a Node instance should include the following header:`Atams/Hub/Node.hpp`
 - **Bus Control Includes:**
 
-    Files responsible for initialising and updating the Bus must include the following headers:  
-  `Atams/Hub/Node.hpp`  
+  Files responsible for initialising and updating the Bus must include the following headers:
+  `Atams/Hub/Node.hpp`
   `Atams/Hub/Bus.hpp`
 
 ### Bus Construction
@@ -1106,6 +1090,7 @@ void userFunc(void)
 - **When Changes Take Effect:**
 
   Each update cycle sends the requests that were set when it began. Changes made during a cycle are sent in the next one.
+
   - Write Stream values are taken from variable storage when the cycle begins.
   - Write Until Ack values are taken when the request is set, so call `setVar` first, or use `setWriteUntilAck`. Calling it again before the acknowledgement replaces the value, and the acknowledgement is always for the latest value.
   - If you rely on New Data Ready or Write Acknowledgement flags, clear them and change Request Patterns between cycles, or during a cycle only if the variable had no request when that cycle began.
@@ -1180,7 +1165,7 @@ void userFunc()
 
 ### Node Acknowledgement and New Data Ready Flags
 
-The Node class variable storage holds Write Acknowledgement and New Data Ready flags for each variable. If a Node device Response Packet acknowledged that data was written to a given variable, that variable's Write Acknowldgement Flag is set. If the Response Packet contained new variable data that was successfully copied into the Node instances variable storage, the New Data Ready Flag is set. 
+The Node class variable storage holds Write Acknowledgement and New Data Ready flags for each variable. If a Node device Response Packet acknowledged that data was written to a given variable, that variable's Write Acknowldgement Flag is set. If the Response Packet contained new variable data that was successfully copied into the Node instances variable storage, the New Data Ready Flag is set.
 
 The flags can be retrieved with the following functions:
 
@@ -1295,7 +1280,7 @@ Atams::Error_t stopStreamGetWriteAck(const uint16_t varID, bool &ackReceived);
 
 - **Processing Response Packets & Handling Errors:**
 
-  If the Sychronous Update Cycle completes successfully, each Node class instance linked to the Bus will contain a new Response Packet. The user can call the `Bus::processResponseBuffers` to trigger the processing of all Node Response Packets. If the function returns no errors, all the read values received from all the Node devices will be written to the Node class instances' variable storage, and the data ready and write acknowledgement flags will be set appropriately. If communications errors occured with any of the Nodes during the Bus Update Cycle, this function will return an error. 
+  If the Sychronous Update Cycle completes successfully, each Node class instance linked to the Bus will contain a new Response Packet. The user can call the `Bus::processResponseBuffers` to trigger the processing of all Node Response Packets. If the function returns no errors, all the read values received from all the Node devices will be written to the Node class instances' variable storage, and the data ready and write acknowledgement flags will be set appropriately. If communications errors occured with any of the Nodes during the Bus Update Cycle, this function will return an error.
 
   If `Bus::processResponseBuffers` returns an error, a communications failure occurred on one or more Nodes but the function does not identify which. Call `getBusError()` on each Node instance to find the affected Node and the specific failure — variable storage for that Node may not have been updated for that cycle. Bus errors are automatically cleared when `beginUpdateCycle` is next called, so check them before starting the next cycle.
 
@@ -1349,11 +1334,11 @@ Atams::Error_t stopStreamGetWriteAck(const uint16_t varID, bool &ackReceived);
 
 - **Aborted Responses:**
 
-  Most Bus errors — such as timeouts, framing errors, and checksum failures — are transient and indicate a communications issue that is likely to resolve on the next update cycle. One error type is more serious and warrants immediate attention: `ERROR_ABORTED_RESPONSE`.
+  Most Bus errors — such as timeouts, framing errors, and checksum failures — indicate a communications issue that is likely to resolve on the next update cycle. After a timeout error specifically, the Node may or may not have applied the request's writes. Timeouts on every Node in one cycle can also mean the Hub's receive buffer overflowed: check `Bus::getRxOverflowCount()`. One error type is more serious and warrants immediate attention: `ERROR_ABORTED_RESPONSE`.
 
   An aborted response means the Node received a Request Packet that passed framing and checksum validation, but encountered an error while parsing or validating its datagrams. The Node aborts its response at the point of the offending datagram and reports the error. This is distinct from a communications failure — the packet was received and decoded successfully, but its datagram content was invalid from the Node's perspective.
 
-  The most likely cause of an aborted response is a mismatch between the Hub and Node Memory Maps. If the Hub's Memory Map and the Node's Memory Map were not generated from the same source, the Hub may request access to a variable that does not exist on the Node, or attempt to write to a variable the Node considers read-only. The Bus Initialisation Process checks Memory Map compatibility — an aborted response in normal operation indicates that the Hub's Request Packet contains a datagram that shouldn't have been possible to construct. This points to a programming error rather than a transient communications issue. The exception is an abort with the error `ERROR_SYNC_COUNT`, which means the Node missed a packet during a Synchronous Update Cycle. This is a transient communications fault.
+  The most likely cause of an aborted response is a mismatch between the Hub and Node Memory Maps, such as the Hub requesting a variable the Node doesn't have. The Bus Initialisation Process checks Memory Map compatibility, so an aborted response in normal operation points to a programming error. The exception is `ERROR_SYNC_COUNT`, which just means the Node missed its Request Packet during a Synchronous Update Cycle.
 
   When `getBusError()` returns `ERROR_ABORTED_RESPONSE`, call `getAbortedResponseDetails()` on the same Node instance to retrieve the variable ID of the datagram that caused the abort and the specific error:
 
@@ -1364,20 +1349,21 @@ Atams::Error_t stopStreamGetWriteAck(const uint16_t varID, bool &ackReceived);
   ```cpp
   struct AbortedResponseDetails_t
   {
-    uint16_t       varID; // ID of the variable whose datagram triggered the abort; VAR_ID_NULL if not applicable
+    uint16_t       varID; // ID of the variable chwhose datagram triggered the abort; VAR_ID_NULL if not applicable
     Atams::Error_t error; // Reason the Node rejected the datagram
   };
   ```
 
   The `error` field will be one of the following:
 
-  | Error                          | varID            | Meaning                                                                                              |
-  | :----------------------------- | :--------------- | :--------------------------------------------------------------------------------------------------- |
-  | `ERROR_VAR_ID`                 | `VAR_ID_NULL`    | The datagram references a variable ID that does not exist in the Node's Memory Map.                  |
-  | `ERROR_ACCESS_INVALID`         | Offending var ID | The datagram requests write access to a variable the Node's Memory Map defines as read-only.         |
-  | `ERROR_RESPONSE_BUFFER_LENGTH` | `VAR_ID_NULL`    | The cumulative response to the Request Packet would exceed the Node's transmit buffer. No single datagram is identified as the cause. |
+  | Error                            | varID            | Meaning                                                                                                                               |
+  | :------------------------------- | :--------------- | :------------------------------------------------------------------------------------------------------------------------------------ |
+  | `ERROR_VAR_ID`                 | `VAR_ID_NULL`  | The datagram references a variable ID that does not exist in the Node's Memory Map.                                                   |
+  | `ERROR_ACCESS_INVALID`         | Offending var ID | The datagram requests write access to a variable the Node's Memory Map defines as read-only.                                          |
+  | `ERROR_RESPONSE_BUFFER_LENGTH` | `VAR_ID_NULL`  | The cumulative response to the Request Packet would exceed the Node's transmit buffer. No single datagram is identified as the cause. |
 
   **Example:**
+
 
   ```cpp
   #include "Atams/Hub/Node.hpp"
@@ -1420,7 +1406,6 @@ Atams::Error_t stopStreamGetWriteAck(const uint16_t varID, bool &ackReceived);
   ```
 
 > [!WARNING]
->
 > An aborted response during normal operation indicates a serious configuration error — most likely a Hub/Node Memory Map mismatch. Verify that both sides were generated from the same Memory Map source and that the Bus Initialisation Process completed successfully. Do not suppress or ignore this error.
 
 - **Fatal Request Packet Errors**
@@ -1497,7 +1482,7 @@ Atams::Error_t stopStreamGetWriteAck(const uint16_t varID, bool &ackReceived);
   ```
 - **Updating the Single Node Update Cycle:**
 
-  The `Atams::ProcessState_t runSingleNodeUpdateCycle(Atams::Error_t &error, Atams::Node &node)` function is used to update the Single Node Update Cycle. Unlike the Synchronous and Asynchronous Bus Update Cycles, the Single Node function will return Atams::PROCESS_ERROR if any communications errors occur. The `processResponseBuffers` function is not required for the Single Node Update, and is called internally.
+  The `Atams::ProcessState_t runSingleNodeUpdateCycle(Atams::Error_t &error)` function is used to update the Single Node Update Cycle, for the Node passed to `beginSingleNodeUpdateCycle`. Unlike the Synchronous and Asynchronous Bus Update Cycles, the Single Node function will return Atams::PROCESS_ERROR if any communications errors occur. The `processResponseBuffers` function is not required for the Single Node Update, and is called internally.
 
   If the Single Node Update Cycle returns Atams::PROCESS_COMPLETE, all the read values received from the selected Node device will be written to the Node class instances' variable storage, and the data ready and write acknowledgement flags will be set appropriately.
 
@@ -1521,7 +1506,7 @@ Atams::Error_t stopStreamGetWriteAck(const uint16_t varID, bool &ackReceived);
 
     do 
     {
-      processState = bus.runSingleNodeUpdateCycle(error, node1);
+      processState = bus.runSingleNodeUpdateCycle(error);
     }
     while (processState == Atams::PROCESS_IN_PROGRESS);
   }
@@ -1539,32 +1524,30 @@ Include the following header to use `NodeActions`:
 
 - **Construction:**
 
-    `NodeActions` uses a default constructor and requires no arguments. A single instance can be used to drive one process at a time across any Node on the Bus.
+  `NodeActions` uses a default constructor and requires no arguments. A single instance can be used to drive one process at a time across any Node on the Bus.
 
   ```cpp
   static Atams::NodeActions nodeActions;
   ```
 - **How it interleaves with the Bus Update Cycle:**
 
-    `NodeActions` processes are polled incrementally — call a `NodeActions` update function (e.g. `updateStoreAll`) each Bus Update Cycle until it returns `Atams::PROCESS_COMPLETE` or `Atams::PROCESS_ERROR`. At least one Bus Update Cycle that began after the previous call must complete before the next call, but multiple cycles can safely pass since response flags persist until cleared, so `NodeActions` can equally be driven from a slower loop or a separate context. Only one `NodeActions` process can be active at a time per `NodeActions` instance; to run processes on two Nodes concurrently, two separate `NodeActions` instances are required. Only one process may run on a given Node at a time, across all instances.
-
+  `NodeActions` processes are polled incrementally — call a `NodeActions` update function (e.g. `updateStoreAll`) each Bus Update Cycle until it returns `Atams::PROCESS_COMPLETE` or `Atams::PROCESS_ERROR`. At least one Bus Update Cycle that began after the previous call must complete before the next call, but multiple cycles can safely pass since response flags persist until cleared, so `NodeActions` can equally be driven from a slower loop or a separate context. Only one `NodeActions` process can be active at a time per `NodeActions` instance; to run processes on two Nodes concurrently, two separate `NodeActions` instances are required. Only one process may run on a given Node at a time, across all instances.
 - **Sharing the Request Packet:**
 
-    Apart from `beginReadMultiVarsOrdered`, `NodeActions` processes only use the Universal Block, and clear every Universal Block request on their Node when they complete, fail or are aborted. Do not make your own Universal Block requests on a Node while a process runs on it. `beginReadMultiVarsOrdered` stops only the reads it set, so avoid its variable range until it finishes. User requests on other variables remain active while a process runs. Calling `clearAllRequestPatterns()` also removes the requests of any running process, causing it to fail; use `clearRequestPatterns(firstVarID, lastVarID)` to clear only a range of variables.
-
+  Apart from `beginReadMultiVarsOrdered`, `NodeActions` processes only use the Universal Block, and clear every Universal Block request on their Node when they complete, fail or are aborted. Do not make your own Universal Block requests on a Node while a process runs on it. `beginReadMultiVarsOrdered` stops only the reads it set, so avoid its variable range until it finishes. User requests on other variables remain active while a process runs. Calling `clearAllRequestPatterns()` also removes the requests of any running process, causing it to fail; use `clearRequestPatterns(firstVarID, lastVarID)` to clear only a range of variables.
 - **Aborting a Process:**
 
-    `abort(error)` ends any running process with `Atams::PROCESS_ERROR` and the given error, and removes its requests. Nothing is sent to the Node, so use it only when the Bus can no longer be updated (e.g. the port has closed). A Node left mid-process may still be in the configuration state.
-    
+  `abort(error)` ends any running process with `Atams::PROCESS_ERROR` and the given error, and removes its requests. Nothing is sent to the Node, so use it only when the Bus can no longer be updated (e.g. the port has closed). A Node left mid-process may still be in the configuration state.
 - **NVM Storage Operations:**
 
-    All three storage operations share the same begin function. The update function called determines the operation performed.
+  All three storage operations share the same begin function. The update function called determines the operation performed.
 
-    | Operation | Update Function | Description |
-  | :-------- | :-------------- | :---------- |
-  | Store All | `updateStoreAll(error)` | Saves all NVM-flagged variables to non-volatile memory on the Node. |
-  | Restore All | `updateRestoreAll(error)` | Restores all variables to their factory default values, including the Universal Block. User variables take effect immediately; the restored Node ID and Bus settings take effect after the Node is reset. |
-  | Restore User Blocks | `updateRestoreUserBlocks(error)` | Restores only user-defined Data Block variables to their factory default values, leaving the Universal Block unchanged. |
+  | Operation           | Update Function                    | Description                                                                                                                                                                                               |
+  | :------------------ | :--------------------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+  | Store All           | `updateStoreAll(error)`          | Saves all NVM-flagged variables to non-volatile memory on the Node.                                                                                                                                       |
+  | Restore All         | `updateRestoreAll(error)`        | Restores all variables to their factory default values, including the Universal Block. User variables take effect immediately; the restored Node ID and Bus settings take effect after the Node is reset. |
+  | Restore User Blocks | `updateRestoreUserBlocks(error)` | Restores only user-defined Data Block variables to their factory default values, leaving the Universal Block unchanged.                                                                                   |
+
 
   ```cpp
   Atams::Error_t        error {Atams::ERROR_NONE};
@@ -1577,7 +1560,14 @@ Include the following header to use `NodeActions`:
   ```
 - **Node Reset:**
 
-    Triggers a software reset on the target Node device. After a successful reset, the Node will reinitialise and the Bus Initialisation Process should be run before resuming normal Bus Update Cycles.
+  Triggers a software reset on the target Node device. After a successful reset, the Node will reinitialise and the Bus Initialisation Process should be run before resuming normal Bus Update Cycles.
+
+  The process completes once the Node responds after restarting, within `HubPlatform::NODE_RESET_TIMEOUT`. The Node restarts with its stored Node ID and bitrate, so changes that were not stored are lost. Errors:
+
+  | Error                      | Cause                                                                                                       |
+  | :------------------------- | :---------------------------------------------------------------------------------------------------------- |
+  | `ERROR_NODE_RESET_FAILED`  | The Node did not restart: the reset request did not reach it, or its `NodePlatform::resetNode()` returned. The Node is taken out of configuration state. |
+  | `ERROR_PROCESS_TIMEOUT`    | The Node did not respond within the timeout: it restarts too slowly, or came back with a different Node ID or bitrate. |
 
   ```cpp
   nodeActions.beginResetNode(node1);
@@ -1587,7 +1577,7 @@ Include the following header to use `NodeActions`:
   ```
 - **Clear Watchdog Fault:**
 
-    Clears an active watchdog fault on the target Node. The fault does not clear automatically when Hub communications resume — this process must be run explicitly after reconnection. See [Watchdog Fault Handling](#watchdog-fault-handling) for details of the Node-side watchdog behaviour.
+  Clears an active watchdog fault on the target Node. The fault does not clear automatically when Hub communications resume — this process must be run explicitly after reconnection. See [Watchdog Fault Handling](#watchdog-fault-handling) for details of the Node-side watchdog behaviour.
 
   ```cpp
   nodeActions.beginClearWatchdogFault(node1);
@@ -1597,40 +1587,39 @@ Include the following header to use `NodeActions`:
   ```
 - **Individual Configuration Changes:**
 
-    The Node Configuration Process (run via `Bus`) sets all configuration values in a single operation. For cases where only one value needs to change after initial commissioning, `NodeActions` provides individual setters that can be used without running the full process:
+  The Node Configuration Process (run via `Bus`) sets all configuration values in a single operation. For cases where only one value needs to change after initial commissioning, `NodeActions` provides individual setters that can be used without running the full process:
 
-    | Process | Begin Function | Update Function |
-  | :------ | :------------- | :-------------- |
-  | Change Node ID | `beginSetNodeID(node, newID)` | `updateSetNodeID(error)` |
-  | Change Bitrate | `beginSetBitrate(node, bitrateOption)` | `updateSetBitrate(error)` |
+  | Process                | Begin Function                             | Update Function                    |
+  | :--------------------- | :----------------------------------------- | :--------------------------------- |
+  | Change Node ID         | `beginSetNodeID(node, newID)`            | `updateSetNodeID(error)`         |
+  | Change Bitrate         | `beginSetBitrate(node, bitrateOption)`   | `updateSetBitrate(error)`        |
   | Change Watchdog Period | `beginSetWatchdogPeriod(node, periodMs)` | `updateSetWatchdogPeriod(error)` |
 
 > [!NOTE]
->
 > Configuration changes are written to non-volatile memory on the Node and persist between power cycles. If the Node ID is changed, the Node class instance must be updated to match using `Node::setNodeID`, and the Bus Initialisation Process should be re-run.
 
 ### Platform Setup
 
-Atams provides platform files that contain all the required user constants, function declarations, and empty function definitions. The required platform function definitions change depending upon the users application setup. Comments are provided above each constant and function definition to help with implementation. 
+Atams provides platform files that contain all the required user constants, function declarations, and empty function definitions. The required platform function definitions change depending upon the users application setup. Comments are provided above each constant and function definition to help with implementation.
 
 - **Platform Files:** The following Hub library files need to be completed by the user:
 
-    `Atams/Hub/Platform.hpp`
+  `Atams/Hub/Platform.hpp`
 
-    `Atams/Hub/Platform.cpp`
+  `Atams/Hub/Platform.cpp`
 - **Function Comments:** The following tags are present in the `.cpp` file function comments to indicate when completion of the definition is required. Non-applicable function definitions can be left empty. It is recommended to cast any unused function arguments to `void` to avoid compiler warnings.
 
-| Comment Tag                        | Requirement Condition |
-| :--------------------------------- | :---------- |
-| ALL                                | Required for all platform setups. |
-| MULTI-THREAD                       | Required when Atams functions are used from multiple threads, and/or interrupt contexts. |
-| POLLING COMMS                      | Required when the platform hardware needs to be polled in order to receive incoming bytes. |
-| EVENT DRIVEN COMMS                 | Required when incoming bytes are received into an interrupt or event context separate from the context running the Atams comms update function. |
-| BLOCKING BUS UPDATE                | Required when blocking Bus Update Cycles functions are used. |
+| Comment Tag         | Requirement Condition                                                                                                                           |
+| :------------------ | :---------------------------------------------------------------------------------------------------------------------------------------------- |
+| ALL                 | Required for all platform setups.                                                                                                               |
+| MULTI-THREAD        | Required when Atams functions are used from multiple threads, and/or interrupt contexts.                                                        |
+| POLLING COMMS       | Required when the platform hardware needs to be polled in order to receive incoming bytes.                                                      |
+| EVENT DRIVEN COMMS  | Required when incoming bytes are received into an interrupt or event context separate from the context running the Atams comms update function. |
+| BLOCKING BUS UPDATE | Required when blocking Bus Update Cycles functions are used.                                                                                    |
 
 - **Platform Locks:** Lock implementations need not be recursive, as the library never acquires the same lock twice. Each `Platform::MemoryLock` instance must have its own underlying lock - for example, give each instance its own mutex rather than having every instance use one shared global mutex. Implementations that disable or mask interrupts must save the previous mask state on acquire and restore it on release, rather than unconditionally re-enabling. The saved state can be stored in the lock object.
 - **Platform Byte Pre-Processing:** No pre-processing of incoming bytes is required at the platform level. All incoming bytes can be passed directly to Atams using the provided receive callback functions. The incoming bytes must be passed to Atams in order, and the same bytes should not be passed to Atams more than once.
-- **Platform Reception Methods:** Atams packets are compatible with polling, character delimited, or idle line reception methods. If a user wants to use character delimited reception methods - the delimiter should be set to hex `0x00`. 
+- **Platform Reception Methods:** Atams packets are compatible with polling, character delimited, or idle line reception methods. If a user wants to use character delimited reception methods - the delimiter should be set to hex `0x00`.
 
 ### Maximising Hub Performance
 
@@ -1642,7 +1631,7 @@ The blocking variants (`runUpdateCycleSyncBlocking`, `runUpdateCycleAsyncBlockin
 
 Internal, non-public-facing implementation files for the Node and Hub libraries are located in their respective `Developer` subfolders:
 
-`Atams/Node/Developer/`  
+`Atams/Node/Developer/`
 `Atams/Hub/Developer/`
 
 New internal files should be placed here rather than in the library root, to keep the public API areas clear.

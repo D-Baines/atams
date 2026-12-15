@@ -101,6 +101,7 @@ static const char * const s_faultNames[NUMBER_OF_FAULTS] =
   /* [FAULT_SYNC_COUNT       ] = */ "previous sync count",
   /* [FAULT_CORRUPT_COBS     ] = */ "corrupt COBS",
   /* [FAULT_TOO_SHORT        ] = */ "too short",
+  /* [FAULT_DUPLICATE        ] = */ "duplicate",
   /* [FAULT_STRAY_BYTE       ] = */ "stray byte",
   /* [FAULT_BAD_VAR_ID       ] = */ "bad var ID",
   /* [FAULT_BAD_ACCESS       ] = */ "bad access",
@@ -123,8 +124,8 @@ static const char * const INVALID_FAULT_NAME {"invalid fault"};
  * @param  messageType Atams::MessageType_t value from the packet header, or
  *                     Atams::MESSAGE_UNKNOWN if the header could not be read.
  *
- * @return true for FAULT_DROP, FAULT_CORRUPT_CRC, FAULT_SYNC_COUNT and FAULT_STRAY_BYTE
- *         on any packet. FAULT_BAD_VAR_ID, FAULT_BAD_ACCESS and FAULT_BAD_COMMAND on
+ * @return true for FAULT_DROP, FAULT_CORRUPT_CRC, FAULT_SYNC_COUNT, FAULT_CORRUPT_COBS,
+ *         FAULT_TOO_SHORT, FAULT_DUPLICATE and FAULT_STRAY_BYTE on any packet. FAULT_BAD_VAR_ID, FAULT_BAD_ACCESS and FAULT_BAD_COMMAND on
  *         requests (REQUEST and REQUEST_SYNCED) and RESPONSE. FAULT_RESPONSE_TOO_LONG on
  *         requests. FAULT_BAD_ERROR_CODE on ABORT_RESPONSE. FAULT_SYNC_NODE_ID on SYNC.
  *         false otherwise, and for FAULT_NONE and values outside Fault_t.
@@ -138,16 +139,17 @@ bool isFaultApplicable(const Fault_t fault, const uint8_t messageType)
 
   switch (fault)
   {
-    case FAULT_DROP:        /* Fall-through */
-    case FAULT_CORRUPT_CRC: /* Fall-through */
+    case FAULT_DROP:         /* Fall-through */
+    case FAULT_CORRUPT_CRC:  /* Fall-through */
     case FAULT_SYNC_COUNT:   /* Fall-through */
     case FAULT_CORRUPT_COBS: /* Fall-through */
     case FAULT_TOO_SHORT:    /* Fall-through */
+    case FAULT_DUPLICATE:    /* Fall-through */
     case FAULT_STRAY_BYTE:
       applicable = true;
       break;
-    case FAULT_BAD_VAR_ID:  /* Fall-through */
-    case FAULT_BAD_ACCESS:  /* Fall-through */
+    case FAULT_BAD_VAR_ID:   /* Fall-through */
+    case FAULT_BAD_ACCESS:   /* Fall-through */
     case FAULT_BAD_COMMAND:
       applicable = (request || response);
       break;
@@ -965,6 +967,13 @@ Fault_t Router::applyFault(Transmission &transmission, const Fault_t fault, uint
     case FAULT_TOO_SHORT:
       if (!cutBelowHeaderLength(transmission.bytes)) appliedFault = FAULT_NONE;
       break;
+    case FAULT_DUPLICATE:
+    {
+      const std::vector<uint8_t> originalBytes {transmission.bytes};
+
+      transmission.bytes.insert(transmission.bytes.end(), originalBytes.begin(), originalBytes.end());
+      break;
+    }
     default:
       if (!applyContentFault(transmission.bytes, fault, varID)) appliedFault = FAULT_NONE;
       break;

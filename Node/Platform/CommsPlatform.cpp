@@ -427,15 +427,16 @@ void setBitrate(const Atams::BitrateOption_t bitrateOption)
  * @brief   Reset the system.
  *
  * @details Function will be called when an Atams Hub device requests a node reset.
- *          This function should not return, the system should reset immediately.
- *
- * @return  Reset status - should return Atams::ERROR_PLATFORM if reset fails.
+ *          The system must restart immediately, as at power-on, and this function must
+ *          not return. A Node that must not be reset should refuse configuration state
+ *          entry instead. If this function returns, the Node stays in configuration state
+ *          and the Hub's reset process ends with Atams::ERROR_NODE_RESET_FAILED.
  *
  * @note    ATAMS PLATFORM REQUIREMENT - ALL
  */
-Atams::Error_t resetNode(void)
+void resetNode(void)
 {
-  return (Atams::ERROR_PLATFORM);
+
 }
 
 } } /* End Namespace - Atams::NodePlatform */

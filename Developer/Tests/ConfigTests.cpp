@@ -346,9 +346,10 @@ static bool resetPointReached(const ResetPoint_t resetPoint)
 
 /**
  * @brief Run the config process, power cycling the Node once, between packets, when the
- *        process reaches resetPoint. Check the process fails rather than hanging or
- *        completing, and that after a further power cycle the Node holds the new config
- *        only if it was stored before the reset.
+ *        process reaches resetPoint. Check the process does not hang, fails if the reset
+ *        lost the new config and completes if it was already stored, and that after a
+ *        further power cycle the Node holds the new config only if it was stored before
+ *        the reset.
  */
 static void checkConfigWithNodeReset(const AtamsTestHarness::Mode_t mode, const ResetPoint_t resetPoint)
 {
@@ -394,8 +395,17 @@ static void checkConfigWithNodeReset(const AtamsTestHarness::Mode_t mode, const 
   }
 
   HARNESS_CHECK(nodeReset);
-  HARNESS_CHECK_EQ(state, Atams::PROCESS_ERROR);
-  HARNESS_CHECK(error != Atams::ERROR_NONE);
+
+  if (resetPoint == ResetPoint_t::STORED)
+  {
+    HARNESS_CHECK_EQ(state, Atams::PROCESS_COMPLETE);
+    HARNESS_CHECK_EQ(error, Atams::ERROR_NONE);
+  }
+  else
+  {
+    HARNESS_CHECK_EQ(state, Atams::PROCESS_ERROR);
+    HARNESS_CHECK(error != Atams::ERROR_NONE);
+  }
 
   /* Nothing the Hub sent after the reset changes the config the Node boots with */
   static_cast<void>(powerCycleNode());
@@ -416,8 +426,9 @@ void testConfigNodeResetAfterApply(const AtamsTestHarness::Mode_t mode)
 }
 
 /**
- * @brief The config process fails when the Node power cycles after storing the new config
- *        but before the process finishes, and the Node boots with the new config.
+ * @brief The config process completes when the Node power cycles after storing the new
+ *        config but before the process exits config state, and the Node boots with the
+ *        new config.
  */
 void testConfigNodeResetAfterStore(const AtamsTestHarness::Mode_t mode)
 {

@@ -66,7 +66,7 @@ constexpr uint16_t NODE_NUMBER_OF_VARS {Atams::MAX_NUMBER_OF_VARS};
 /** @brief Larger than the harness Node's, so the Node's limit is the one applied */
 constexpr uint16_t MAX_BUS_PACKET_SIZE {128U};
 
-/** @brief The recommended minimum of 3 * MAX_BUS_PACKET_SIZE */
+/** @brief Kept small so that tests can overflow it */
 constexpr uint16_t CIRCULAR_BUFFER_SIZE {3U * MAX_BUS_PACKET_SIZE};
 
 /** @brief Lowered from typical hardware values; only tests that target timeouts should hit them */
@@ -77,6 +77,9 @@ constexpr uint32_t BUS_TRANSMIT_TIMEOUT {50U};
 
 /** @brief Harness NVM operations are instant, so this only matters for tests that target it */
 constexpr uint64_t NVM_STORAGE_TIMEOUT {1000U};
+
+/** @brief Lowered from typical hardware values; only tests that target timeouts should hit them */
+constexpr uint32_t NODE_RESET_TIMEOUT {1000U};
 
 /*************************************************************************************/
 /* PUBLIC CLASSES                                                                    */

@@ -270,9 +270,10 @@ Atams::ProcessState_t NodeActions::updateConfigStateExit(Atams::Error_t &error)
       break;
     case ConfigExitState::CHECK_STATUS_PRE:
       stepError = node.stopStreamGetVarIfDataReady(BlockUniversal::VAR_CONFIGURATION_STATUS, configState);
-      if      (stepError)                                         process.terminate(stepError);
-      else if (configState != Atams::CONFIGURATION_STATUS_ACTIVE) process.terminate(Atams::ERROR_CONFIGURATION_STATE_INACTIVE);
-      else                                                        process.specificState = ConfigExitState::WRITE_PASSCODE;
+      if      (stepError)                                                               process.terminate(stepError);
+      else if ((configState == Atams::CONFIGURATION_STATUS_INACTIVE) && !applyChanges_) process.setProcessComplete();
+      else if (configState != Atams::CONFIGURATION_STATUS_ACTIVE)                       process.terminate(Atams::ERROR_CONFIGURATION_STATE_INACTIVE);
+      else                                                                              process.specificState = ConfigExitState::WRITE_PASSCODE;
       break;
     case ConfigExitState::WRITE_PASSCODE:
       stepError = node.clearAckSetWriteStream(BlockUniversal::VAR_CONFIGURATION_PASSKEY, configPasskey);
@@ -352,6 +353,8 @@ Atams::ProcessState_t NodeActions::updateResetNode(Atams::Error_t &error)
 
   Node                  &node            {*process.nodePtr};
   Atams::ProcessState_t  subProcessState {Atams::PROCESS_IN_PROGRESS};
+  uint8_t                configState     {Atams::CONFIGURATION_STATUS_ACTIVE};
+  uint32_t               currentTime     {HubPlatform::getMillis()};
   Atams::Error_t         stepError       {Atams::ERROR_NONE};
 
   switch (process.specificState)
@@ -371,8 +374,31 @@ Atams::ProcessState_t NodeActions::updateResetNode(Atams::Error_t &error)
       break;
     case ResetNodeState::WRITE_PASSCODE:
       subProcessState = updatePasscodeWrite(stepError);
-      if      (subProcessState == Atams::PROCESS_COMPLETE) process.setProcessComplete();
-      else if (subProcessState == Atams::PROCESS_ERROR)    cancelConfigProcess(process, stepError);
+      if (subProcessState != Atams::PROCESS_IN_PROGRESS)
+      {
+        stepError = node.clearDataReadySetReadStream(BlockUniversal::VAR_CONFIGURATION_STATUS);
+        if (stepError)
+        {
+          cancelConfigProcess(process, stepError);
+        }
+        else
+        {
+          process.prevEventTime = currentTime;
+          process.specificState = ResetNodeState::CONFIRM_RESET;
+        }
+      }
+      break;
+    case ResetNodeState::CONFIRM_RESET:
+      if (node.getVarIfDataReady(BlockUniversal::VAR_CONFIGURATION_STATUS, configState) == Atams::ERROR_NONE)
+      {
+        if      (configState == Atams::CONFIGURATION_STATUS_INACTIVE) process.setProcessComplete();
+        else if (configState == Atams::CONFIGURATION_STATUS_ACTIVE  ) cancelConfigProcess(process, Atams::ERROR_NODE_RESET_FAILED);
+        else                                                          process.terminate(Atams::ERROR_NODE_RESET_FAILED);
+      }
+      else if ((currentTime - process.prevEventTime) > HubPlatform::NODE_RESET_TIMEOUT)
+      {
+        process.terminate(Atams::ERROR_PROCESS_TIMEOUT);
+      }
       break;
     case ResetNodeState::CANCEL_CONFIG:
       updateCancelConfigState(process);

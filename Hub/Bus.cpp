@@ -361,7 +361,7 @@ Atams::ProcessState_t Bus::updateBusInitProcess(Atams::Error_t &error)
   /* Cycle error not checked here - missed responses are expected (e.g. during flash writes) and handled by the
      sub-processes, which report the Node's bus error from the cycle if data they need never arrives */
   if ((initState != Bus::InitState::START                                                        ) &&
-      (runSingleNodeUpdateCycleCore(stepError, *initNodePtr, false) == Atams::PROCESS_IN_PROGRESS) )
+      (runSingleNodeUpdateCycleCore(stepError, false) == Atams::PROCESS_IN_PROGRESS) )
   {
     error = process.getError();
     return (processState); /* Early Return */
@@ -661,16 +661,14 @@ Atams::ProcessState_t Bus::runUpdateCycleAsyncBlocking(Atams::Error_t &error)
  * until the update cycle completes or an error occurs. Each call advances the internal state machine by a single step,
  * such as sending a request, waiting for a response with a timeout, or processing a received response.
  *
- * For single-node updates, the Bus sends a request packet to the specified Node, waits for and processes its response,
- * and then completes the cycle.
+ * For single-node updates, the Bus sends a request packet to the Node passed to @ref Bus::beginSingleNodeUpdateCycle,
+ * waits for and processes its response, and then completes the cycle.
  *
  * This function operates in non-blocking (polling) mode. To block the calling thread while waiting for packet transmissions
  * and responses, use @ref Bus::runSingleNodeUpdateCycleBlocking instead.
  *
  * @param error Reference to an @c Atams::Error_t variable. If the process state becomes @c Atams::ProcessState::ERROR,
  *              this will be set to the error that caused the failure; otherwise, it will be set to @c Atams::ERROR_NONE.
- * @param node  Reference to the @c Node instance being updated. This must be the same @c Node passed to
- *              @ref Bus::beginSingleNodeUpdateCycle.
  *
  * @return The current @c Atams::ProcessState_t of the update cycle:
  *         - @c PROCESS_IN_PROGRESS: Update is ongoing and this function should be called again.
@@ -679,9 +677,9 @@ Atams::ProcessState_t Bus::runUpdateCycleAsyncBlocking(Atams::Error_t &error)
  *
  * @note The update cycle must be started by calling @ref Bus::beginSingleNodeUpdateCycle before calling this function.
  */
-Atams::ProcessState_t Bus::runSingleNodeUpdateCycle(Atams::Error_t &error, Atams::Node &node)
+Atams::ProcessState_t Bus::runSingleNodeUpdateCycle(Atams::Error_t &error)
 {
-  return (stopReceiveOnProcessExit(runSingleNodeUpdateCycleCore(error, node, false)));
+  return (stopReceiveOnProcessExit(runSingleNodeUpdateCycleCore(error, false)));
 }
 
 /**
@@ -696,8 +694,6 @@ Atams::ProcessState_t Bus::runSingleNodeUpdateCycle(Atams::Error_t &error, Atams
  *
  * @param error Reference to an @c Atams::Error_t variable. If the process state becomes @c Atams::PROCESS_ERROR,
  *              this will be set to the error that caused the failure; otherwise, it will be set to @c Atams::ERROR_NONE.
- * @param node  Reference to the @c Node instance being updated. This must be the same @c Node passed to
- *              @ref Bus::beginSingleNodeUpdateCycle.
  *
  * @return The current @c Atams::ProcessState_t of the update cycle:
  *         - @c PROCESS_IN_PROGRESS: Update is ongoing and this function should be called again.
@@ -706,9 +702,9 @@ Atams::ProcessState_t Bus::runSingleNodeUpdateCycle(Atams::Error_t &error, Atams
  *
  * @note The update cycle must be started by calling @ref Bus::beginSingleNodeUpdateCycle before calling this function.
  */
-Atams::ProcessState_t Bus::runSingleNodeUpdateCycleBlocking(Atams::Error_t &error, Atams::Node &node)
+Atams::ProcessState_t Bus::runSingleNodeUpdateCycleBlocking(Atams::Error_t &error)
 {
-  return (stopReceiveOnProcessExit(runSingleNodeUpdateCycleCore(error, node, true)));
+  return (stopReceiveOnProcessExit(runSingleNodeUpdateCycleCore(error, true)));
 }
 
 /**
@@ -754,6 +750,19 @@ Atams::Error_t Bus::processResponseBuffers(void)
   }
 
   return (firstError);
+}
+
+/**
+ * @brief  Gets the number of received byte blocks dropped because the Bus receive buffer was full.
+ *
+ * @return The overflow count since the Bus was constructed.
+ *
+ * @note   An overflow shows up as Node response timeouts. If this count rises, increase
+ *         HubPlatform::CIRCULAR_BUFFER_SIZE or call the update cycle more often.
+ */
+uint32_t Bus::getRxOverflowCount(void)
+{
+  return (circularBuffer_.getOverflowCount());
 }
 
 /**
@@ -837,8 +846,8 @@ Atams::ProcessState_t Bus::updateSetNodeConfigProcess(Atams::Error_t &error)
 
   /* Cycle error not checked here - missed responses are expected (e.g. during flash writes) and handled by the
      sub-processes, which report the Node's bus error from the cycle if data they need never arrives */
-  if ((configUpdateState != Bus::ConfigUpdateState::START                           ) &&
-      (runSingleNodeUpdateCycleCore(stepError, dummyNode_, false) == Atams::PROCESS_IN_PROGRESS) )
+  if ((configUpdateState != Bus::ConfigUpdateState::START               ) &&
+      (runSingleNodeUpdateCycleCore(stepError, false) == Atams::PROCESS_IN_PROGRESS) )
   {
     error = process.getError();
     return (processState); /* Early Return */
@@ -917,6 +926,8 @@ Atams::ProcessState_t Bus::runUpdateCycleSyncCore(Atams::Error_t &error, const b
   switch (updateState)
   {
     case Bus::UpdateState::SEND_REQUESTS:
+      circularBuffer_.discardContents();
+
       txResult = pollForRequestTransmit(*activeNodePtr, process, Atams::MESSAGE_REQUEST_SYNCED, blocking);
 
       /* A skipped Node still hears the Sync Packet and sends a sync mismatch abort, so it doesn't hold up response collection */
@@ -1006,21 +1017,30 @@ Atams::ProcessState_t Bus::runUpdateCycleAsyncCore(Atams::Error_t &error, const 
   return (processState);
 }
 
-Atams::ProcessState_t Bus::runSingleNodeUpdateCycleCore(Atams::Error_t &error, Atams::Node &node, const bool blocking)
+Atams::ProcessState_t Bus::runSingleNodeUpdateCycleCore(Atams::Error_t &error, const bool blocking)
 {
-  Bus::ProcessHandler<Bus::UpdateState> &process             {singleNodeUpdateProcessHandler_};
-  const Atams::ProcessState_t           &processState        {process.getProcessState()};
-  Bus::UpdateState                      &updateState         {process.specificState};
-  NodeCallbackHandler                   &nodeCallbackHandler {node};
-  Bus::PollResult                        rxPollResult        {Bus::PollResult::WAITING};
-  Bus::TransmitResult                    txResult            {Bus::TransmitResult::WAITING};
+  Bus::ProcessHandler<Bus::UpdateState> &process       {singleNodeUpdateProcessHandler_};
+  const Atams::ProcessState_t           &processState  {process.getProcessState()};
+  Bus::UpdateState                      &updateState   {process.specificState};
+  Atams::Node                          *&activeNodePtr {process.activeNodePtr};
+  Bus::PollResult                        rxPollResult  {Bus::PollResult::WAITING};
+  Bus::TransmitResult                    txResult      {Bus::TransmitResult::WAITING};
+
+  /* Nothing to progress - report the stored state without the null check below overwriting it */
+  if (processState != Atams::PROCESS_IN_PROGRESS)
+  {
+    error = process.getError();
+    return (processState); /* Early Return */
+  }
+
+  if (activeNodePtr == nullptr) process.terminate(Atams::ERROR_NULLPTR);
 
   HubPlatform::BusPeripheral::update();
 
   switch (updateState)
   {
     case Bus::UpdateState::SEND_REQUESTS:
-      txResult = pollForRequestTransmit(node, process, Atams::MESSAGE_REQUEST, blocking);
+      txResult = pollForRequestTransmit(*activeNodePtr, process, Atams::MESSAGE_REQUEST, blocking);
 
       /* No other Node to carry on with, so a skipped request ends the cycle */
       if      (txResult == Bus::TransmitResult::SENT   ) updateState = Bus::UpdateState::COLLECT_RESPONSES;
@@ -1028,13 +1048,13 @@ Atams::ProcessState_t Bus::runSingleNodeUpdateCycleCore(Atams::Error_t &error, A
       break;
 
     case Bus::UpdateState::COLLECT_RESPONSES:
-      rxPollResult = pollForResponse(&node, process, blocking);
+      rxPollResult = pollForResponse(activeNodePtr, process, blocking);
 
       if (rxPollResult != Bus::PollResult::WAITING)
       {
-        nodeCallbackHandler.processResponseBuffer();
+        static_cast<NodeCallbackHandler&>(*activeNodePtr).processResponseBuffer();
 
-        const Atams::Error_t busError {node.getBusError()};
+        const Atams::Error_t busError {activeNodePtr->getBusError()};
 
         if (busError) process.terminate(busError);
         else          process.setProcessComplete();
@@ -1272,6 +1292,9 @@ Bus::TransmitResult Bus::pollForSyncTransmit(Bus::ProcessHandlerBase &process, c
     process.terminate(Atams::ERROR_ENCODE);
     return (Bus::TransmitResult::FAILED); /* Early Return */
   }
+
+  /* Nodes respond only to the Sync Packet, so the buffer holds only the Hub's own echoes until it is sent */
+  circularBuffer_.discardContents();
 
   return (doTransmit(process) ? Bus::TransmitResult::SENT : Bus::TransmitResult::FAILED);
 }

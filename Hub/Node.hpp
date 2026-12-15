@@ -218,14 +218,6 @@ public NodeCallbackHandler
 
   void deinit(void);
 
-  #if (DEVELOPER_TOOLS == true)
-  void injectBusError(const Atams::Error_t errorToInject, 
-                      const Atams::VarID_t readOnlyVarID,
-                      Atams::VarID_t      &varIDUsed);   
-  
-  void clearInjectedBusError(const Atams::Error_t errorToClear, const Atams::VarID_t readOnlyVarID);
-  #endif
-
   private:
 
   /*-- Private Typedefs -------------------------------------------------------------*/

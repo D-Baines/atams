@@ -75,6 +75,7 @@ struct ChannelResponse
   uint16_t             index            {0U};
   bool                 aborted          {false};
   uint8_t              activeSyncCount  {0U};
+  bool                 answered         {false};
   uint8_t              encodedBuffer[NodePlatform::MAX_BUS_PACKET_SIZE];
   uint16_t             encodedLength    {0U};
 
@@ -84,6 +85,7 @@ struct ChannelResponse
     index            = 0U;
     aborted          = false;
     activeSyncCount  = 0U;
+    answered         = false;
     memset(encodedBuffer, 0U, sizeof(encodedBuffer));
     encodedLength    = 0U;
   }
@@ -273,10 +275,17 @@ static void abortResponseSyncMismatch(ChannelResponse &response, const uint8_t s
   abortResponse(response, Atams::ERROR_SYNC_COUNT, Atams::VAR_ID_NULL);
 }
 
+static bool isSyncCountAnswered(const ChannelResponse &response, const uint8_t syncCount)
+{
+  return ((response.answered == true) && (response.activeSyncCount == syncCount));
+}
+
 static void sendResponsePacket(const NodePlatform::CommsPeripheralID_t commsChannel,
                                ChannelResponse                        &response,
                                const Atams::MessageType_t              messageType)
 {
+  response.answered = true;
+
   /* Atams relies on fast, up-to-date responses, so a response is dropped rather than queued while the
      previous transmission is still in progress. Encoding now would overwrite the bytes being sent. */
   if (NodePlatform::transmitReady(commsChannel) == false)
@@ -506,7 +515,7 @@ static void processEncodedMeshPacket(const NodePlatform::CommsPeripheralID_t com
     switch (messageType)
     {
       case MESSAGE_REQUEST:
-        if (packetNodeID == localNodeID)
+        if ((packetNodeID == localNodeID) && (isSyncCountAnswered(response, packetSyncCount) == false))
         {
           processRequestPacket(response, s_decodedPacket, s_decodedLength);
           sendResponsePacket(commsChannel, response, Atams::MESSAGE_RESPONSE);
@@ -516,7 +525,9 @@ static void processEncodedMeshPacket(const NodePlatform::CommsPeripheralID_t com
         if (packetNodeID == localNodeID) copyRequestToSyncPacket(syncPacket, s_decodedPacket, s_decodedLength);
         break;
       case MESSAGE_SYNC:
-        if ((packetNodeID == NODE_ID_NULL) && (s_decodedLength == PACKET_HEADER_SIZE))
+        if ((packetNodeID                                   == NODE_ID_NULL      ) &&
+            (s_decodedLength                                == PACKET_HEADER_SIZE) &&
+            (isSyncCountAnswered(response, packetSyncCount) == false             ) )
         {
           /* Without the pending check, a stored request from 256 cycles ago would match the wrapped sync count and be processed again */
           if ((syncPacket.pending                   == true           ) &&

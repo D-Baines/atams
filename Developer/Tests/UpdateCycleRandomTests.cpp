@@ -145,7 +145,7 @@ static constexpr uint32_t CHUNKING_SEED      {0x43484E4BU};
 static constexpr uint16_t MAX_CHUNK_LENGTH   {16U};
 static constexpr uint32_t UPDATE_CYCLE_COUNT {5000U};
 
-static constexpr uint32_t FAULT_CYCLE_COUNT {300U};
+static constexpr uint32_t FAULT_CYCLE_COUNT {500U};
 static constexpr uint32_t TOTAL_CYCLE_COUNT {UPDATE_CYCLE_COUNT + FAULT_CYCLE_COUNT};
 
 /* High enough that every fault type hits every packet type within FAULT_CYCLE_COUNT,
@@ -504,45 +504,40 @@ static void setAbortExpected(ExpectedNodeResult_t &expected, const Atams::Error_
  * @brief Work out what each Node's cycle should give from the faults injected in it, and
  *        count the packets among them that every Node counts as a CRC or framing error.
  *
- * @details The Hub gets no reply it accepts from a Node, ERROR_RESPONSE_TIMEOUT, when the
- *          SYNC packet is faulted in any way, or the Node's REQUEST, RESPONSE or
- *          ABORT_RESPONSE is dropped, corrupted (CRC, COBS or cut short) or given the
- *          previous cycle's sync count:
- *          a Node replies with the sync count it received, and the Hub drops a reply with
- *          an old count as late. A timeout outranks every other result.
+ * @details Goes through the faults the router injected this cycle and decides, for each
+ *          Node, the bus error the Hub should report and whether the Node should have
+ *          applied its request. A SYNC packet fault affects every Node; any other fault
+ *          affects only the Node its packet was for. Faults that stop a packet arriving
+ *          give a timeout, content faults give the error of the check that rejects the
+ *          packet, and duplicated packets change nothing. The previous cycle's SYNC packet
+ *          fault is needed because a request it left unprocessed can still run this cycle.
  *
- *          A content fault in a request makes the Node abort with that fault's error. A
- *          REQUEST_SYNCED that is dropped, corrupted or given the previous sync count
- *          leaves the Node with no request matching the SYNC packet's count, so it aborts
- *          with ERROR_SYNC_COUNT. A content fault in the abort response gives
- *          ERROR_ABORT_FAILURE instead. A content fault in a RESPONSE gives the error of
- *          the Hub's check that catches it.
- *
- *          A Node applies its request unless the request never reached it intact, it
- *          aborted, or the SYNC packet was faulted. An Async REQUEST given the previous
- *          sync count is still applied, as only Sync requests are checked against a count.
- *          So is a REQUEST_SYNCED given the previous sync count when the SYNC packet was
- *          too, as the two counts still match.
- *
- * @param expectedResults         Set to each Node's expected result, by Node index.
- * @param crcErrorPacketCount     Increased by the number of corrupt CRC packets.
- * @param framingErrorPacketCount Increased by the number of corrupt COBS and cut short packets.
+ * @param previousSyncPacketFaulted True if the previous cycle's SYNC packet was faulted.
+ * @param expectedResults           Set to each Node's expected result, by Node index.
+ * @param crcErrorPacketCount       Increased by the number of corrupt CRC packets.
+ * @param framingErrorPacketCount   Increased by the number of corrupt COBS and cut short packets.
+ * @param syncPacketFaulted         Set to true if this cycle's SYNC packet was faulted.
  */
 static void getExpectedResults(const std::vector<AtamsTestHarness::InjectedFault_t> &injectedFaults,
                                const CycleContext_t                                 &context,
+                               const bool                                            previousSyncPacketFaulted,
                                std::vector<ExpectedNodeResult_t>                    &expectedResults,
                                uint32_t                                             &crcErrorPacketCount,
-                               uint32_t                                             &framingErrorPacketCount)
+                               uint32_t                                             &framingErrorPacketCount,
+                               bool                                                 &syncPacketFaulted)
 {
   AtamsTestHarness::Fault_t syncPacketFault                 {AtamsTestHarness::FAULT_NONE};
   std::vector<bool>         timedOut                        (NUMBER_OF_TEST_NODES, false);
   std::vector<bool>         abortFailed                     (NUMBER_OF_TEST_NODES, false);
   std::vector<bool>         requestSyncedGivenPreviousCount (NUMBER_OF_TEST_NODES, false);
+  std::vector<bool>         requestSyncedLost               (NUMBER_OF_TEST_NODES, false);
 
   expectedResults.assign(NUMBER_OF_TEST_NODES, ExpectedNodeResult_t{});
 
   for (const AtamsTestHarness::InjectedFault_t &injectedFault : injectedFaults)
   {
+    if (injectedFault.fault == AtamsTestHarness::FAULT_DUPLICATE) continue;
+
     const bool framingFault {(injectedFault.fault == AtamsTestHarness::FAULT_CORRUPT_COBS) ||
                              (injectedFault.fault == AtamsTestHarness::FAULT_TOO_SHORT   ) };
 
@@ -582,6 +577,7 @@ static void getExpectedResults(const std::vector<AtamsTestHarness::InjectedFault
 
           expected.requestApplied                    = false;
           requestSyncedGivenPreviousCount[nodeIndex] = (injectedFault.fault == AtamsTestHarness::FAULT_SYNC_COUNT);
+          requestSyncedLost[nodeIndex]               = (contentFault == false);
           break;
 
         case Atams::MESSAGE_RESPONSE:
@@ -601,16 +597,19 @@ static void getExpectedResults(const std::vector<AtamsTestHarness::InjectedFault
     }
   }
 
-  const bool syncPacketFaulted {syncPacketFault != AtamsTestHarness::FAULT_NONE};
+  syncPacketFaulted = (syncPacketFault != AtamsTestHarness::FAULT_NONE);
 
   for (uint16_t nodeIndex {0U}; nodeIndex < NUMBER_OF_TEST_NODES; nodeIndex++)
   {
     ExpectedNodeResult_t &expected {expectedResults[nodeIndex]};
 
-    const bool syncCountsMatch {(syncPacketFault == AtamsTestHarness::FAULT_SYNC_COUNT) &&
-                                requestSyncedGivenPreviousCount[nodeIndex]               };
+    const bool syncCountsMatch       {(syncPacketFault == AtamsTestHarness::FAULT_SYNC_COUNT) &&
+                                      requestSyncedGivenPreviousCount[nodeIndex]               };
+    const bool leftoverRequestMayRun {previousSyncPacketFaulted                               &&
+                                      (syncPacketFault == AtamsTestHarness::FAULT_SYNC_COUNT) &&
+                                      requestSyncedLost[nodeIndex]                             };
 
-    if (syncPacketFaulted) expected.requestApplied = syncCountsMatch;
+    if (syncPacketFaulted) expected.requestApplied = (syncCountsMatch || leftoverRequestMayRun);
 
     if      (syncPacketFaulted || timedOut[nodeIndex]) expected.busError = Atams::ERROR_RESPONSE_TIMEOUT;
     else if (abortFailed[nodeIndex])                   expected.busError = Atams::ERROR_ABORT_FAILURE;
@@ -1102,12 +1101,13 @@ void testUpdateCycleRandom(const AtamsTestHarness::Mode_t mode)
                        Atams::ERROR_NONE);
   }
 
-  CycleContext_t                    context                 {&router, 0U, "none", 0U};
-  std::vector<ExpectedNodeResult_t> expectedResults         (NUMBER_OF_TEST_NODES);
-  std::vector<NodeSnapshot>         snapshots               (NUMBER_OF_TEST_NODES);
-  uint32_t                          crcErrorPacketCount     {0U};
-  uint32_t                          framingErrorPacketCount {0U};
-  FaultCounts_t                     faultCounts             {};
+  CycleContext_t                    context                   {&router, 0U, "none", 0U};
+  std::vector<ExpectedNodeResult_t> expectedResults           (NUMBER_OF_TEST_NODES);
+  std::vector<NodeSnapshot>         snapshots                 (NUMBER_OF_TEST_NODES);
+  uint32_t                          crcErrorPacketCount       {0U};
+  uint32_t                          framingErrorPacketCount   {0U};
+  bool                              previousSyncPacketFaulted {false};
+  FaultCounts_t                     faultCounts               {};
 
   for (uint32_t cycle {1U}; cycle <= (TOTAL_CYCLE_COUNT + 1U); cycle++)
   {
@@ -1151,7 +1151,12 @@ void testUpdateCycleRandom(const AtamsTestHarness::Mode_t mode)
 
     const std::vector<AtamsTestHarness::InjectedFault_t> injectedFaults {router.getInjectedFaults()};
 
-    getExpectedResults(injectedFaults, context, expectedResults, crcErrorPacketCount, framingErrorPacketCount);
+    bool syncPacketFaulted {false};
+
+    getExpectedResults(injectedFaults, context, previousSyncPacketFaulted, expectedResults,
+                       crcErrorPacketCount, framingErrorPacketCount, syncPacketFaulted);
+
+    previousSyncPacketFaulted = syncPacketFaulted;
     countInjectedFaults(injectedFaults, faultCounts);
 
     requireErrorInCycle(processError, getFirstExpectedBusError(expectedResults), context, "processResponseBuffers()");
@@ -1171,6 +1176,8 @@ void testUpdateCycleRandom(const AtamsTestHarness::Mode_t mode)
 
   /* Every fault type hit every packet type, so the run tested each error path */
   checkFaultCoverage(faultCounts);
+
+  HARNESS_CHECK_EQ(bus.getRxOverflowCount(), 0U);
 
   for (uint16_t nodeIndex {0U}; nodeIndex < NUMBER_OF_TEST_NODES; nodeIndex++)
   {

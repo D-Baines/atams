@@ -106,6 +106,24 @@ void attachAndInitNode(AtamsTestHarness::Router &router)
 }
 
 /**
+ * @brief Add one Node to the Bus, with its Hub Node using hubMemoryMap and the Node library
+ *        initialised with the test map, then add the Node library to the loop.
+ */
+void setUpOneNodeBus(AtamsTestHarness::Router         &router,
+                     AtamsTestHarness::StepLoop       &loop,
+                     Atams::Bus                       &bus,
+                     Atams::Node                      &hubNode,
+                     const Atams::Node::MemoryMap_t   &hubMemoryMap)
+{
+  attachAndInitNode(router);
+
+  HARNESS_REQUIRE_EQ(hubNode.init(hubMemoryMap),  Atams::ERROR_NONE);
+  HARNESS_REQUIRE_EQ(bus.addNodeToBus(hubNode),   Atams::ERROR_NONE);
+
+  loop.addNode(Atams::updateCommsPolling, Atams::updateCommsBlocking);
+}
+
+/**
  * @brief Power cycle the plain Node library copy: reset its hardware with
  *        NodePlatform::resetNode(), which stops any transmission part way, then
  *        re-initialise the library, which restores the kept NVM. Polling mode only, as a
@@ -117,7 +135,7 @@ Atams::Error_t powerCycleNode(void)
 {
   Atams::Error_t nvmError {Atams::ERROR_NONE};
 
-  HARNESS_REQUIRE_EQ(Atams::NodePlatform::resetNode(), Atams::ERROR_NONE);
+  Atams::NodePlatform::resetNode();
 
   HARNESS_REQUIRE_EQ(Atams::initSingleCore(getNodeTestMap(), nvmError), Atams::ERROR_NONE);
 
@@ -360,12 +378,12 @@ Atams::ProcessState_t runUpdateCycle(Atams::Bus                  &bus,
 
     switch (cycleFunction)
     {
-      case UPDATE_CYCLE_SYNC:                 state = bus.runUpdateCycleSync(error);                        break;
-      case UPDATE_CYCLE_SYNC_BLOCKING:        state = bus.runUpdateCycleSyncBlocking(error);                break;
-      case UPDATE_CYCLE_ASYNC:                state = bus.runUpdateCycleAsync(error);                       break;
-      case UPDATE_CYCLE_ASYNC_BLOCKING:       state = bus.runUpdateCycleAsyncBlocking(error);               break;
-      case UPDATE_CYCLE_SINGLE_NODE:          state = bus.runSingleNodeUpdateCycle(error, hubNode);         break;
-      case UPDATE_CYCLE_SINGLE_NODE_BLOCKING: state = bus.runSingleNodeUpdateCycleBlocking(error, hubNode); break;
+      case UPDATE_CYCLE_SYNC:                 state = bus.runUpdateCycleSync(error);               break;
+      case UPDATE_CYCLE_SYNC_BLOCKING:        state = bus.runUpdateCycleSyncBlocking(error);       break;
+      case UPDATE_CYCLE_ASYNC:                state = bus.runUpdateCycleAsync(error);              break;
+      case UPDATE_CYCLE_ASYNC_BLOCKING:       state = bus.runUpdateCycleAsyncBlocking(error);      break;
+      case UPDATE_CYCLE_SINGLE_NODE:          state = bus.runSingleNodeUpdateCycle(error);         break;
+      case UPDATE_CYCLE_SINGLE_NODE_BLOCKING: state = bus.runSingleNodeUpdateCycleBlocking(error); break;
 
       default:
         HARNESS_FAIL("runUpdateCycle() given an invalid cycle function");

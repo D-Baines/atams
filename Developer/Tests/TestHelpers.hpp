@@ -78,6 +78,12 @@ void attachNode(AtamsTestHarness::Router &router);
 
 void attachAndInitNode(AtamsTestHarness::Router &router);
 
+void setUpOneNodeBus(AtamsTestHarness::Router         &router,
+                     AtamsTestHarness::StepLoop       &loop,
+                     Atams::Bus                       &bus,
+                     Atams::Node                      &hubNode,
+                     const Atams::Node::MemoryMap_t   &hubMemoryMap);
+
 Atams::Error_t powerCycleNode(void);
 
 TestNodeDevices_t addTestNodes(AtamsTestHarness::Router   &router,

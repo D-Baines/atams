@@ -67,7 +67,9 @@ constexpr uint16_t MAX_BUS_PACKET_SIZE {Atams::MINIMUM_MAXIMUM_BUS_PACKET_SIZE};
 /**
 *  @brief The circular buffer size used for receiving Atams packets.
 *         Must hold MAX_BUS_PACKET_SIZE plus all bytes that can arrive between two Bus update calls
-*         (bus bytes per second x longest update gap). A few KB suits most applications.
+*         (bus bytes per second x longest update gap). A Synchronous Update Cycle's responses arrive
+*         back to back, so more than (NUMBER_OF_NODES_PER_BUS + 1) x MAX_BUS_PACKET_SIZE is never needed.
+*         A few KB suits most applications.
 */
 constexpr uint16_t CIRCULAR_BUFFER_SIZE {1024U};
 
@@ -91,6 +93,12 @@ constexpr uint32_t BUS_TRANSMIT_TIMEOUT {100U};
 *          Atams::Node device completes a non-volatile memory storage task in milliseconds.
 */
 constexpr uint64_t NVM_STORAGE_TIMEOUT {5000U};
+
+/**
+*   @brief The maximum time period for an Atams::Bus object to wait for an Atams::Node device
+*          to restart and respond after a Node reset is requested, in milliseconds.
+*/
+constexpr uint32_t NODE_RESET_TIMEOUT {5000U};
 
 /*************************************************************************************/
 /* PUBLIC CLASSES                                                                    */

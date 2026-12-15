@@ -38,7 +38,6 @@
 #include "Hub/Bus.hpp"
 #include "Hub/Node.hpp"
 #include "Maps/Hub/MapTest/MapTest.hpp"
-#include "Node/CommsCore/CommsCore.hpp"
 #include "Node/Developer/FramingConstants.hpp"
 #include "TestHelpers.hpp"
 #include "TestNodeInterface.hpp"
@@ -98,24 +97,6 @@ static constexpr GenInfoMismatch_t GEN_INFO_MISMATCHES[]
 /*************************************************************************************/
 /* PRIVATE FUNCTION DEFINITIONS                                                      */
 /*************************************************************************************/
-
-/**
- * @brief Add one Node to the Bus, with its Hub Node using hubMemoryMap and the Node library
- *        initialised with the test map, then add the Node library to the loop.
- */
-static void setUpOneNodeBus(AtamsTestHarness::Router         &router,
-                            AtamsTestHarness::StepLoop       &loop,
-                            Atams::Bus                       &bus,
-                            Atams::Node                      &hubNode,
-                            const Atams::Node::MemoryMap_t   &hubMemoryMap)
-{
-  attachAndInitNode(router);
-
-  HARNESS_REQUIRE_EQ(hubNode.init(hubMemoryMap),  Atams::ERROR_NONE);
-  HARNESS_REQUIRE_EQ(bus.addNodeToBus(hubNode),   Atams::ERROR_NONE);
-
-  loop.addNode(Atams::updateCommsPolling, Atams::updateCommsBlocking);
-}
 
 /**
  * @brief Check Bus init completes and leaves the Hub Node with the Node's packet limit.

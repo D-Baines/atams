@@ -131,11 +131,13 @@ private HubPlatform::BusPeripheral
 
   Atams::ProcessState_t runUpdateCycleAsyncBlocking(Atams::Error_t &error);
 
-  Atams::ProcessState_t runSingleNodeUpdateCycle(Atams::Error_t &error, Atams::Node &node);
+  Atams::ProcessState_t runSingleNodeUpdateCycle(Atams::Error_t &error);
 
-  Atams::ProcessState_t runSingleNodeUpdateCycleBlocking(Atams::Error_t &error, Atams::Node &node);
+  Atams::ProcessState_t runSingleNodeUpdateCycleBlocking(Atams::Error_t &error);
 
   Atams::Error_t processResponseBuffers(void);
+
+  uint32_t getRxOverflowCount(void);
 
   Atams::Error_t beginSetNodeConfigProcess(const Atams::NodeConfig_t &userConfig);
 
@@ -282,7 +284,7 @@ private HubPlatform::BusPeripheral
 
   Atams::ProcessState_t runUpdateCycleAsyncCore(Atams::Error_t &error, const bool blocking);
 
-  Atams::ProcessState_t runSingleNodeUpdateCycleCore(Atams::Error_t &error, Atams::Node &node, const bool blocking);
+  Atams::ProcessState_t runSingleNodeUpdateCycleCore(Atams::Error_t &error, const bool blocking);
 
   void validateNodeUniversalBlock(Node &node);
 

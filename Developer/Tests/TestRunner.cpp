@@ -110,6 +110,12 @@ void testWatchdogClear(const AtamsTestHarness::Mode_t mode);
 void testWatchdogClearWhileInactive(const AtamsTestHarness::Mode_t mode);
 void testWatchdogStoreDoesNotTrip(const AtamsTestHarness::Mode_t mode);
 
+/* UpdateCycleTests.cpp */
+void testUpdateCycleBeginInProgress(const AtamsTestHarness::Mode_t mode);
+void testUpdateCycleNodeNotOnBus(const AtamsTestHarness::Mode_t mode);
+void testUpdateCycleStrayRunDuringProcess(const AtamsTestHarness::Mode_t mode);
+void testUpdateCycleStrayRunAfterComplete(const AtamsTestHarness::Mode_t mode);
+
 /* UpdateCycleRandomTests.cpp */
 void testUpdateCycleRandom(const AtamsTestHarness::Mode_t mode);
 
@@ -193,6 +199,12 @@ static int32_t runTests(void)
   runTest("WatchdogClear",                   &testWatchdogClear,                   MODE_POLLING);
   runTest("WatchdogClearWhileInactive",      &testWatchdogClearWhileInactive,      MODE_POLLING);
   runTest("WatchdogStoreDoesNotTrip",        &testWatchdogStoreDoesNotTrip,        MODE_POLLING);
+
+  /* Update cycle guards, one Node */
+  runTest("UpdateCycleBeginInProgress",       &testUpdateCycleBeginInProgress,       MODE_POLLING);
+  runTest("UpdateCycleNodeNotOnBus",          &testUpdateCycleNodeNotOnBus,          MODE_POLLING);
+  runTest("UpdateCycleStrayRunDuringProcess", &testUpdateCycleStrayRunDuringProcess, MODE_POLLING);
+  runTest("UpdateCycleStrayRunAfterComplete", &testUpdateCycleStrayRunAfterComplete, MODE_POLLING);
 
   /* Several Nodes, given their IDs with the config process */
   runTest("BusInitAllTestNodes", &testBusInitAllTestNodes, MODE_POLLING);

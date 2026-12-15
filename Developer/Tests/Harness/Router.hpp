@@ -68,15 +68,16 @@ enum Fault_t: uint8_t
   FAULT_SYNC_COUNT   = 3U, /* Sync count reduced by one, as a packet from the previous cycle would have, with a valid CRC */
   FAULT_CORRUPT_COBS = 4U, /* First COBS code byte set to point past the frame's end, so the frame fails COBS decode */
   FAULT_TOO_SHORT    = 5U, /* Packet cut to one byte shorter than a packet header, in a valid COBS frame */
+  FAULT_DUPLICATE    = 6U, /* Packet put on the bus twice, back to back in one transmission, as a retransmission would */
 
   /* Content faults: the packet is changed and re-encoded with a valid CRC. Only picked once setContentFaultInfo() is given vars */
-  FAULT_STRAY_BYTE         = 6U,  /* One byte appended */
-  FAULT_BAD_VAR_ID         = 7U,  /* Request: read of the first var ID past the map appended. Response: write ack of it appended */
-  FAULT_BAD_ACCESS         = 8U,  /* Request: write to a read-only var appended. Response: write ack of a read-only var appended */
-  FAULT_BAD_COMMAND        = 9U,  /* A datagram for a read-only var with a command no access or access response uses appended */
-  FAULT_RESPONSE_TOO_LONG  = 10U, /* Datagrams replaced with reads, just enough that the response would not fit the Node's own packet limit */
-  FAULT_BAD_ERROR_CODE     = 11U, /* Abort response error set to the first value past the Atams errors */
-  FAULT_SYNC_NODE_ID       = 12U, /* SYNC Node ID changed from NODE_ID_NULL */
+  FAULT_STRAY_BYTE         = 7U,  /* One byte appended */
+  FAULT_BAD_VAR_ID         = 8U,  /* Request: read of the first var ID past the map appended. Response: write ack of it appended */
+  FAULT_BAD_ACCESS         = 9U,  /* Request: write to a read-only var appended. Response: write ack of a read-only var appended */
+  FAULT_BAD_COMMAND        = 10U, /* A datagram for a read-only var with a command no access or access response uses appended */
+  FAULT_RESPONSE_TOO_LONG  = 11U, /* Datagrams replaced with reads, just enough that the response would not fit the Node's own packet limit */
+  FAULT_BAD_ERROR_CODE     = 12U, /* Abort response error set to the first value past the Atams errors */
+  FAULT_SYNC_NODE_ID       = 13U, /* SYNC Node ID changed from NODE_ID_NULL */
   NUMBER_OF_FAULTS
 };
 
