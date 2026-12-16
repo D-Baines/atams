@@ -272,7 +272,8 @@ void testConfigVersionMismatch(const AtamsTestHarness::Mode_t mode)
   Atams::Error_t             error {Atams::ERROR_NONE};
   std::vector<uint32_t>      nodeVarBits;
 
-  addConnectedTestNode(router, loop);
+  const AtamsTestHarness::DeviceID_t nodeDevice {addConnectedTestNode(router, loop)};
+
   setRouterContentFaultInfo(router);
 
   HARNESS_REQUIRE_EQ(Atams::TestNodeInterface::get().getAllVarBits(nodeVarBits), Atams::ERROR_NONE);
@@ -283,7 +284,7 @@ void testConfigVersionMismatch(const AtamsTestHarness::Mode_t mode)
 
   for (const Atams::VarID_t versionVarID : VERSION_VAR_IDS)
   {
-    HARNESS_REQUIRE(router.setReadValueOverride(versionVarID, flipFirstValueBit(nodeVarBits[versionVarID])));
+    HARNESS_REQUIRE(router.setReadValueOverride(nodeDevice, versionVarID, flipFirstValueBit(nodeVarBits[versionVarID])));
 
     HARNESS_CHECK_EQ(runNodeConfig(bus, loop, NEW_CONFIG, error), Atams::PROCESS_ERROR);
     HARNESS_CHECK_EQ(error, Atams::ERROR_ATAMS_VERSION_MISMATCH);

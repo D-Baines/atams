@@ -206,7 +206,7 @@ class Router
 
   std::vector<InjectedFault_t> getInjectedFaults(void) const;
 
-  bool setReadValueOverride(const uint16_t varID, const uint32_t valueBits);
+  bool setReadValueOverride(const DeviceID_t device, const uint16_t varID, const uint32_t valueBits);
 
   void clearReadValueOverrides(void);
 
@@ -250,6 +250,12 @@ class Router
     std::vector<uint8_t>   bytes;
   };
 
+  /* The sending device and the var ID of a read value override */
+  typedef std::pair<DeviceID_t, uint16_t> ReadValueOverrideKey;
+
+  /* Value bits by sending device and var ID */
+  typedef std::map<ReadValueOverrideKey, uint32_t> ReadValueOverrides;
+
   /*-- Private Function Declarations ------------------------------------------------*/
 
   bool isValidDevice(const DeviceID_t device) const;
@@ -266,7 +272,7 @@ class Router
 
   uint16_t getRandomChunkLength(void);
 
-  void applyReadValueOverrides(std::vector<uint8_t> &bytes) const;
+  void applyReadValueOverrides(const DeviceID_t sender, std::vector<uint8_t> &bytes) const;
 
   Fault_t getFaultToInject(const uint8_t messageType);
 
@@ -323,7 +329,7 @@ class Router
   std::mt19937                              faultRandom_            {faultSeed_}; /* Must be declared after faultSeed_ */
   std::vector<InjectedFault_t>              injectedFaults_;                      /* Since the last clearInjectedFaults() */
   ContentFaultInfo                          contentFaultInfo_;                    /* No vars until setContentFaultInfo(), so no content faults */
-  std::map<uint16_t, uint32_t>              readValueOverrides_;                  /* Value bits by var ID, from setReadValueOverride() */
+  ReadValueOverrides                        readValueOverrides_;                  /* From setReadValueOverride() */
   std::deque<TrafficLogEntry>               trafficLog_;
   uint32_t                                  nextSequence_           {0U};
 };

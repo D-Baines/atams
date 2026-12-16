@@ -81,46 +81,58 @@ Atams::HubPlatform::BusPeripheral::UserData_t addHubDevice(AtamsTestHarness::Rou
 }
 
 /**
- * @brief Add a Node device to the router and attach the Node Platform to it.
+ * @brief  Add a Node device to the router and attach the Node Platform to it.
+ *
+ * @return The Node's router device.
  */
-void attachNode(AtamsTestHarness::Router &router)
+AtamsTestHarness::DeviceID_t attachNode(AtamsTestHarness::Router &router)
 {
   const AtamsTestHarness::DeviceID_t device {router.addDevice("Node")};
 
   HARNESS_REQUIRE(device != AtamsTestHarness::ROUTER_DEVICE_ID_NONE);
 
   Atams::NodePlatform::attachToRouter(router, device);
+
+  return (device);
 }
 
 /**
- * @brief Attach the Node Platform to the router and initialise the Node library with the
- *        test map. The NVM result is not checked, as NVM is erased before each test.
+ * @brief  Attach the Node Platform to the router and initialise the Node library with the
+ *         test map. The NVM result is not checked, as NVM is erased before each test.
+ *
+ * @return The Node's router device.
  */
-void attachAndInitNode(AtamsTestHarness::Router &router)
+AtamsTestHarness::DeviceID_t attachAndInitNode(AtamsTestHarness::Router &router)
 {
   Atams::Error_t nvmError {Atams::ERROR_NONE};
 
-  attachNode(router);
+  const AtamsTestHarness::DeviceID_t device {attachNode(router)};
 
   HARNESS_REQUIRE_EQ(Atams::initSingleCore(getNodeTestMap(), nvmError), Atams::ERROR_NONE);
+
+  return (device);
 }
 
 /**
- * @brief Add one Node to the Bus, with its Hub Node using hubMemoryMap and the Node library
- *        initialised with the test map, then add the Node library to the loop.
+ * @brief  Add one Node to the Bus, with its Hub Node using hubMemoryMap and the Node library
+ *         initialised with the test map, then add the Node library to the loop.
+ *
+ * @return The Node's router device.
  */
-void setUpOneNodeBus(AtamsTestHarness::Router         &router,
-                     AtamsTestHarness::StepLoop       &loop,
-                     Atams::Bus                       &bus,
-                     Atams::Node                      &hubNode,
-                     const Atams::Node::MemoryMap_t   &hubMemoryMap)
+AtamsTestHarness::DeviceID_t setUpOneNodeBus(AtamsTestHarness::Router         &router,
+                                             AtamsTestHarness::StepLoop       &loop,
+                                             Atams::Bus                       &bus,
+                                             Atams::Node                      &hubNode,
+                                             const Atams::Node::MemoryMap_t   &hubMemoryMap)
 {
-  attachAndInitNode(router);
+  const AtamsTestHarness::DeviceID_t device {attachAndInitNode(router)};
 
   HARNESS_REQUIRE_EQ(hubNode.init(hubMemoryMap),  Atams::ERROR_NONE);
   HARNESS_REQUIRE_EQ(bus.addNodeToBus(hubNode),   Atams::ERROR_NONE);
 
   loop.addNode(Atams::updateCommsPolling, Atams::updateCommsBlocking);
+
+  return (device);
 }
 
 /**
@@ -183,12 +195,16 @@ TestNodeDevices_t addTestNodes(AtamsTestHarness::Router   &router,
 /**
  * @brief  Add the plain Node library copy to the router and the loop, connected and at the
  *         default Node ID. Call before StepLoop::start().
+ *
+ * @return The Node's router device.
  */
-void addConnectedTestNode(AtamsTestHarness::Router &router, AtamsTestHarness::StepLoop &loop)
+AtamsTestHarness::DeviceID_t addConnectedTestNode(AtamsTestHarness::Router &router, AtamsTestHarness::StepLoop &loop)
 {
   const TestNodeDevices_t devices {addTestNodes(router, loop, 1U)};
 
   HARNESS_REQUIRE(router.setConnected(devices[0U], true));
+
+  return (devices[0U]);
 }
 
 /**

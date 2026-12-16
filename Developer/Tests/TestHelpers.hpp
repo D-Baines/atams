@@ -74,15 +74,15 @@ inline constexpr uint8_t FIRST_TEST_NODE_ID {1U};
 
 Atams::HubPlatform::BusPeripheral::UserData_t addHubDevice(AtamsTestHarness::Router &router);
 
-void attachNode(AtamsTestHarness::Router &router);
+AtamsTestHarness::DeviceID_t attachNode(AtamsTestHarness::Router &router);
 
-void attachAndInitNode(AtamsTestHarness::Router &router);
+AtamsTestHarness::DeviceID_t attachAndInitNode(AtamsTestHarness::Router &router);
 
-void setUpOneNodeBus(AtamsTestHarness::Router         &router,
-                     AtamsTestHarness::StepLoop       &loop,
-                     Atams::Bus                       &bus,
-                     Atams::Node                      &hubNode,
-                     const Atams::Node::MemoryMap_t   &hubMemoryMap);
+AtamsTestHarness::DeviceID_t setUpOneNodeBus(AtamsTestHarness::Router         &router,
+                                             AtamsTestHarness::StepLoop       &loop,
+                                             Atams::Bus                       &bus,
+                                             Atams::Node                      &hubNode,
+                                             const Atams::Node::MemoryMap_t   &hubMemoryMap);
 
 Atams::Error_t powerCycleNode(void);
 
@@ -90,7 +90,7 @@ TestNodeDevices_t addTestNodes(AtamsTestHarness::Router   &router,
                                AtamsTestHarness::StepLoop &loop,
                                const uint16_t              nodeCount);
 
-void addConnectedTestNode(AtamsTestHarness::Router &router, AtamsTestHarness::StepLoop &loop);
+AtamsTestHarness::DeviceID_t addConnectedTestNode(AtamsTestHarness::Router &router, AtamsTestHarness::StepLoop &loop);
 
 void configureTestNodes(AtamsTestHarness::Router       &router,
                         AtamsTestHarness::StepLoop     &loop,

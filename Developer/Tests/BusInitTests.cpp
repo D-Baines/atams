@@ -197,7 +197,8 @@ void testBusInitGenInfoMismatch(const AtamsTestHarness::Mode_t mode)
   AtamsTestHarness::StepLoop loop(router, mode);
   std::vector<uint32_t>      nodeVarBits;
 
-  setUpOneNodeBus(router, loop, bus, hubNode, Atams::MapTest::hubMemoryMap);
+  const AtamsTestHarness::DeviceID_t nodeDevice {setUpOneNodeBus(router, loop, bus, hubNode, Atams::MapTest::hubMemoryMap)};
+
   setRouterContentFaultInfo(router);
 
   HARNESS_REQUIRE_EQ(Atams::TestNodeInterface::get().getAllVarBits(nodeVarBits), Atams::ERROR_NONE);
@@ -206,7 +207,7 @@ void testBusInitGenInfoMismatch(const AtamsTestHarness::Mode_t mode)
 
   for (const GenInfoMismatch_t &genInfoMismatch : GEN_INFO_MISMATCHES)
   {
-    HARNESS_REQUIRE(router.setReadValueOverride(genInfoMismatch.varID, flipFirstValueBit(nodeVarBits[genInfoMismatch.varID])));
+    HARNESS_REQUIRE(router.setReadValueOverride(nodeDevice, genInfoMismatch.varID, flipFirstValueBit(nodeVarBits[genInfoMismatch.varID])));
 
     checkBusInitFails(bus, loop, genInfoMismatch.expectedError);
 
@@ -232,10 +233,11 @@ void testBusInitNodePacketSizeTooSmall(const AtamsTestHarness::Mode_t mode)
   Atams::Node                hubNode(TEST_NODE_ID);
   AtamsTestHarness::StepLoop loop(router, mode);
 
-  setUpOneNodeBus(router, loop, bus, hubNode, Atams::MapTest::hubMemoryMap);
+  const AtamsTestHarness::DeviceID_t nodeDevice {setUpOneNodeBus(router, loop, bus, hubNode, Atams::MapTest::hubMemoryMap)};
+
   setRouterContentFaultInfo(router);
 
-  HARNESS_REQUIRE(router.setReadValueOverride(Atams::BlockUniversal::VAR_MAX_BUS_PACKET_SIZE, getVarBits(TOO_SMALL_PACKET_LIMIT)));
+  HARNESS_REQUIRE(router.setReadValueOverride(nodeDevice, Atams::BlockUniversal::VAR_MAX_BUS_PACKET_SIZE, getVarBits(TOO_SMALL_PACKET_LIMIT)));
 
   loop.start();
 
@@ -304,6 +306,54 @@ void testBusInitAllTestNodes(const AtamsTestHarness::Mode_t mode)
     HARNESS_CHECK_EQ(hubNodes[nodeIndex].getNodeMaxPacketSize(),    nodeLimit);
     HARNESS_CHECK_EQ(hubNodes[nodeIndex].getEffectivePacketLimit(), std::min(nodeLimit, hubLimit));
   }
+
+  loop.stop();
+}
+
+/**
+ * @brief Bus init checks the genInfo of every Node on the Bus: with NUMBER_OF_TEST_NODES
+ *        Nodes on the Bus, it fails with ERROR_MEMORY_MAP_MISMATCH when only the last Node
+ *        reports a different map checksum, and only that Hub Node holds the bus error.
+ *        Bus init completes once that Node reports its real checksum again.
+ */
+void testBusInitGenInfoMismatchLastNode(const AtamsTestHarness::Mode_t mode)
+{
+  static constexpr uint16_t LAST_NODE_INDEX {NUMBER_OF_TEST_NODES - 1U};
+
+  AtamsTestHarness::Router   router;
+  Atams::Bus                 bus(addHubDevice(router));
+  std::vector<Atams::Node>   hubNodes(NUMBER_OF_TEST_NODES);
+  AtamsTestHarness::StepLoop loop(router, mode);
+  Atams::Error_t             error {Atams::ERROR_NONE};
+  std::vector<uint32_t>      lastNodeVarBits;
+
+  const TestNodeDevices_t devices {addTestNodes(router, loop, NUMBER_OF_TEST_NODES)};
+
+  setRouterContentFaultInfo(router);
+
+  HARNESS_REQUIRE_EQ(static_cast<Atams::Error_t>(getTestNodes()[LAST_NODE_INDEX]->getAllVarBits(lastNodeVarBits)), Atams::ERROR_NONE);
+
+  loop.start();
+
+  configureTestNodes(router, loop, bus, devices, hubNodes, Atams::MapTest::hubMemoryMap);
+
+  HARNESS_REQUIRE(router.setReadValueOverride(devices[LAST_NODE_INDEX],
+                                              Atams::BlockUniversal::VAR_MAP_CHECKSUM,
+                                              flipFirstValueBit(lastNodeVarBits[Atams::BlockUniversal::VAR_MAP_CHECKSUM])));
+
+  checkBusInitFails(bus, loop, Atams::ERROR_MEMORY_MAP_MISMATCH);
+
+  for (uint16_t nodeIndex {0U}; nodeIndex < NUMBER_OF_TEST_NODES; nodeIndex++)
+  {
+    const Atams::Error_t expectedBusError {(nodeIndex == LAST_NODE_INDEX) ? Atams::ERROR_MEMORY_MAP_MISMATCH : Atams::ERROR_NONE};
+
+    HARNESS_CHECK_EQ(hubNodes[nodeIndex].getBusError(), expectedBusError);
+  }
+
+  router.clearReadValueOverrides();
+
+  HARNESS_CHECK_EQ(runBusInit(bus, loop, error), Atams::PROCESS_COMPLETE);
+  HARNESS_CHECK_EQ(error, Atams::ERROR_NONE);
 
   loop.stop();
 }

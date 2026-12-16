@@ -427,24 +427,28 @@ std::vector<InjectedFault_t> Router::getInjectedFaults(void) const
 }
 
 /**
- * @brief  From now on, replace a var's value in every RESPONSE read datagram, as if the
- *         Node held that value. Replaces any earlier override of the same var.
+ * @brief  From now on, replace a var's value in every RESPONSE read datagram the device
+ *         sends, as if its Node held that value. Replaces any earlier override of the same
+ *         var on the same device.
  *
+ * @param  device    The Node's device. Other devices' responses are left unchanged.
  * @param  varID     Must be one of the vars given to setContentFaultInfo(), which the
  *                   router needs to find each datagram in a response.
  * @param  valueBits The value's bytes in the first bytes of a uint32_t, as std::memcpy()
  *                   of the var's type into a zeroed uint32_t gives them. Only the var's
  *                   length is used.
  *
- * @return false, with no override set, if varID is not in the content fault info vars.
+ * @return false, with no override set, if the device ID is invalid or varID is not in the
+ *         content fault info vars.
  */
-bool Router::setReadValueOverride(const uint16_t varID, const uint32_t valueBits)
+bool Router::setReadValueOverride(const DeviceID_t device, const uint16_t varID, const uint32_t valueBits)
 {
   std::lock_guard<std::mutex> lock(stateMutex_);
 
+  if (!isValidDevice(device))                 return (false); /* Early Return */
   if (varID >= contentFaultInfo_.vars.size()) return (false); /* Early Return */
 
-  readValueOverrides_[varID] = valueBits;
+  readValueOverrides_[ReadValueOverrideKey{device, varID}] = valueBits;
 
   return (true);
 }
@@ -490,7 +494,7 @@ bool Router::transmit(const DeviceID_t sender, const uint8_t *bytesPtr, const ui
     transmission.senderConnected = devices_[sender].connected;
     transmission.bytes.assign(bytesPtr, bytesPtr + length);
 
-    applyReadValueOverrides(transmission.bytes);
+    applyReadValueOverrides(sender, transmission.bytes);
 
     uint16_t faultVarID {ROUTER_VAR_ID_NONE};
 
@@ -877,16 +881,17 @@ Fault_t Router::pickRandomFault(const uint8_t messageType)
 }
 
 /**
- * @brief  Replace the value of every overridden var read in a RESPONSE, and re-encode
- *         it with a valid CRC.
+ * @brief  Replace the value of every var read in a RESPONSE that has an override for its
+ *         sender, and re-encode it with a valid CRC.
  *
- * @param  bytes One COBS frame ending in Atams::EOL_BYTE. Left unchanged if it is not a
- *               valid RESPONSE, names a var the content fault info does not hold, or
- *               holds no overridden var.
+ * @param  sender The transmitting device.
+ * @param  bytes  One COBS frame ending in Atams::EOL_BYTE. Left unchanged if it is not a
+ *                valid RESPONSE, names a var the content fault info does not hold, or
+ *                holds no var overridden for the sender.
  *
  * @note   Caller must hold stateMutex_.
  */
-void Router::applyReadValueOverrides(std::vector<uint8_t> &bytes) const
+void Router::applyReadValueOverrides(const DeviceID_t sender, std::vector<uint8_t> &bytes) const
 {
   std::vector<uint8_t> packet;
   bool                 changed       {false};
@@ -917,7 +922,7 @@ void Router::applyReadValueOverrides(std::vector<uint8_t> &bytes) const
       if ((valueIndex + valueLength) > packet.size()) return; /* Early Return */
       if (valueLength > sizeof(uint32_t))             return; /* Early Return */
 
-      const auto valueOverride {readValueOverrides_.find(datagramHeader.varID)};
+      const ReadValueOverrides::const_iterator valueOverride {readValueOverrides_.find(ReadValueOverrideKey{sender, datagramHeader.varID})};
 
       if (valueOverride != readValueOverrides_.end())
       {

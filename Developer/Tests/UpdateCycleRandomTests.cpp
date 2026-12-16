@@ -145,7 +145,7 @@ static constexpr uint32_t CHUNKING_SEED      {0x43484E4BU};
 static constexpr uint16_t MAX_CHUNK_LENGTH   {16U};
 static constexpr uint32_t UPDATE_CYCLE_COUNT {5000U};
 
-static constexpr uint32_t FAULT_CYCLE_COUNT {500U};
+static constexpr uint32_t FAULT_CYCLE_COUNT {800U};
 static constexpr uint32_t TOTAL_CYCLE_COUNT {UPDATE_CYCLE_COUNT + FAULT_CYCLE_COUNT};
 
 /* High enough that every fault type hits every packet type within FAULT_CYCLE_COUNT,
@@ -812,13 +812,16 @@ static void countInjectedFaults(const std::vector<AtamsTestHarness::InjectedFaul
 
 /**
  * @brief Check every fault type hit every packet type at least MIN_FAULTS_PER_PACKET_TYPE
- *        times, printing each that didn't. Fails if the random faults stop reaching a
- *        packet type, e.g. after a new fault or packet type is added or the cycle count
- *        or fault chance changes.
+ *        times, printing each that didn't, then print the lowest count to show the margin.
+ *        Fails if the random faults stop reaching a packet type, e.g. after a new fault or
+ *        packet type is added or the cycle count or fault chance changes.
  */
 static void checkFaultCoverage(const FaultCounts_t &faultCounts)
 {
-  bool allCovered {true};
+  bool     allCovered        {true};
+  uint32_t lowestFaultCount  {UINT32_MAX};
+  uint8_t  lowestFault       {AtamsTestHarness::FAULT_NONE};
+  uint8_t  lowestMessageType {Atams::MESSAGE_UNKNOWN};
 
   for (uint8_t fault {AtamsTestHarness::FAULT_NONE + 1U}; fault < AtamsTestHarness::NUMBER_OF_FAULTS; fault++)
   {
@@ -840,8 +843,21 @@ static void checkFaultCoverage(const FaultCounts_t &faultCounts)
 
         allCovered = false;
       }
+
+      if (applicable && (faultCount < lowestFaultCount))
+      {
+        lowestFaultCount  = faultCount;
+        lowestFault       = fault;
+        lowestMessageType = messageType;
+      }
     }
   }
+
+  std::printf("Fault coverage: lowest %u (fault \"%s\", %s packets), minimum %u\n",
+              static_cast<unsigned int>(lowestFaultCount),
+              AtamsTestHarness::getFaultName(static_cast<AtamsTestHarness::Fault_t>(lowestFault)),
+              Atams::getMessageTypeString(static_cast<Atams::MessageType_t>(lowestMessageType)),
+              static_cast<unsigned int>(MIN_FAULTS_PER_PACKET_TYPE));
 
   HARNESS_CHECK(allCovered);
 }

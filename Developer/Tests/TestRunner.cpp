@@ -90,6 +90,7 @@ void testBusInitGenInfoMismatch(const AtamsTestHarness::Mode_t mode);
 void testBusInitNodePacketSizeTooSmall(const AtamsTestHarness::Mode_t mode);
 void testBusInitNoNodeAtID(const AtamsTestHarness::Mode_t mode);
 void testBusInitAllTestNodes(const AtamsTestHarness::Mode_t mode);
+void testBusInitGenInfoMismatchLastNode(const AtamsTestHarness::Mode_t mode);
 
 /* ConfigTests.cpp */
 void testConfigApplied(const AtamsTestHarness::Mode_t mode);
@@ -223,10 +224,11 @@ static int32_t runTests(void)
   runTest("ResetNodeHangs",           &testResetNodeHangs,           MODE_POLLING);
 
   /* Several Nodes, given their IDs with the config process */
-  runTest("BusInitAllTestNodes", &testBusInitAllTestNodes, MODE_POLLING);
-  runTest("BusInitAllTestNodes", &testBusInitAllTestNodes, MODE_THREADED);
-  runTest("UpdateCycleRandom",   &testUpdateCycleRandom,   MODE_POLLING);
-  runTest("UpdateCycleRandom",   &testUpdateCycleRandom,   MODE_THREADED);
+  runTest("BusInitAllTestNodes",            &testBusInitAllTestNodes,            MODE_POLLING);
+  runTest("BusInitAllTestNodes",            &testBusInitAllTestNodes,            MODE_THREADED);
+  runTest("BusInitGenInfoMismatchLastNode", &testBusInitGenInfoMismatchLastNode, MODE_POLLING);
+  runTest("UpdateCycleRandom",              &testUpdateCycleRandom,              MODE_POLLING);
+  runTest("UpdateCycleRandom",              &testUpdateCycleRandom,              MODE_THREADED);
 
   return (AtamsTestHarness::finishTests());
 }
