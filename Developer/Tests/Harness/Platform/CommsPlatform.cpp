@@ -41,7 +41,7 @@
 #include "Harness/Assertions.hpp"
 #include "Harness/BinarySemaphore.hpp"
 #include "Harness/RouterCallbackHandler.hpp"
-#include "Harness/TestUtilities.hpp"
+#include "Harness/HarnessUtilities.hpp"
 
 /*************************************************************************************/
 /* NAMESPACE                                                                         */
@@ -104,7 +104,9 @@ public AtamsTestHarness::RouterCallbackHandler
 
   void resetHardware(void);
 
-  void reset(void);
+  void disconnectFromBus(void);
+
+  void detachRouterForNextTest(void);
 
   private:
 
@@ -147,8 +149,12 @@ static bool                              s_nvmUnitWritten[NVM_NUMBER_OF_UNITS];
 static std::atomic<bool>                 s_inConfigurationState {false};
 static std::atomic<bool>                 s_configurationAllowed {true};
 
-/* Every allowed entry to the configuration state since power-on, so tests can check none happened */
+/* Every allowed entry to the configuration state in this test, so tests can check none happened */
 static std::atomic<uint32_t>             s_configurationEntryCount {0U};
+
+static std::atomic<ResetBehaviour_t>     s_resetBehaviour {RESET_REBOOTS};
+static std::atomic<uint32_t>             s_resetCount     {0U};
+static std::atomic<bool>                 s_resetRequested {false};
 
 /*************************************************************************************/
 /* CommsPeripheral - PUBLIC FUNCTION DEFINITIONS                                     */
@@ -252,9 +258,19 @@ void CommsPeripheral::resetHardware(void)
 }
 
 /**
+ * @brief Disconnects the router device, so the Node neither hears nor reaches the bus.
+ */
+void CommsPeripheral::disconnectFromBus(void)
+{
+  if (routerPtr_ == nullptr) return; /* Early Return */
+
+  static_cast<void>(routerPtr_->setConnected(device_, false));
+}
+
+/**
  * @brief Forgets the previous test's router without calling it, as it has been destroyed.
  */
-void CommsPeripheral::reset(void)
+void CommsPeripheral::detachRouterForNextTest(void)
 {
   routerPtr_       = nullptr;
   device_          = AtamsTestHarness::ROUTER_DEVICE_ID_NONE;
@@ -491,18 +507,27 @@ void setBitrate(const Atams::BitrateOption_t bitrateOption)
 }
 
 /**
- * @brief Resets the Node's hardware: reception stops and any transmission stops part way,
- *        so bytes not yet on the bus are never sent. NVM and the router attachment are kept.
+ * @brief Acts as set by setResetBehaviour(). A hardware reset stops reception and any
+ *        transmission part way, so bytes not yet on the bus are never sent. NVM and the
+ *        router attachment are kept.
  *
  * @details A real reset does not return. The harness cannot stop the library's thread, so
- *          this returns and the library carries on, but hears nothing and so stays silent
- *          until it is re-initialised, which is the boot. Tests power cycle the Node with
- *          this followed by initSingleCore(). Only call from a test while no thread is
- *          running the Node library's update functions.
+ *          this returns and the library carries on. With RESET_REBOOTS, TestNodeInterface's
+ *          update functions take the reset request after the library update returns and
+ *          re-initialise the library, which is the boot, before it can answer again.
  */
 void resetNode(void)
 {
+  s_resetCount++;
+
+  const ResetBehaviour_t behaviour {s_resetBehaviour.load()};
+
+  if (behaviour == RESET_IGNORED) return; /* Early Return */
+
   s_commsPeripheral.resetHardware();
+
+  if (behaviour == RESET_HANGS) s_commsPeripheral.disconnectFromBus();
+  else                          s_resetRequested.store(true);
 }
 
 /*************************************************************************************/
@@ -527,11 +552,36 @@ void setConfigurationAllowed(const bool allowed)
 }
 
 /**
- * @return The number of times enterConfigurationState() has allowed entry since power-on.
+ * @return The number of times enterConfigurationState() has allowed entry in this test.
  */
 uint32_t getConfigurationEntryCount(void)
 {
   return (s_configurationEntryCount.load());
+}
+
+/**
+ * @brief Sets what resetNode() does. RESET_REBOOTS by default.
+ */
+void setResetBehaviour(const ResetBehaviour_t behaviour)
+{
+  s_resetBehaviour.store(behaviour);
+}
+
+/**
+ * @return The number of times resetNode() has been called in this test.
+ */
+uint32_t getResetCount(void)
+{
+  return (s_resetCount.load());
+}
+
+/**
+ * @return true once after each RESET_REBOOTS resetNode(), which the caller completes by
+ *         re-initialising the library.
+ */
+bool takeResetRequest(void)
+{
+  return (s_resetRequested.exchange(false));
 }
 
 /**
@@ -540,9 +590,14 @@ uint32_t getConfigurationEntryCount(void)
  */
 void resetForNextTest(void)
 {
-  s_commsPeripheral.reset();
+  s_commsPeripheral.detachRouterForNextTest();
 
   s_configurationAllowed.store(true);
+  s_configurationEntryCount.store(0U);
+
+  s_resetBehaviour.store(RESET_REBOOTS);
+  s_resetCount.store(0U);
+  s_resetRequested.store(false);
 
   markAllNVMUnitsErased();
 }

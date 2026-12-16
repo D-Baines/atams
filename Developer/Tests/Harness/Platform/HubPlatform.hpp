@@ -45,7 +45,7 @@
 #include "Harness/BinarySemaphore.hpp"
 #include "Harness/Router.hpp"
 #include "Harness/RouterCallbackHandler.hpp"
-#include "Harness/TestUtilities.hpp"
+#include "Harness/HarnessUtilities.hpp"
 
 /*************************************************************************************/
 /* NAMESPACE                                                                         */

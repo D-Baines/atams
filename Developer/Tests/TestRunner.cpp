@@ -116,6 +116,12 @@ void testUpdateCycleNodeNotOnBus(const AtamsTestHarness::Mode_t mode);
 void testUpdateCycleStrayRunDuringProcess(const AtamsTestHarness::Mode_t mode);
 void testUpdateCycleStrayRunAfterComplete(const AtamsTestHarness::Mode_t mode);
 
+/* ResetNodeTests.cpp */
+void testResetNodeCompletes(const AtamsTestHarness::Mode_t mode);
+void testResetNodeNotReset(const AtamsTestHarness::Mode_t mode);
+void testResetNodePasscodeAckLost(const AtamsTestHarness::Mode_t mode);
+void testResetNodeHangs(const AtamsTestHarness::Mode_t mode);
+
 /* UpdateCycleRandomTests.cpp */
 void testUpdateCycleRandom(const AtamsTestHarness::Mode_t mode);
 
@@ -205,6 +211,12 @@ static int32_t runTests(void)
   runTest("UpdateCycleNodeNotOnBus",          &testUpdateCycleNodeNotOnBus,          MODE_POLLING);
   runTest("UpdateCycleStrayRunDuringProcess", &testUpdateCycleStrayRunDuringProcess, MODE_POLLING);
   runTest("UpdateCycleStrayRunAfterComplete", &testUpdateCycleStrayRunAfterComplete, MODE_POLLING);
+
+  /* NodeActions reset Node process, one Node */
+  runTest("ResetNodeCompletes",       &testResetNodeCompletes,       MODE_POLLING);
+  runTest("ResetNodeNotReset",        &testResetNodeNotReset,        MODE_POLLING);
+  runTest("ResetNodePasscodeAckLost", &testResetNodePasscodeAckLost, MODE_POLLING);
+  runTest("ResetNodeHangs",           &testResetNodeHangs,           MODE_POLLING);
 
   /* Several Nodes, given their IDs with the config process */
   runTest("BusInitAllTestNodes", &testBusInitAllTestNodes, MODE_POLLING);

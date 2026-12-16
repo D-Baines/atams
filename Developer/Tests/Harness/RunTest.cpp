@@ -34,7 +34,7 @@
 #include <cstdio>
 
 #include "Assertions.hpp"
-#include "TestUtilities.hpp"
+#include "HarnessUtilities.hpp"
 #include "TestNodeList.hpp"
 
 /*************************************************************************************/

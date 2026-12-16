@@ -31,7 +31,7 @@
 #include <cstring>
 
 #include "Harness/Assertions.hpp"
-#include "Harness/TestUtilities.hpp"
+#include "Harness/HarnessUtilities.hpp"
 #include "Node/CommsCore/CommsCore.hpp"
 #include "CommsPlatform.hpp"
 #include "Maps/Hub/MapTest/MapTest.hpp"
@@ -127,7 +127,8 @@ void setUpOneNodeBus(AtamsTestHarness::Router         &router,
  * @brief Power cycle the plain Node library copy: reset its hardware with
  *        NodePlatform::resetNode(), which stops any transmission part way, then
  *        re-initialise the library, which restores the kept NVM. Polling mode only, as a
- *        Node thread could be inside the library.
+ *        Node thread could be inside the library. Takes the reset request, so the Node's
+ *        next update does not re-initialise the library again.
  *
  * @return The init's NVM error, which depends on whether anything was stored before.
  */
@@ -136,6 +137,8 @@ Atams::Error_t powerCycleNode(void)
   Atams::Error_t nvmError {Atams::ERROR_NONE};
 
   Atams::NodePlatform::resetNode();
+
+  static_cast<void>(Atams::NodePlatform::takeResetRequest());
 
   HARNESS_REQUIRE_EQ(Atams::initSingleCore(getNodeTestMap(), nvmError), Atams::ERROR_NONE);
 

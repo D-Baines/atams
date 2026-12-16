@@ -84,6 +84,14 @@ enum CommsPeripheralID_t : uint8_t
   NUMBER_OF_COMMS_PERIPHERALS
 };
 
+/** @brief What resetNode() does, so tests can give the Hub each reset outcome */
+enum ResetBehaviour_t : uint8_t
+{
+  RESET_REBOOTS = 0U, /* Resets the hardware, then TestNodeInterface re-initialises the library */
+  RESET_IGNORED = 1U, /* Does nothing */
+  RESET_HANGS   = 2U  /* Resets the hardware and disconnects from the bus */
+};
+
 /** @brief Callback function pointer typedef for received bytes */
 typedef void (*CommsReceiveCallback_t)(const CommsPeripheralID_t peripheralID,
                                        const uint8_t * const     rxBufferPtr,
@@ -140,6 +148,12 @@ void attachToRouter(AtamsTestHarness::Router &router, const AtamsTestHarness::De
 void setConfigurationAllowed(const bool allowed);
 
 uint32_t getConfigurationEntryCount(void);
+
+void setResetBehaviour(const ResetBehaviour_t behaviour);
+
+uint32_t getResetCount(void);
+
+bool takeResetRequest(void);
 
 void resetForNextTest(void);
 

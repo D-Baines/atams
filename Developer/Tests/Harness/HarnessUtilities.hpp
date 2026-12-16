@@ -1,6 +1,6 @@
 /**
   ******************************************************************************
-  * @file    TestUtilities.hpp
+  * @file    HarnessUtilities.hpp
   *
   * @author  D. Baines
   *

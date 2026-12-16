@@ -33,7 +33,7 @@
 #include <iterator>
 #include <utility>
 
-#include "TestUtilities.hpp"
+#include "HarnessUtilities.hpp"
 #include "Shared/AtamsTypedefs.hpp"
 #include "Shared/Utilities/COBS.hpp"
 #include "Shared/Utilities/AtamsUtilities.hpp"

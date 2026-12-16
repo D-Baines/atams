@@ -36,7 +36,7 @@
 
 #include "CommsPlatform.hpp"
 #include "Harness/Assertions.hpp"
-#include "Harness/TestUtilities.hpp"
+#include "Harness/HarnessUtilities.hpp"
 #include "Maps/Node/MapTest/MapTest.hpp"
 #include "Node/CommsCore/CommsCore.hpp"
 #include "Node/Developer/FramingConstants.hpp"
@@ -82,7 +82,7 @@ struct WriteVarValues_t
 /* PRIVATE VARIABLES                                                                 */
 /*************************************************************************************/
 
-/* Only used by the thread running the Node's updates, after init on the test thread */
+/* Only used by the thread running the Node's updates, after the first init on the test thread */
 static WriteVarValues_t s_typesValues;
 static WriteVarValues_t s_typesNvmValues;
 
@@ -197,9 +197,25 @@ static uint8_t getAllVarBits(std::vector<uint32_t> &varBits)
   return (static_cast<uint8_t>(error));
 }
 
+/**
+ * @brief Completes a resetNode() made during the library update by re-initialising the
+ *        library, on the thread running the Node's updates, before it can answer again.
+ */
+static void completeResetIfRequested(void)
+{
+  if (!Atams::NodePlatform::takeResetRequest()) return; /* Early Return */
+
+  if (init() != static_cast<uint8_t>(Atams::ERROR_NONE))
+  {
+    AtamsTestHarness::reportBackgroundFailure(__FILE__, __LINE__, "Node re-initialisation after resetNode() failed");
+  }
+}
+
 static void pollingUpdate(void)
 {
   Atams::updateCommsPolling();
+
+  completeResetIfRequested();
 
   runNodeApp(NODE_APP_INCREMENT_NEW_WRITES);
 
@@ -209,6 +225,8 @@ static void pollingUpdate(void)
 static void blockingUpdate(void)
 {
   Atams::updateCommsBlocking();
+
+  completeResetIfRequested();
 
   runNodeApp(NODE_APP_INCREMENT_NEW_WRITES);
 

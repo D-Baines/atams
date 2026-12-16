@@ -38,7 +38,7 @@
 #include "Harness/Assertions.hpp"
 #include "Harness/Router.hpp"
 #include "Harness/StepLoop.hpp"
-#include "Harness/TestUtilities.hpp"
+#include "Harness/HarnessUtilities.hpp"
 #include "Hub/Bus.hpp"
 #include "Hub/Node.hpp"
 #include "Hub/NodeActions.hpp"

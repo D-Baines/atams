@@ -95,7 +95,7 @@ add_executable(AtamsHostTests
     Harness/Router.cpp
     Harness/RunTest.cpp
     Harness/StepLoop.cpp
-    Harness/TestUtilities.cpp
+    Harness/HarnessUtilities.cpp
     TestRunner.cpp
     NodeTestMap.cpp
     HarnessSelfTests.cpp
@@ -109,6 +109,7 @@ add_executable(AtamsHostTests
     ConfigTests.cpp
     WatchdogTests.cpp
     UpdateCycleTests.cpp
+    ResetNodeTests.cpp
     UpdateCycleRandomTests.cpp
     TestHelpers.cpp
     TestNodeList.cpp

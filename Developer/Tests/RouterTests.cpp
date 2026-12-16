@@ -35,7 +35,7 @@
 #include "Harness/Router.hpp"
 #include "Harness/RouterCallbackHandler.hpp"
 #include "Harness/StepLoop.hpp"
-#include "Harness/TestUtilities.hpp"
+#include "Harness/HarnessUtilities.hpp"
 
 /*************************************************************************************/
 /* NAMESPACE                                                                         */

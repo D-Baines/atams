@@ -1,6 +1,6 @@
 /**
   ******************************************************************************
-  * @file    TestUtilities.cpp
+  * @file    HarnessUtilities.cpp
   *
   * @author  D. Baines
   *
@@ -24,7 +24,7 @@
 /* INCLUDES                                                                          */
 /*************************************************************************************/
 
-#include "TestUtilities.hpp"
+#include "HarnessUtilities.hpp"
 
 #include <chrono>
 

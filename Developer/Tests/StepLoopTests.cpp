@@ -36,7 +36,7 @@
 #include "Harness/Assertions.hpp"
 #include "Harness/Router.hpp"
 #include "Harness/StepLoop.hpp"
-#include "Harness/TestUtilities.hpp"
+#include "Harness/HarnessUtilities.hpp"
 
 /*************************************************************************************/
 /* NAMESPACE                                                                         */
