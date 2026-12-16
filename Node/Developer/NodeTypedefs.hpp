@@ -103,8 +103,8 @@ enum NVMHeaderIndex_t: uint8_t
 };
 
 constexpr uint32_t NVM_HEADER_SIZE {NVM_HEADER_FIELD_SIZE_IDENTIFIER +
-                                     NVM_HEADER_FIELD_SIZE_LENGTH     +
-                                     NVM_HEADER_FIELD_SIZE_FORMAT_VERSION};
+                                    NVM_HEADER_FIELD_SIZE_LENGTH     +
+                                    NVM_HEADER_FIELD_SIZE_FORMAT_VERSION};
 static_assert(NVM_HEADER_SIZE == 9U, "NVM_HEADER_SIZE changed");
 
 /* In-memory convenience only - see NVM_FOOTER_SIZE below. */

@@ -84,6 +84,23 @@ void testNodeInitFunctions(const AtamsTestHarness::Mode_t mode);
 void testNodeInitPlatform(const AtamsTestHarness::Mode_t mode);
 void testNodeVarErrors(const AtamsTestHarness::Mode_t mode);
 
+/* NodeNVMTests.cpp */
+void testNVMStoreLoadRestore(const AtamsTestHarness::Mode_t mode);
+void testNVMHeaderIdentifierCorrupt(const AtamsTestHarness::Mode_t mode);
+void testNVMFormatVersionMismatch(const AtamsTestHarness::Mode_t mode);
+void testNVMLengthAboveStorage(const AtamsTestHarness::Mode_t mode);
+void testNVMLengthBelowFooter(const AtamsTestHarness::Mode_t mode);
+void testNVMLengthBelowHeaderAndFooter(const AtamsTestHarness::Mode_t mode);
+void testNVMFooterIdentifierCorrupt(const AtamsTestHarness::Mode_t mode);
+void testNVMChecksumMismatch(const AtamsTestHarness::Mode_t mode);
+void testNVMEntryTypeInvalid(const AtamsTestHarness::Mode_t mode);
+void testNVMEntryHeaderTruncated(const AtamsTestHarness::Mode_t mode);
+void testNVMEntryValueTruncated(const AtamsTestHarness::Mode_t mode);
+void testNVMMigration(const AtamsTestHarness::Mode_t mode);
+void testNVMMigrationStoreFails(const AtamsTestHarness::Mode_t mode);
+void testNVMMapTooLarge(const AtamsTestHarness::Mode_t mode);
+void testNVMPlatformFaults(const AtamsTestHarness::Mode_t mode);
+
 /* BusInitTests.cpp */
 void testBusInitComplete(const AtamsTestHarness::Mode_t mode);
 void testBusInitGenInfoMismatch(const AtamsTestHarness::Mode_t mode);
@@ -181,6 +198,23 @@ static int32_t runTests(void)
   runTest("NodeInitFunctions", &testNodeInitFunctions, MODE_POLLING);
   runTest("NodeInitPlatform",  &testNodeInitPlatform,  MODE_POLLING);
   runTest("NodeVarErrors",     &testNodeVarErrors,     MODE_POLLING);
+
+  /* Node NVM store, load and migration, no bus traffic */
+  runTest("NVMStoreLoadRestore",           &testNVMStoreLoadRestore,           MODE_POLLING);
+  runTest("NVMHeaderIdentifierCorrupt",    &testNVMHeaderIdentifierCorrupt,    MODE_POLLING);
+  runTest("NVMFormatVersionMismatch",      &testNVMFormatVersionMismatch,      MODE_POLLING);
+  runTest("NVMLengthAboveStorage",         &testNVMLengthAboveStorage,         MODE_POLLING);
+  runTest("NVMLengthBelowFooter",          &testNVMLengthBelowFooter,          MODE_POLLING);
+  runTest("NVMLengthBelowHeaderAndFooter", &testNVMLengthBelowHeaderAndFooter, MODE_POLLING);
+  runTest("NVMFooterIdentifierCorrupt",    &testNVMFooterIdentifierCorrupt,    MODE_POLLING);
+  runTest("NVMChecksumMismatch",           &testNVMChecksumMismatch,           MODE_POLLING);
+  runTest("NVMEntryTypeInvalid",           &testNVMEntryTypeInvalid,           MODE_POLLING);
+  runTest("NVMEntryHeaderTruncated",       &testNVMEntryHeaderTruncated,       MODE_POLLING);
+  runTest("NVMEntryValueTruncated",        &testNVMEntryValueTruncated,        MODE_POLLING);
+  runTest("NVMMigration",                  &testNVMMigration,                  MODE_POLLING);
+  runTest("NVMMigrationStoreFails",        &testNVMMigrationStoreFails,        MODE_POLLING);
+  runTest("NVMMapTooLarge",                &testNVMMapTooLarge,                MODE_POLLING);
+  runTest("NVMPlatformFaults",             &testNVMPlatformFaults,             MODE_POLLING);
 
   /* Bus init over the router */
   runTest("BusInitComplete",                &testBusInitComplete,               MODE_POLLING);

@@ -656,13 +656,28 @@ std::vector<TrafficLogEntry> Router::getTrafficLog(void) const
 }
 
 /**
- * @brief Print the most recent traffic log entries to stdout, oldest first, one line
- *        per packet followed by the raw bytes.
+ * @return The number of transmit() calls the router has accepted since it was constructed,
+ *         including those sent while the sender was disconnected or later cancelled.
+ */
+uint32_t Router::getTransmissionCount(void) const
+{
+  std::lock_guard<std::mutex> lock(stateMutex_);
+
+  return (nextSequence_);
+}
+
+/**
+ * @brief Print the most recent traffic log entries, oldest first, one line per packet
+ *        followed by the raw bytes.
  *
+ * @param streamPtr   Where to print, such as stdout or an open log file. Nothing is
+ *                    printed if nullptr.
  * @param lastEntries Number of entries to print. Clamped to the log size.
  */
-void Router::printTrafficLog(const uint16_t lastEntries) const
+void Router::printTrafficLog(FILE *streamPtr, const uint16_t lastEntries) const
 {
+  if (streamPtr == nullptr) return; /* Early Return */
+
   std::lock_guard<std::mutex> lock(stateMutex_);
 
   const uint16_t logSize    {static_cast<uint16_t>(trafficLog_.size())};
@@ -674,43 +689,45 @@ void Router::printTrafficLog(const uint16_t lastEntries) const
 
     const bool faulted {entry.fault != FAULT_NONE};
 
-    printf("#%-6u %8u ms  %-10s %3u bytes%s%s%s%s%s\n",
-           static_cast<unsigned>(entry.sequence),
-           static_cast<unsigned>(entry.timeMs),
-           devices_[entry.sender].name,
-           static_cast<unsigned>(entry.bytes.size()),
-           entry.senderConnected ? "" : "  (sender disconnected)",
-           entry.cancelled       ? "  (cancelled)"          : "",
-           faulted               ? "  (fault: "             : "",
-           faulted               ? getFaultName(entry.fault) : "",
-           faulted               ? ")"                      : "");
+    fprintf(streamPtr,
+            "#%-6u %8u ms  %-10s %3u bytes%s%s%s%s%s\n",
+            static_cast<unsigned>(entry.sequence),
+            static_cast<unsigned>(entry.timeMs),
+            devices_[entry.sender].name,
+            static_cast<unsigned>(entry.bytes.size()),
+            entry.senderConnected ? "" : "  (sender disconnected)",
+            entry.cancelled       ? "  (cancelled)"          : "",
+            faulted               ? "  (fault: "             : "",
+            faulted               ? getFaultName(entry.fault) : "",
+            faulted               ? ")"                      : "");
 
     for (const PacketInfo_t &packet : entry.packets)
     {
       if (!packet.decoded)
       {
-        printf("    undecoded frame\n");
+        fprintf(streamPtr, "    undecoded frame\n");
 
         continue;
       }
 
       const char *typeName {(packet.messageType < Atams::NUMBER_OF_MESSAGE_TYPES) ? s_messageTypeNames[packet.messageType] : "INVALID"};
 
-      printf("    %-21s node %3u  sync %3u  payload %3u\n",
-             typeName,
-             static_cast<unsigned>(packet.nodeID),
-             static_cast<unsigned>(packet.syncCount),
-             static_cast<unsigned>(packet.payloadLength));
+      fprintf(streamPtr,
+              "    %-21s node %3u  sync %3u  payload %3u\n",
+              typeName,
+              static_cast<unsigned>(packet.nodeID),
+              static_cast<unsigned>(packet.syncCount),
+              static_cast<unsigned>(packet.payloadLength));
     }
 
-    printf("   ");
+    fprintf(streamPtr, "   ");
 
-    for (const uint8_t byte : entry.bytes) printf(" %02X", static_cast<unsigned>(byte));
+    for (const uint8_t byte : entry.bytes) fprintf(streamPtr, " %02X", static_cast<unsigned>(byte));
 
-    printf("\n");
+    fprintf(streamPtr, "\n");
   }
 
-  static_cast<void>(fflush(stdout));
+  static_cast<void>(fflush(streamPtr));
 }
 
 /*************************************************************************************/

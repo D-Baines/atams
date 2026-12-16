@@ -144,6 +144,7 @@ static AtamsTestHarness::BinarySemaphore s_receiveSemaphore;
 /* An unwritten unit reads as erased, so the zero-initialised state is fully erased NVM */
 static uint8_t                           s_nvm[NVM_STORAGE_SIZE];
 static bool                              s_nvmUnitWritten[NVM_NUMBER_OF_UNITS];
+static NVMFault_t                        s_nvmFault {NVM_FAULT_NONE};
 
 /* Mirrors the library's configuration state, so it is not cleared between tests */
 static std::atomic<bool>                 s_inConfigurationState {false};
@@ -415,6 +416,8 @@ void releaseWaitOnReceiveSemaphore(void)
  */
 bool eraseNVM(void)
 {
+  if (s_nvmFault == NVM_FAULT_ERASE) return (false); /* Early Return */
+
   std::this_thread::sleep_for(std::chrono::milliseconds(NVM_ERASE_DELAY_MS));
 
   markAllNVMUnitsErased();
@@ -434,6 +437,8 @@ bool readFromNVM(const uint32_t readIndex, uint8_t * outputPtr, const uint32_t r
     AtamsTestHarness::reportBackgroundFailure(__FILE__, __LINE__, "readFromNVM: null output or read outside NVM_STORAGE_SIZE");
     return (false); /* Early Return */
   }
+
+  if (s_nvmFault == NVM_FAULT_READ) return (false); /* Early Return */
 
   for (uint32_t byteIndex {0U}; byteIndex < readLength; byteIndex++)
   {
@@ -456,6 +461,8 @@ bool writeToNVM(const uint32_t writeIndex, const uint8_t (&nvmUnit)[NodePlatform
     AtamsTestHarness::reportBackgroundFailure(__FILE__, __LINE__, "writeToNVM: unaligned write or write outside NVM_STORAGE_SIZE");
     return (false); /* Early Return */
   }
+
+  if (s_nvmFault == NVM_FAULT_WRITE) return (false); /* Early Return */
 
   const uint32_t unitIndex {writeIndex / NVM_UNIT_SIZE};
 
@@ -585,6 +592,40 @@ bool takeResetRequest(void)
 }
 
 /**
+ * @brief Overwrites one stored NVM byte without the erase that writeToNVM() requires, so
+ *        tests can corrupt a stored image. Other bytes in an unwritten unit stay erased.
+ *        Polling mode only, as NVM is not locked against a Node thread.
+ */
+void overwriteNVMByte(const uint32_t nvmIndex, const uint8_t value)
+{
+  if (nvmIndex >= NVM_STORAGE_SIZE)
+  {
+    AtamsTestHarness::reportBackgroundFailure(__FILE__, __LINE__, "overwriteNVMByte: index outside NVM_STORAGE_SIZE");
+    return; /* Early Return */
+  }
+
+  const uint32_t unitIndex {nvmIndex / NVM_UNIT_SIZE};
+
+  if (s_nvmUnitWritten[unitIndex] == false)
+  {
+    std::memset(&s_nvm[unitIndex * NVM_UNIT_SIZE], NVM_ERASED_VALUE, NVM_UNIT_SIZE);
+
+    s_nvmUnitWritten[unitIndex] = true;
+  }
+
+  s_nvm[nvmIndex] = value;
+}
+
+/**
+ * @brief Sets which NVM operation fails until the next call. NVM_FAULT_NONE by default.
+ *        Polling mode only, as the fault is not locked against a Node thread.
+ */
+void setNVMFault(const NVMFault_t fault)
+{
+  s_nvmFault = fault;
+}
+
+/**
  * @brief Returns the Platform to its power-on state. Called by the test runner before each
  *        test, when no Node or router threads are running.
  */
@@ -599,6 +640,7 @@ void resetForNextTest(void)
   s_resetCount.store(0U);
   s_resetRequested.store(false);
 
+  s_nvmFault = NVM_FAULT_NONE;
   markAllNVMUnitsErased();
 }
 

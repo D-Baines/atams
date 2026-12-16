@@ -1,11 +1,12 @@
 /**
   ******************************************************************************
-  * @file    NVMTests.hpp
+  * @file    BlockNvmTest.hpp
   *
   * @author  D. Baines
   *
-  * @brief   Manual test entry point for exercising the Node's NVM store/load
-  *          behaviour on real hardware.
+  * @brief   Auto-generated file containing typedefs, constants, and function
+  *          declarations for an Atams Data Block with name: NvmTest.
+  *          The Data Block is part of an Atams Memory Map with name: TestMigrated.
   *
   * @version v1.0
   ******************************************************************************
@@ -30,26 +31,36 @@
 
 #include <stdint.h>
 
+#include "Shared/AtamsTypedefs.hpp"
+
 /*************************************************************************************/
 /* NAMESPACE                                                                         */
 /*************************************************************************************/
 
-namespace Atams { namespace NVMTests {
+namespace Atams { namespace MapTestMigrated { namespace BlockNvmTest {
 
 /*************************************************************************************/
-/* PUBLIC FUNCTION DECLARATIONS                                                      */
+/* PUBLIC CONSTANTS                                                                  */
 /*************************************************************************************/
 
-/**
- * @brief Runs the NVM store/load test scenarios.
- *
- * @retval 0     All tests passed.
- * @retval other Number of failed checks - set a breakpoint in checkCondition()'s
- *               failure branch (NVMTests.cpp) to catch the exact failing check.
- */
-uint16_t runTests(void);
+/*------------------------ Data Block Info -------------------------*/
 
-} } /* End Namespace - Atams::NVMTests */
+inline constexpr uint16_t NUMBER_OF_VARS {3U};
+
+/*-------------------------- Var ID List ---------------------------*/
+
+inline constexpr VarID_t VAR_NVM_VAR_CONSTANT      {28U};
+inline constexpr VarID_t VAR_NVM_VAR_NAME_CHANGE_2 {29U};
+inline constexpr VarID_t VAR_NVM_VAR_TYPE_CHANGE   {30U};
+
+/*------------------------- Defaults List --------------------------*/
+
+inline constexpr uint8_t  DEFAULT_NVM_VAR_CONSTANT      {4U};
+inline constexpr uint16_t DEFAULT_NVM_VAR_NAME_CHANGE_2 {5U};
+inline constexpr float    DEFAULT_NVM_VAR_TYPE_CHANGE   {6.0F};
+
+
+} } } /* End Namespace - Atams::MapTestMigrated::BlockNvmTest */
 
 /**
   * @}End of File

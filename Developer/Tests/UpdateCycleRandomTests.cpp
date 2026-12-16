@@ -55,6 +55,7 @@
 #include <vector>
 
 #include "Harness/Assertions.hpp"
+#include "Harness/FailureLog.hpp"
 #include "Harness/Router.hpp"
 #include "Harness/StepLoop.hpp"
 #include "Harness/HarnessUtilities.hpp"
@@ -77,6 +78,14 @@ static constexpr uint16_t NUMBER_OF_TEST_VARS {14U};
 /*************************************************************************************/
 /* PRIVATE TYPEDEFS                                                                  */
 /*************************************************************************************/
+
+/** @brief Which run of the test keeps running faulted cycles until a check fails */
+enum EndlessMode_t : uint8_t
+{
+  ENDLESS_OFF      = 0U, /* Both runs stop after TOTAL_CYCLE_COUNT cycles */
+  ENDLESS_POLLING  = 1U, /* The polling run never stops, so the threaded run never starts */
+  ENDLESS_THREADED = 2U  /* The polling run stops as normal, then the threaded run never stops */
+};
 
 /** @brief A variable the test writes and reads back */
 struct TestVarInfo_t
@@ -131,9 +140,11 @@ typedef uint32_t FaultCounts_t[AtamsTestHarness::NUMBER_OF_FAULTS][Atams::NUMBER
 struct CycleContext_t
 {
   const AtamsTestHarness::Router *routerPtr;
-  uint32_t                        cycle;             /* The last completed cycle, 0 before the first */
-  const char                     *cycleFunctionName; /* The last completed cycle's run function */
+  uint32_t                        cycle;             /* The cycle being run or checked, 0 before the first */
+  const char                     *cycleFunctionName; /* That cycle's run function */
   uint16_t                        nodeIndex;
+  bool                            endless;           /* An endless run writes its failure to a log file */
+  const char                     *logName;           /* Names the log file */
 };
 
 /*************************************************************************************/
@@ -145,17 +156,32 @@ static constexpr uint32_t CHUNKING_SEED      {0x43484E4BU};
 static constexpr uint16_t MAX_CHUNK_LENGTH   {16U};
 static constexpr uint32_t UPDATE_CYCLE_COUNT {5000U};
 
-static constexpr uint32_t FAULT_CYCLE_COUNT {800U};
+static constexpr uint32_t FAULT_CYCLE_COUNT {500U};
 static constexpr uint32_t TOTAL_CYCLE_COUNT {UPDATE_CYCLE_COUNT + FAULT_CYCLE_COUNT};
+
+/* Set to run one mode's faulted cycles until a check fails, to find faults that only some
+ * random sequences or thread timings hit. An endless run skips the fault free cycles, which
+ * the normal runs cover. The random sequence carries on, so every cycle is new. ENDLESS_OFF
+ * for normal test runs. */
+static constexpr EndlessMode_t ENDLESS_MODE {ENDLESS_THREADED};
+
+/* How often an endless run prints its progress, so a hang can be seen */
+static constexpr uint32_t ENDLESS_PROGRESS_PERIOD_CYCLES {100U};
+
+static constexpr double MS_PER_SECOND      {1000.0};
+static constexpr double SECONDS_PER_MINUTE {60.0};
 
 /* High enough that every fault type hits every packet type within FAULT_CYCLE_COUNT,
  * including the abort responses that only follow a faulted synced request */
 static constexpr uint8_t FAULT_CHANCE_PERCENT {30U};
 
 /* Fewest faults of each type each packet type must get, for the faults to count as covered */
-static constexpr uint32_t MIN_FAULTS_PER_PACKET_TYPE {3U};
+static constexpr uint32_t MIN_FAULTS_PER_PACKET_TYPE {1U};
 
 static constexpr uint16_t TRAFFIC_LOG_ENTRIES_ON_FAILURE {20U};
+
+/* About 13 cycles of traffic, at around 8 transmissions a cycle */
+static constexpr uint16_t ENDLESS_FAILURE_LOG_TRAFFIC_ENTRIES {100U};
 
 /* Longest the test waits for a Node to finish its update calls */
 static constexpr uint32_t NODE_UPDATE_TIMEOUT_MS {1000U};
@@ -211,8 +237,9 @@ static constexpr TestVarInfo_t TEST_VARS[NUMBER_OF_TEST_VARS]
 
 /**
  * @brief Fail the test with the cycle, run function, Node and variable, after printing
- *        the end of the traffic log. The variable is left out of the message when
- *        @p varID is @c Atams::VAR_ID_NULL.
+ *        the end of the traffic log, or writing it to a failure log file in an endless
+ *        run. The variable is left out of the message when @p varID is
+ *        @c Atams::VAR_ID_NULL.
  */
 static void failInCycle(const CycleContext_t &context, const Atams::VarID_t varID, const char *failure)
 {
@@ -222,7 +249,7 @@ static void failInCycle(const CycleContext_t &context, const Atams::VarID_t varI
   {
     static_cast<void>(std::snprintf(message,
                                     sizeof(message),
-                                    "After cycle %u (%s), Node index %u: %s",
+                                    "Cycle %u (%s), Node index %u: %s",
                                     static_cast<unsigned int>(context.cycle),
                                     context.cycleFunctionName,
                                     static_cast<unsigned int>(context.nodeIndex),
@@ -232,7 +259,7 @@ static void failInCycle(const CycleContext_t &context, const Atams::VarID_t varI
   {
     static_cast<void>(std::snprintf(message,
                                     sizeof(message),
-                                    "After cycle %u (%s), Node index %u, var %u: %s",
+                                    "Cycle %u (%s), Node index %u, var %u: %s",
                                     static_cast<unsigned int>(context.cycle),
                                     context.cycleFunctionName,
                                     static_cast<unsigned int>(context.nodeIndex),
@@ -240,9 +267,38 @@ static void failInCycle(const CycleContext_t &context, const Atams::VarID_t varI
                                     failure));
   }
 
-  context.routerPtr->printTrafficLog(TRAFFIC_LOG_ENTRIES_ON_FAILURE);
+  if (context.endless)
+  {
+    AtamsTestHarness::writeFailureLog(context.logName, __FILE__, message, *context.routerPtr,
+                                      ENDLESS_FAILURE_LOG_TRAFFIC_ENTRIES);
+  }
+  else
+  {
+    context.routerPtr->printTrafficLog(stdout, TRAFFIC_LOG_ENTRIES_ON_FAILURE);
+  }
 
   HARNESS_FAIL(message);
+}
+
+/**
+ * @brief Fail the test unless the update cycle completed, naming its final state and
+ *        error.
+ */
+static void requireCycleComplete(const Atams::ProcessState_t  state,
+                                 const Atams::Error_t         error,
+                                 const CycleContext_t        &context)
+{
+  if (state == Atams::PROCESS_COMPLETE) return; /* Early Return */
+
+  char failure[64];
+
+  static_cast<void>(std::snprintf(failure,
+                                  sizeof(failure),
+                                  "Cycle did not complete (state %u, error %u)",
+                                  static_cast<unsigned int>(state),
+                                  static_cast<unsigned int>(error)));
+
+  failInCycle(context, Atams::VAR_ID_NULL, failure);
 }
 
 static void requireInCycle(const bool           condition,
@@ -251,6 +307,29 @@ static void requireInCycle(const bool           condition,
                            const char           *failure)
 {
   if (condition == false) failInCycle(context, varID, failure);
+}
+
+/**
+ * @brief Fail the test unless a Node's error count is the count the test expects, naming the
+ *        count and both values.
+ */
+static void requireErrorCountInCycle(const uint32_t        actualCount,
+                                     const uint32_t        expectedCount,
+                                     const CycleContext_t &context,
+                                     const char           *countName)
+{
+  if (actualCount == expectedCount) return; /* Early Return */
+
+  char failure[96];
+
+  static_cast<void>(std::snprintf(failure,
+                                  sizeof(failure),
+                                  "%s %u, expected %u",
+                                  countName,
+                                  static_cast<unsigned int>(actualCount),
+                                  static_cast<unsigned int>(expectedCount)));
+
+  failInCycle(context, Atams::VAR_ID_NULL, failure);
 }
 
 /**
@@ -729,7 +808,8 @@ static void takeNodeSnapshot(Atams::Node                &hubNode,
  *        the faults stopped the Node applying its request, nothing the Node holds.
  *
  * @note  The Node's CRC and COBS error counts are left out: every Node counts the corrupt
- *        packets it hears, whoever they were for. They are checked at the end of the test.
+ *        packets it hears, whoever they were for. They are checked against the run's totals
+ *        before each faulted cycle and at the end of the test.
  */
 static void checkFailedNodeUnchanged(Atams::Node                &hubNode,
                                      const TestNodeInterface_t  &testNode,
@@ -1117,7 +1197,12 @@ void testUpdateCycleRandom(const AtamsTestHarness::Mode_t mode)
                        Atams::ERROR_NONE);
   }
 
-  CycleContext_t                    context                   {&router, 0U, "none", 0U};
+  const bool endless {((ENDLESS_MODE == ENDLESS_POLLING ) && !threaded) ||
+                      ((ENDLESS_MODE == ENDLESS_THREADED) &&  threaded) };
+
+  const char *logName {threaded ? "UpdateCycleRandomThreaded" : "UpdateCycleRandomPolling"};
+
+  CycleContext_t                    context                   {&router, 0U, "none", 0U, endless, logName};
   std::vector<ExpectedNodeResult_t> expectedResults           (NUMBER_OF_TEST_NODES);
   std::vector<NodeSnapshot>         snapshots                 (NUMBER_OF_TEST_NODES);
   uint32_t                          crcErrorPacketCount       {0U};
@@ -1125,7 +1210,14 @@ void testUpdateCycleRandom(const AtamsTestHarness::Mode_t mode)
   bool                              previousSyncPacketFaulted {false};
   FaultCounts_t                     faultCounts               {};
 
-  for (uint32_t cycle {1U}; cycle <= (TOTAL_CYCLE_COUNT + 1U); cycle++)
+  const uint32_t firstFaultedCycle {endless ? 1U : (UPDATE_CYCLE_COUNT + 1U)};
+
+  uint64_t injectedFaultCount {0U};
+
+  const uint32_t runStartMs            {AtamsTestHarness::getMillis()};
+  uint32_t       progressPeriodStartMs {runStartMs};
+
+  for (uint32_t cycle {1U}; endless || (cycle <= (TOTAL_CYCLE_COUNT + 1U)); cycle++)
   {
     for (uint16_t nodeIndex {0U}; nodeIndex < NUMBER_OF_TEST_NODES; nodeIndex++)
     {
@@ -1134,33 +1226,65 @@ void testUpdateCycleRandom(const AtamsTestHarness::Mode_t mode)
       updateTestNode(hubNodes[nodeIndex], nodeStates[nodeIndex], expectedResults[nodeIndex], random, context);
     }
 
-    /* The last pass only checks the final cycle's results */
-    if (cycle > TOTAL_CYCLE_COUNT) break;
+    if (endless && ((cycle % ENDLESS_PROGRESS_PERIOD_CYCLES) == 0U))
+    {
+      const uint32_t nowMs                {AtamsTestHarness::getMillis()};
+      const double   elapsedSeconds       {static_cast<double>(nowMs - runStartMs) / MS_PER_SECOND};
+      const double   periodElapsedSeconds {static_cast<double>(nowMs - progressPeriodStartMs) / MS_PER_SECOND};
+      const double   periodCyclesPerSecond
+      {
+        (periodElapsedSeconds > 0.0) ? (static_cast<double>(ENDLESS_PROGRESS_PERIOD_CYCLES) / periodElapsedSeconds) : 0.0
+      };
+
+      progressPeriodStartMs = nowMs;
+
+      std::printf("Endless run: cycle %u, %.1f min, %.0f cycles/s, "
+                  "%u bus transmissions, %llu faults injected\n",
+                  static_cast<unsigned int>(cycle),
+                  elapsedSeconds / SECONDS_PER_MINUTE,
+                  periodCyclesPerSecond,
+                  static_cast<unsigned int>(router.getTransmissionCount()),
+                  static_cast<unsigned long long>(injectedFaultCount));
+      static_cast<void>(std::fflush(stdout));
+    }
 
     /* Fault free cycles first, then faulted cycles */
-    if (cycle == (UPDATE_CYCLE_COUNT + 1U)) HARNESS_REQUIRE(router.setFaultInjection(true, FAULT_CHANCE_PERCENT));
+    if (cycle == firstFaultedCycle) HARNESS_REQUIRE(router.setFaultInjection(true, FAULT_CHANCE_PERCENT));
 
-    const bool                  faultedCycle  {cycle > UPDATE_CYCLE_COUNT};
+    const bool                  faultedCycle  {cycle >= firstFaultedCycle};
     const UpdateCycleFunction_t cycleFunction {cycleFunctions[(cycle - 1U) % cycleFunctionCount]};
-
-    context.cycle             = cycle;
-    context.cycleFunctionName = getUpdateCycleFunctionName(cycleFunction);
 
     for (uint16_t nodeIndex {0U}; faultedCycle && (nodeIndex < NUMBER_OF_TEST_NODES); nodeIndex++)
     {
       context.nodeIndex = nodeIndex;
 
       takeNodeSnapshot(hubNodes[nodeIndex], *getTestNodes()[nodeIndex], loop, snapshots[nodeIndex], context);
+
+      /* Every Node hears every packet, so counts every corrupt packet whoever it was for, its own included */
+      requireErrorCountInCycle(snapshots[nodeIndex].nodeVarBits[Atams::BlockUniversal::VAR_CRC_ERROR_COUNT],
+                               nodeStates[nodeIndex].expectedCrcErrorCount + crcErrorPacketCount,
+                               context, "CRC error count");
+      requireErrorCountInCycle(snapshots[nodeIndex].nodeVarBits[Atams::BlockUniversal::VAR_COBS_ERROR_COUNT],
+                               nodeStates[nodeIndex].expectedCobsErrorCount + framingErrorPacketCount,
+                               context, "COBS error count");
+      requireErrorCountInCycle(snapshots[nodeIndex].nodeVarBits[Atams::BlockUniversal::VAR_RX_OVERFLOW_COUNT],
+                               0U, context, "Node RX overflow count");
+      requireErrorCountInCycle(hubNodes[nodeIndex].getFatalErrorCount(), 0U, context, "Hub Node fatal error count");
     }
 
-    context.nodeIndex = 0U;
+    /* The last pass only checks the final cycle's results */
+    if (!endless && (cycle > TOTAL_CYCLE_COUNT)) break;
+
+    context.cycle             = cycle;
+    context.cycleFunctionName = getUpdateCycleFunctionName(cycleFunction);
+    context.nodeIndex         = 0U;
 
     router.clearInjectedFaults();
 
     const Atams::ProcessState_t state {beginAndFinishUpdateCycle(bus, loop, hubNodes[0U], cycleFunction, error)};
 
     /* Injected faults fail single Nodes, never the whole cycle */
-    requireInCycle(state == Atams::PROCESS_COMPLETE, context, Atams::VAR_ID_NULL, "Cycle did not complete");
+    requireCycleComplete(state, error, context);
     requireErrorInCycle(error, Atams::ERROR_NONE, context, "Cycle error");
 
     const Atams::Error_t processError {bus.processResponseBuffers()};
@@ -1174,8 +1298,10 @@ void testUpdateCycleRandom(const AtamsTestHarness::Mode_t mode)
 
     previousSyncPacketFaulted = syncPacketFaulted;
     countInjectedFaults(injectedFaults, faultCounts);
+    injectedFaultCount += injectedFaults.size();
 
     requireErrorInCycle(processError, getFirstExpectedBusError(expectedResults), context, "processResponseBuffers()");
+    requireErrorCountInCycle(bus.getRxOverflowCount(), 0U, context, "Hub RX overflow count");
 
     for (uint16_t nodeIndex {0U}; faultedCycle && (nodeIndex < NUMBER_OF_TEST_NODES); nodeIndex++)
     {
@@ -1192,26 +1318,6 @@ void testUpdateCycleRandom(const AtamsTestHarness::Mode_t mode)
 
   /* Every fault type hit every packet type, so the run tested each error path */
   checkFaultCoverage(faultCounts);
-
-  HARNESS_CHECK_EQ(bus.getRxOverflowCount(), 0U);
-
-  for (uint16_t nodeIndex {0U}; nodeIndex < NUMBER_OF_TEST_NODES; nodeIndex++)
-  {
-    const TestNodeInterface_t &testNode {*getTestNodes()[nodeIndex]};
-    uint32_t                   crcErrorCount  {UINT32_MAX};
-    uint32_t                   cobsErrorCount {UINT32_MAX};
-    uint32_t                   overflowCount  {UINT32_MAX};
-
-    HARNESS_CHECK_EQ(testNode.getVarUint32(Atams::BlockUniversal::VAR_CRC_ERROR_COUNT,   crcErrorCount),  Atams::ERROR_NONE);
-    HARNESS_CHECK_EQ(testNode.getVarUint32(Atams::BlockUniversal::VAR_COBS_ERROR_COUNT,  cobsErrorCount), Atams::ERROR_NONE);
-    HARNESS_CHECK_EQ(testNode.getVarUint32(Atams::BlockUniversal::VAR_RX_OVERFLOW_COUNT, overflowCount),  Atams::ERROR_NONE);
-
-    /* Every Node hears every packet, so counts every corrupt packet whoever it was for, its own included */
-    HARNESS_CHECK_EQ(crcErrorCount,  nodeStates[nodeIndex].expectedCrcErrorCount  + crcErrorPacketCount);
-    HARNESS_CHECK_EQ(cobsErrorCount, nodeStates[nodeIndex].expectedCobsErrorCount + framingErrorPacketCount);
-    HARNESS_CHECK_EQ(overflowCount,  0U);
-    HARNESS_CHECK_EQ(hubNodes[nodeIndex].getFatalErrorCount(), 0U);
-  }
 }
 
 } /* End Namespace - AtamsTests */

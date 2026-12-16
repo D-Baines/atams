@@ -33,6 +33,7 @@
 /*************************************************************************************/
 
 #include <stdint.h>
+#include <stdio.h>
 #include <array>
 #include <condition_variable>
 #include <deque>
@@ -220,7 +221,9 @@ class Router
 
   std::vector<TrafficLogEntry> getTrafficLog(void) const;
 
-  void printTrafficLog(const uint16_t lastEntries) const;
+  uint32_t getTransmissionCount(void) const;
+
+  void printTrafficLog(FILE *streamPtr, const uint16_t lastEntries) const;
 
   private:
 

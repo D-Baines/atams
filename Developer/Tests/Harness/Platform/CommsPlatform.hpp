@@ -92,6 +92,15 @@ enum ResetBehaviour_t : uint8_t
   RESET_HANGS   = 2U  /* Resets the hardware and disconnects from the bus */
 };
 
+/** @brief Which NVM operation fails, so tests can give the library each NVM platform fault */
+enum NVMFault_t : uint8_t
+{
+  NVM_FAULT_NONE  = 0U, /* Every NVM operation succeeds */
+  NVM_FAULT_ERASE = 1U, /* eraseNVM() returns false and leaves NVM unchanged */
+  NVM_FAULT_WRITE = 2U, /* writeToNVM() returns false and leaves NVM unchanged */
+  NVM_FAULT_READ  = 3U  /* readFromNVM() returns false and leaves the output unchanged */
+};
+
 /** @brief Callback function pointer typedef for received bytes */
 typedef void (*CommsReceiveCallback_t)(const CommsPeripheralID_t peripheralID,
                                        const uint8_t * const     rxBufferPtr,
@@ -154,6 +163,10 @@ void setResetBehaviour(const ResetBehaviour_t behaviour);
 uint32_t getResetCount(void);
 
 bool takeResetRequest(void);
+
+void overwriteNVMByte(const uint32_t nvmIndex, const uint8_t value);
+
+void setNVMFault(const NVMFault_t fault);
 
 void resetForNextTest(void);
 

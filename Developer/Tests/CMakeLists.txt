@@ -92,6 +92,7 @@ atams_tests_add_node("3" AtamsNode3 256) # Above the Hub's size, so the Hub's li
 add_executable(AtamsHostTests
     Harness/Assertions.cpp
     Harness/BinarySemaphore.cpp
+    Harness/FailureLog.cpp
     Harness/Router.cpp
     Harness/RunTest.cpp
     Harness/StepLoop.cpp
@@ -105,6 +106,7 @@ add_executable(AtamsHostTests
     HubNodeTests.cpp
     HubBusTests.cpp
     NodeLibraryTests.cpp
+    NodeNVMTests.cpp
     BusInitTests.cpp
     ConfigTests.cpp
     WatchdogTests.cpp
@@ -125,7 +127,11 @@ target_include_directories(AtamsHostTests PRIVATE
 
 target_link_libraries(AtamsHostTests PRIVATE Atams::Hub ${ATAMS_TESTS_NODE_TARGETS} Threads::Threads)
 
-target_compile_definitions(AtamsHostTests PRIVATE ATAMS_TESTS_BUILD_NAME="${ATAMS_TESTS_BUILD_NAME}")
+# Failure logs go inside the build folder, which git ignores
+target_compile_definitions(AtamsHostTests PRIVATE
+    ATAMS_TESTS_BUILD_NAME="${ATAMS_TESTS_BUILD_NAME}"
+    ATAMS_TEST_LOG_DIR="${CMAKE_BINARY_DIR}/TestLogs"
+)
 
 foreach(ATAMS_TESTS_TARGET AtamsHostTests AtamsHub ${ATAMS_TESTS_NODE_TARGETS})
     if(MSVC)

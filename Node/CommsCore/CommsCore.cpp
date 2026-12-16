@@ -733,6 +733,23 @@ static uint32_t getNVMSpaceRequirement(const uint32_t unpaddedNVMSpace)
   return (numberOfUnits * NodePlatform::NVM_UNIT_SIZE);
 }
 
+static uint32_t getUnpaddedNVMSpaceRequirement(void)
+{
+  const uint32_t requiredNVMVarSpace {getNVMVarSpaceRequirement()};
+
+  return (Atams::NVM_HEADER_SIZE + requiredNVMVarSpace + Atams::NVM_FOOTER_SIZE);
+}
+
+static Atams::Error_t validateNVMPlatformSize(void)
+{
+  const uint32_t unpaddedRequiredNVMSpace {getUnpaddedNVMSpaceRequirement()};
+  const uint32_t paddedRequiredNVMSpace   {getNVMSpaceRequirement(unpaddedRequiredNVMSpace)};
+
+  return ((paddedRequiredNVMSpace > NodePlatform::NVM_STORAGE_SIZE) ?
+          Atams::ERROR_NVM_PLATFORM_SIZE                            :
+          Atams::ERROR_NONE                                         );
+}
+
 static Atams::Error_t constructAndStoreFooter(const uint32_t nvmSpaceUsed)
 {
   NVMFooter_t nvmFooter;
@@ -844,7 +861,7 @@ static Atams::Error_t loadNVMVarsFromStream(const uint32_t maxIndex, bool &migra
   {
     if ((nvmIndex + Atams::NVM_VAR_ENTRY_HEADER_SIZE) > maxIndex)
     {
-      return (Atams::ERROR_NVM_PLATFORM_SIZE); /* Early Return - truncated entry stream */
+      return (Atams::ERROR_NVM_ENTRY_CORRUPT); /* Early Return - truncated entry stream */
     }
 
     uint8_t headerBuffer[Atams::NVM_VAR_ENTRY_HEADER_SIZE];
@@ -867,7 +884,7 @@ static Atams::Error_t loadNVMVarsFromStream(const uint32_t maxIndex, bool &migra
 
     if ((nvmIndex + valueLength) > maxIndex)
     {
-      return (Atams::ERROR_NVM_PLATFORM_SIZE); /* Early Return - truncated entry stream */
+      return (Atams::ERROR_NVM_ENTRY_CORRUPT); /* Early Return - truncated entry stream */
     }
 
     Atams::VarID_t varID {Atams::VAR_ID_NULL};
@@ -982,19 +999,21 @@ static Atams::Error_t extractNVMFooter(const NVMHeader_t &nvmHeader, NVMFooter_t
 
 static Atams::Error_t validateNVMHeaderFooter(NVMHeader_t &nvmHeader, NVMFooter_t &nvmFooter)
 {
-  if (NodePlatform::NVM_STORAGE_SIZE < Atams::NVM_HEADER_SIZE)            return (Atams::ERROR_NVM_PLATFORM_SIZE);          /* Early Return */
+  if (NodePlatform::NVM_STORAGE_SIZE < Atams::NVM_HEADER_SIZE)              return (Atams::ERROR_NVM_PLATFORM_SIZE);           /* Early Return */
 
-  if (extractNVMHeader(nvmHeader) != Atams::ERROR_NONE)              return (Atams::ERROR_PLATFORM);                   /* Early Return */
+  if (extractNVMHeader(nvmHeader) != Atams::ERROR_NONE)                     return (Atams::ERROR_PLATFORM);                    /* Early Return */
 
-  if (nvmHeader.identifier != Atams::NVM_HEADER_IDENTIFIER_VALID)    return (Atams::ERROR_NVM_HEADER_VALIDITY);        /* Early Return */
+  if (nvmHeader.identifier != Atams::NVM_HEADER_IDENTIFIER_VALID)           return (Atams::ERROR_NVM_HEADER_VALIDITY);         /* Early Return */
 
-  if (nvmHeader.nvmFormatVersion != Atams::NVM_FORMAT_VERSION)       return (Atams::ERROR_NVM_FORMAT_VERSION_MISMATCH);/* Early Return */
+  if (nvmHeader.nvmFormatVersion != Atams::NVM_FORMAT_VERSION)              return (Atams::ERROR_NVM_FORMAT_VERSION_MISMATCH); /* Early Return */
 
-  if (NodePlatform::NVM_STORAGE_SIZE < nvmHeader.length)                 return (Atams::ERROR_NVM_HEADER_LENGTH);          /* Early Return */
+  if (NodePlatform::NVM_STORAGE_SIZE < nvmHeader.length)                    return (Atams::ERROR_NVM_HEADER_LENGTH);           /* Early Return */
 
-  if (extractNVMFooter(nvmHeader, nvmFooter) != Atams::ERROR_NONE)   return (Atams::ERROR_PLATFORM);                   /* Early Return */
+  if (nvmHeader.length < (Atams::NVM_HEADER_SIZE + Atams::NVM_FOOTER_SIZE)) return (Atams::ERROR_NVM_HEADER_LENGTH);           /* Early Return */
 
-  if (nvmFooter.identifier != Atams::NVM_HEADER_IDENTIFIER_VALID)    return (Atams::ERROR_NVM_HEADER_VALIDITY);        /* Early Return */
+  if (extractNVMFooter(nvmHeader, nvmFooter) != Atams::ERROR_NONE)          return (Atams::ERROR_PLATFORM);                    /* Early Return */
+
+  if (nvmFooter.identifier != Atams::NVM_HEADER_IDENTIFIER_VALID)           return (Atams::ERROR_NVM_HEADER_VALIDITY);         /* Early Return */
 
   return (validateNVMChecksum(nvmHeader, nvmFooter));
 }
@@ -1007,11 +1026,13 @@ static Atams::Error_t initNVM(void)
 
   Atams::Error_t error {getMemoryMapIsValid()};
 
+  if (!error) error = validateNVMPlatformSize();
+
   if (!error) error = validateNVMHeaderFooter(nvmHeader, nvmFooter);
 
   if (!error) error = loadNVMVarsFromStream(nvmHeader.length - Atams::NVM_FOOTER_SIZE, migrationOccurred);
 
-  if ((!error) && (migrationOccurred)) Atams::storeAll();
+  if ((!error) && (migrationOccurred)) error = Atams::storeAll();
 
   s_uniBlockManager.notifyStorageProcessComplete(error);
 
@@ -1498,12 +1519,10 @@ Atams::Error_t storeAll(void)
 
   if (getMemoryMapIsValid() != Atams::ERROR_NONE) return (Atams::ERROR_MEMORY_MAP); /* Early Return */
 
-  const uint32_t requiredNVMVarSpace      {getNVMVarSpaceRequirement()};
-  const uint32_t unpaddedRequiredNVMSpace {Atams::NVM_HEADER_SIZE + requiredNVMVarSpace + Atams::NVM_FOOTER_SIZE};
-  const uint32_t nvmFooterIndex           {Atams::NVM_HEADER_SIZE + requiredNVMVarSpace};
-  const uint32_t paddedRequiredNVMSpace   {getNVMSpaceRequirement(unpaddedRequiredNVMSpace)};
+  if (validateNVMPlatformSize() != Atams::ERROR_NONE) return (Atams::ERROR_NVM_PLATFORM_SIZE); /* Early Return */
 
-  if (paddedRequiredNVMSpace > NodePlatform::NVM_STORAGE_SIZE) return (Atams::ERROR_NVM_PLATFORM_SIZE); /* Early Return */
+  const uint32_t unpaddedRequiredNVMSpace {getUnpaddedNVMSpaceRequirement()};
+  const uint32_t nvmFooterIndex           {unpaddedRequiredNVMSpace - Atams::NVM_FOOTER_SIZE};
 
   nvmHeader.identifier = Atams::NVM_HEADER_IDENTIFIER_VALID;
   nvmHeader.length     = unpaddedRequiredNVMSpace;
