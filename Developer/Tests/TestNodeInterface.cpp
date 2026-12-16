@@ -258,7 +258,8 @@ static const AtamsTests::TestNodeInterface_t s_interface
   &getAllVarBits,
   &getUpdateCount,
   &Atams::NodePlatform::getConfigurationEntryCount,
-  Atams::NodePlatform::MAX_BUS_PACKET_SIZE_PRE_FRAMING
+  Atams::NodePlatform::MAX_BUS_PACKET_SIZE_PRE_FRAMING,
+  Atams::NodePlatform::MAX_BUS_PACKET_SIZE
 };
 
 /*************************************************************************************/

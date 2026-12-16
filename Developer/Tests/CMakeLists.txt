@@ -146,9 +146,3 @@ foreach(ATAMS_TESTS_TARGET AtamsHostTests AtamsHub ${ATAMS_TESTS_NODE_TARGETS})
         target_link_options(${ATAMS_TESTS_TARGET} PRIVATE ${ATAMS_TESTS_SANITIZER_FLAGS})
     endif()
 endforeach()
-
-enable_testing()
-add_test(NAME AtamsHostTests COMMAND AtamsHostTests)
-
-# Ends a hung run (e.g. a deadlock) when the tests run unattended through ctest
-set_tests_properties(AtamsHostTests PROPERTIES TIMEOUT 300)

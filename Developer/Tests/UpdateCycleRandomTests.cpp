@@ -580,8 +580,27 @@ static void setAbortExpected(ExpectedNodeResult_t &expected, const Atams::Error_
 }
 
 /**
+ * @brief Increment the expected error count of each Node whose MAX_BUS_PACKET_SIZE the
+ *        corrupt packet fits in.
+ *
+ * @details Every Node hears every packet, whoever it was for, its own included. A Node
+ *          rejects a packet longer than its MAX_BUS_PACKET_SIZE before decoding it, so
+ *          does not count it as a CRC or framing error.
+ *
+ * @param errorCounts Each Node's expected CRC or framing error count, by Node index.
+ */
+static void incrementErrorCountsIfLengthValid(const AtamsTestHarness::InjectedFault_t &injectedFault,
+                                              std::vector<uint32_t>                   &errorCounts)
+{
+  for (uint16_t nodeIndex {0U}; nodeIndex < NUMBER_OF_TEST_NODES; nodeIndex++)
+  {
+    if (injectedFault.transmittedLength <= getTestNodes()[nodeIndex]->maxBusPacketSize) errorCounts[nodeIndex]++;
+  }
+}
+
+/**
  * @brief Work out what each Node's cycle should give from the faults injected in it, and
- *        count the packets among them that every Node counts as a CRC or framing error.
+ *        count the packets among them that each Node counts as a CRC or framing error.
  *
  * @details Goes through the faults the router injected this cycle and decides, for each
  *          Node, the bus error the Hub should report and whether the Node should have
@@ -593,16 +612,18 @@ static void setAbortExpected(ExpectedNodeResult_t &expected, const Atams::Error_
  *
  * @param previousSyncPacketFaulted True if the previous cycle's SYNC packet was faulted.
  * @param expectedResults           Set to each Node's expected result, by Node index.
- * @param crcErrorPacketCount       Increased by the number of corrupt CRC packets.
- * @param framingErrorPacketCount   Increased by the number of corrupt COBS and cut short packets.
+ * @param crcErrorPacketCounts      Each Node's expected CRC error count, by Node index, increased by the corrupt
+ *                                  CRC packets that fit its MAX_BUS_PACKET_SIZE.
+ * @param framingErrorPacketCounts  Each Node's expected COBS error count, by Node index, increased by the corrupt
+ *                                  COBS and cut short packets that fit its MAX_BUS_PACKET_SIZE.
  * @param syncPacketFaulted         Set to true if this cycle's SYNC packet was faulted.
  */
 static void getExpectedResults(const std::vector<AtamsTestHarness::InjectedFault_t> &injectedFaults,
                                const CycleContext_t                                 &context,
                                const bool                                            previousSyncPacketFaulted,
                                std::vector<ExpectedNodeResult_t>                    &expectedResults,
-                               uint32_t                                             &crcErrorPacketCount,
-                               uint32_t                                             &framingErrorPacketCount,
+                               std::vector<uint32_t>                                &crcErrorPacketCounts,
+                               std::vector<uint32_t>                                &framingErrorPacketCounts,
                                bool                                                 &syncPacketFaulted)
 {
   AtamsTestHarness::Fault_t syncPacketFault                 {AtamsTestHarness::FAULT_NONE};
@@ -620,8 +641,8 @@ static void getExpectedResults(const std::vector<AtamsTestHarness::InjectedFault
     const bool framingFault {(injectedFault.fault == AtamsTestHarness::FAULT_CORRUPT_COBS) ||
                              (injectedFault.fault == AtamsTestHarness::FAULT_TOO_SHORT   ) };
 
-    if (injectedFault.fault == AtamsTestHarness::FAULT_CORRUPT_CRC) crcErrorPacketCount++;
-    if (framingFault)                                               framingErrorPacketCount++;
+    if (injectedFault.fault == AtamsTestHarness::FAULT_CORRUPT_CRC) incrementErrorCountsIfLengthValid(injectedFault, crcErrorPacketCounts);
+    if (framingFault)                                               incrementErrorCountsIfLengthValid(injectedFault, framingErrorPacketCounts);
 
     if (injectedFault.messageType == Atams::MESSAGE_SYNC)
     {
@@ -808,8 +829,8 @@ static void takeNodeSnapshot(Atams::Node                &hubNode,
  *        the faults stopped the Node applying its request, nothing the Node holds.
  *
  * @note  The Node's CRC and COBS error counts are left out: every Node counts the corrupt
- *        packets it hears, whoever they were for. They are checked against the run's totals
- *        before each faulted cycle and at the end of the test.
+ *        packets it hears that fit its packet size, whoever they were for. They are checked
+ *        against the Node's totals for the run before each faulted cycle and after the last.
  */
 static void checkFailedNodeUnchanged(Atams::Node                &hubNode,
                                      const TestNodeInterface_t  &testNode,
@@ -1205,8 +1226,8 @@ void testUpdateCycleRandom(const AtamsTestHarness::Mode_t mode)
   CycleContext_t                    context                   {&router, 0U, "none", 0U, endless, logName};
   std::vector<ExpectedNodeResult_t> expectedResults           (NUMBER_OF_TEST_NODES);
   std::vector<NodeSnapshot>         snapshots                 (NUMBER_OF_TEST_NODES);
-  uint32_t                          crcErrorPacketCount       {0U};
-  uint32_t                          framingErrorPacketCount   {0U};
+  std::vector<uint32_t>             crcErrorPacketCounts      (NUMBER_OF_TEST_NODES, 0U);
+  std::vector<uint32_t>             framingErrorPacketCounts  (NUMBER_OF_TEST_NODES, 0U);
   bool                              previousSyncPacketFaulted {false};
   FaultCounts_t                     faultCounts               {};
 
@@ -1260,12 +1281,11 @@ void testUpdateCycleRandom(const AtamsTestHarness::Mode_t mode)
 
       takeNodeSnapshot(hubNodes[nodeIndex], *getTestNodes()[nodeIndex], loop, snapshots[nodeIndex], context);
 
-      /* Every Node hears every packet, so counts every corrupt packet whoever it was for, its own included */
       requireErrorCountInCycle(snapshots[nodeIndex].nodeVarBits[Atams::BlockUniversal::VAR_CRC_ERROR_COUNT],
-                               nodeStates[nodeIndex].expectedCrcErrorCount + crcErrorPacketCount,
+                               nodeStates[nodeIndex].expectedCrcErrorCount + crcErrorPacketCounts[nodeIndex],
                                context, "CRC error count");
       requireErrorCountInCycle(snapshots[nodeIndex].nodeVarBits[Atams::BlockUniversal::VAR_COBS_ERROR_COUNT],
-                               nodeStates[nodeIndex].expectedCobsErrorCount + framingErrorPacketCount,
+                               nodeStates[nodeIndex].expectedCobsErrorCount + framingErrorPacketCounts[nodeIndex],
                                context, "COBS error count");
       requireErrorCountInCycle(snapshots[nodeIndex].nodeVarBits[Atams::BlockUniversal::VAR_RX_OVERFLOW_COUNT],
                                0U, context, "Node RX overflow count");
@@ -1294,7 +1314,7 @@ void testUpdateCycleRandom(const AtamsTestHarness::Mode_t mode)
     bool syncPacketFaulted {false};
 
     getExpectedResults(injectedFaults, context, previousSyncPacketFaulted, expectedResults,
-                       crcErrorPacketCount, framingErrorPacketCount, syncPacketFaulted);
+                       crcErrorPacketCounts, framingErrorPacketCounts, syncPacketFaulted);
 
     previousSyncPacketFaulted = syncPacketFaulted;
     countInjectedFaults(injectedFaults, faultCounts);

@@ -91,6 +91,9 @@ struct TestNodeInterface_t
 
   /* The copy's NodePlatform::MAX_BUS_PACKET_SIZE_PRE_FRAMING */
   uint16_t maxBusPacketSizePreFraming;
+
+  /* The copy's NodePlatform::MAX_BUS_PACKET_SIZE: the longest framed packet it keeps, end-of-line character included */
+  uint16_t maxBusPacketSize;
 };
 
 } /* End Namespace - AtamsTests */

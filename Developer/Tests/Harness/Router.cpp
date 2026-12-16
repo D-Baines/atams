@@ -516,10 +516,11 @@ bool Router::transmit(const DeviceID_t sender, const uint8_t *bytesPtr, const ui
     {
       InjectedFault_t injectedFault;
 
-      injectedFault.fault       = entry.fault;
-      injectedFault.varID       = faultVarID;
-      injectedFault.messageType = messageType;
-      injectedFault.nodeID      = firstPacket.nodeID;
+      injectedFault.fault             = entry.fault;
+      injectedFault.varID             = faultVarID;
+      injectedFault.messageType       = messageType;
+      injectedFault.nodeID            = firstPacket.nodeID;
+      injectedFault.transmittedLength = static_cast<uint16_t>(transmission.bytes.size());
 
       injectedFaults_.push_back(injectedFault);
     }

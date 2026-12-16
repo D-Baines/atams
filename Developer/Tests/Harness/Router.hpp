@@ -117,10 +117,11 @@ struct PacketInfo_t
 /** @brief A fault the router injected, and the packet it was injected into */
 struct InjectedFault_t
 {
-  Fault_t  fault       {FAULT_NONE};
-  uint8_t  messageType {0U};                 /* Atams::MESSAGE_UNKNOWN if the packet header could not be read */
-  uint8_t  nodeID      {0U};
-  uint16_t varID       {ROUTER_VAR_ID_NONE}; /* The var a content fault's added datagram names */
+  Fault_t  fault             {FAULT_NONE};
+  uint8_t  messageType       {0U};                 /* Atams::MESSAGE_UNKNOWN if the packet header could not be read */
+  uint8_t  nodeID            {0U};
+  uint16_t varID             {ROUTER_VAR_ID_NONE}; /* The var a content fault's added datagram names */
+  uint16_t transmittedLength {0U};                 /* Bytes sent once the fault was applied, end-of-line characters included */
 };
 
 /** @brief One transmission in the traffic log */
