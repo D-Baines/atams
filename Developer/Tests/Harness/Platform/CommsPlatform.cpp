@@ -94,9 +94,9 @@ public AtamsTestHarness::RouterCallbackHandler
 
   void attach(AtamsTestHarness::Router &router, const AtamsTestHarness::DeviceID_t device);
 
-  bool beginReceive(const CommsReceiveCallback_t receiveCallback);
+  bool startComms(const CommsReceiveCallback_t receiveCallback);
 
-  void stopReceive(void);
+  void stopComms(void);
 
   bool transmit(const uint8_t * const bytesPtr, const uint16_t length);
 
@@ -174,7 +174,7 @@ void CommsPeripheral::attach(AtamsTestHarness::Router &router, const AtamsTestHa
 /**
  * @brief The callback is stored before reception starts, as the router may deliver straight away.
  */
-bool CommsPeripheral::beginReceive(const CommsReceiveCallback_t receiveCallback)
+bool CommsPeripheral::startComms(const CommsReceiveCallback_t receiveCallback)
 {
   if ((routerPtr_ == nullptr) || (receiveCallback == nullptr)) return (false); /* Early Return */
 
@@ -186,7 +186,7 @@ bool CommsPeripheral::beginReceive(const CommsReceiveCallback_t receiveCallback)
 /**
  * @brief Safe when not attached or not receiving.
  */
-void CommsPeripheral::stopReceive(void)
+void CommsPeripheral::stopComms(void)
 {
   if (routerPtr_ == nullptr) return; /* Early Return */
 
@@ -246,7 +246,7 @@ void CommsPeripheral::resetHardware(void)
 {
   if (routerPtr_ == nullptr) return; /* Early Return */
 
-  stopReceive();
+  stopComms();
 
   static_cast<void>(routerPtr_->cancelTransmissions(device_));
 
@@ -342,14 +342,14 @@ void releaseVarStorageLock(void)
   s_varStorageMutex.unlock();
 }
 
-bool beginReceive(CommsReceiveCallback_t receiveCallback)
+bool startComms(CommsReceiveCallback_t receiveCallback)
 {
-  return (s_commsPeripheral.beginReceive(receiveCallback));
+  return (s_commsPeripheral.startComms(receiveCallback));
 }
 
-void stopReceive(void)
+void stopComms(void)
 {
-  s_commsPeripheral.stopReceive();
+  s_commsPeripheral.stopComms();
 }
 
 /**

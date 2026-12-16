@@ -122,11 +122,16 @@ void releaseVarStorageLock(void)
 }
 
 /**
- * @brief   Start reception on all peripherals and register the receive callback function.
+ * @brief   Start communications on all peripherals and register the receive callback function.
  *
- * @return  Receive initiation status.
- *          true:  Peripheral reception started successfully.
- *          false: Peripheral fault occurred when attempting to start reception.
+ * @details Event driven comms start reception here, while polling comms may receive in
+ *          @c NodePlatform::update() instead, passing bytes to the registered callback.
+ *          Nothing needs to be started for transmission: each transmit is started by
+ *          @c NodePlatform::transmitBuffer().
+ *
+ * @return  Communications start status.
+ *          true:  Peripheral communications started successfully.
+ *          false: Peripheral fault occurred when attempting to start communications.
  *
  * @param   receiveCallback Function pointer to the function to be called when new bytes
  *                          are ready to be passed to Atams.
@@ -135,7 +140,7 @@ void releaseVarStorageLock(void)
  *
  * @note    ATAMS PLATFORM REQUIREMENT - ALL
  */
-bool beginReceive(CommsReceiveCallback_t receiveCallback)
+bool startComms(CommsReceiveCallback_t receiveCallback)
 {
   static_cast<void>(receiveCallback);
 
@@ -143,29 +148,32 @@ bool beginReceive(CommsReceiveCallback_t receiveCallback)
 }
 
 /**
- * @brief  Stop reception on all peripherals.
+ * @brief  Stop communications on all peripherals.
  *
- * @details Also called at the start of Node initialisation, before reception has been
- *          started, so it must be safe to call when reception is not active.
+ * @details Also called at the start of Node initialisation, before communications have been
+ *          started, so it must be safe to call when communications are not active.
  *
  * @return None
  *
  * @note   ATAMS PLATFORM REQUIREMENT - EVENT DRIVEN COMMS
  */
-void stopReceive(void)
+void stopComms(void)
 {
 
 }
 
 /**
- * @brief   User update function called at regular intervals from Atams::updateCommsPolling().
+ * @brief   User update function called at regular intervals from Atams::updateCommsPolling()
+ *          and Atams::updateCommsBlocking() once the Node is initialised.
  *
  * @details Users can use this function to poll communications peripherals, check for
  *          peripheral errors, and/or restart peripheral reception if required.
+ *          A transmission that never completes must be recovered here, so that
+ *          @c transmitReady() returns true again.
  *
  * @return  None
  *
- * @note    ATAMS PLATFORM REQUIREMENT - POLLING COMMS
+ * @note    ATAMS PLATFORM REQUIREMENT - ALL
  */
 void update(void)
 {
@@ -178,6 +186,7 @@ void update(void)
  * @details Atams only writes to the buffer passed to the last NodePlatform::transmitBuffer() call
  *          once this function returns true, so it must return false until that buffer is no longer
  *          in use by the peripheral. Atams drops a response rather than waiting while this is false.
+ *          A peripheral that never becomes ready must be recovered in @c update().
  *
  * @param  peripheralID The ID of the communications peripheral to check.
  *
@@ -226,7 +235,7 @@ bool transmitBuffer(const CommsPeripheralID_t peripheralID, uint8_t * buffer, co
  *
  * @details This function will be called before Atams circular buffer access. The circular buffers
  *          are accessed from the Atams comms update functions and from the CommsReceiveCallback_t function
- *          passed to NodePlatform::beginReceive. The user must ensure that the lock is held until
+ *          passed to NodePlatform::startComms. The user must ensure that the lock is held until
  *          NodePlatform::releaseCommsBufferLock() is called. If the CommsReceiveCallback_t function is called
  *          from an interrupt, the user should disable the interrupt associated with the provided
  *          comms peripheral ID in this function.
@@ -252,7 +261,7 @@ void acquireCommsBufferLock(const CommsPeripheralID_t peripheralToLock)
  *
  * @details This function will be called after Atams circular buffer access. The circular buffers
  *          are accessed from the Atams comms update functions and from the CommsReceiveCallback_t function
- *          passed to NodePlatform::beginReceive. If an interrupt was disabled in
+ *          passed to NodePlatform::startComms. If an interrupt was disabled in
  *          NodePlatform::acquireCommsBufferLock(), the user should re-enable the same interrupt here.
  *
  * @param   peripheralToUnlock The ID of the communications peripheral to unlock.

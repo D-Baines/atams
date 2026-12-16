@@ -457,7 +457,7 @@ void testConfigWriteOutsideConfigState(const AtamsTestHarness::Mode_t mode)
 
   HARNESS_REQUIRE_EQ(hubNode.setWriteUntilAck(BlockUniversal::VAR_NODE_ID, NEW_NODE_ID), Atams::ERROR_NONE);
 
-  HARNESS_CHECK_EQ(runUpdateCycle(bus, loop, hubNode, UPDATE_CYCLE_SINGLE_NODE, error), Atams::PROCESS_ERROR);
+  HARNESS_CHECK_EQ(beginAndFinishUpdateCycle(bus, loop, hubNode, UPDATE_CYCLE_SINGLE_NODE, error), Atams::PROCESS_ERROR);
   HARNESS_CHECK_EQ(error, Atams::ERROR_CONFIGURATION_STATE_INACTIVE);
 
   HARNESS_CHECK_EQ(hubNode.isWriteAcked(BlockUniversal::VAR_NODE_ID, ackReceived), Atams::ERROR_NONE);

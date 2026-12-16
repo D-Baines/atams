@@ -148,7 +148,7 @@ static Atams::Error_t runCycle(Atams::Bus &bus, AtamsTestHarness::StepLoop &loop
 {
   Atams::Error_t error {Atams::ERROR_NONE};
 
-  HARNESS_REQUIRE_EQ(runUpdateCycle(bus, loop, hubNode, UPDATE_CYCLE_ASYNC, error), Atams::PROCESS_COMPLETE);
+  HARNESS_REQUIRE_EQ(beginAndFinishUpdateCycle(bus, loop, hubNode, UPDATE_CYCLE_ASYNC, error), Atams::PROCESS_COMPLETE);
 
   return (bus.processResponseBuffers());
 }

@@ -292,7 +292,7 @@ Atams::Error_t Bus::beginBusInitProcess(void)
     }
   }
 
-  if (BusPeripheral::startReceive() == false)
+  if (BusPeripheral::startComms() == false)
   {
     return (Atams::ERROR_PLATFORM); /* Early Return */
   }
@@ -403,7 +403,7 @@ Atams::ProcessState_t Bus::updateBusInitProcess(Atams::Error_t &error)
 
   error = process.getError();
 
-  return (stopReceiveOnProcessExit(processState));
+  return (stopCommsOnProcessExit(processState));
 }
 
 /**
@@ -467,7 +467,7 @@ Atams::Error_t Bus::beginUpdateCycle(void)
     return (Atams::ERROR_INIT_ORDER); /* Early Return */
   }
 
-  if (BusPeripheral::startReceive() == false)
+  if (BusPeripheral::startComms() == false)
   {
     return (Atams::ERROR_PLATFORM); /* Early Return */
   }
@@ -476,7 +476,7 @@ Atams::Error_t Bus::beginUpdateCycle(void)
 
   if (error != Atams::ERROR_NONE)
   {
-    BusPeripheral::stopReceive();
+    BusPeripheral::stopComms();
   }
 
   return (error);
@@ -522,7 +522,7 @@ Atams::Error_t Bus::beginSingleNodeUpdateCycle(Atams::Node &node)
     return (Atams::ERROR_INIT_ORDER); /* Early Return */
   }
 
-  if (BusPeripheral::startReceive() == false)
+  if (BusPeripheral::startComms() == false)
   {
     return (Atams::ERROR_PLATFORM); /* Early Return */
   }
@@ -531,7 +531,7 @@ Atams::Error_t Bus::beginSingleNodeUpdateCycle(Atams::Node &node)
 
   if (error != Atams::ERROR_NONE)
   {
-    BusPeripheral::stopReceive();
+    BusPeripheral::stopComms();
   }
 
   return (error);
@@ -568,7 +568,7 @@ Atams::Error_t Bus::beginSingleNodeUpdateCycle(Atams::Node &node)
  */
 Atams::ProcessState_t Bus::runUpdateCycleSync(Atams::Error_t &error)
 {
-  return (stopReceiveOnProcessExit(runUpdateCycleSyncCore(error, false)));
+  return (stopCommsOnProcessExit(runUpdateCycleSyncCore(error, false)));
 }
 
 /**
@@ -598,7 +598,7 @@ Atams::ProcessState_t Bus::runUpdateCycleSync(Atams::Error_t &error)
  */
 Atams::ProcessState_t Bus::runUpdateCycleSyncBlocking(Atams::Error_t &error)
 {
-  return (stopReceiveOnProcessExit(runUpdateCycleSyncCore(error, true)));
+  return (stopCommsOnProcessExit(runUpdateCycleSyncCore(error, true)));
 }
 
 /**
@@ -626,7 +626,7 @@ Atams::ProcessState_t Bus::runUpdateCycleSyncBlocking(Atams::Error_t &error)
  */
 Atams::ProcessState_t Bus::runUpdateCycleAsync(Atams::Error_t &error)
 {
-  return (stopReceiveOnProcessExit(runUpdateCycleAsyncCore(error, false)));
+  return (stopCommsOnProcessExit(runUpdateCycleAsyncCore(error, false)));
 }
 
 /**
@@ -651,7 +651,7 @@ Atams::ProcessState_t Bus::runUpdateCycleAsync(Atams::Error_t &error)
  */
 Atams::ProcessState_t Bus::runUpdateCycleAsyncBlocking(Atams::Error_t &error)
 {
-  return (stopReceiveOnProcessExit(runUpdateCycleAsyncCore(error, true)));
+  return (stopCommsOnProcessExit(runUpdateCycleAsyncCore(error, true)));
 }
 
 /**
@@ -679,7 +679,7 @@ Atams::ProcessState_t Bus::runUpdateCycleAsyncBlocking(Atams::Error_t &error)
  */
 Atams::ProcessState_t Bus::runSingleNodeUpdateCycle(Atams::Error_t &error)
 {
-  return (stopReceiveOnProcessExit(runSingleNodeUpdateCycleCore(error, false)));
+  return (stopCommsOnProcessExit(runSingleNodeUpdateCycleCore(error, false)));
 }
 
 /**
@@ -704,7 +704,7 @@ Atams::ProcessState_t Bus::runSingleNodeUpdateCycle(Atams::Error_t &error)
  */
 Atams::ProcessState_t Bus::runSingleNodeUpdateCycleBlocking(Atams::Error_t &error)
 {
-  return (stopReceiveOnProcessExit(runSingleNodeUpdateCycleCore(error, true)));
+  return (stopCommsOnProcessExit(runSingleNodeUpdateCycleCore(error, true)));
 }
 
 /**
@@ -789,7 +789,7 @@ Atams::Error_t Bus::beginSetNodeConfigProcess(const Atams::NodeConfig_t &userCon
     return (Atams::ERROR_UPDATE_CYCLE_IN_PROGRESS); /* Early Return */
   }
 
-  if (BusPeripheral::startReceive() == false)
+  if (BusPeripheral::startComms() == false)
   {
     return (Atams::ERROR_PLATFORM); /* Early Return */
   }
@@ -894,7 +894,7 @@ Atams::ProcessState_t Bus::updateSetNodeConfigProcess(Atams::Error_t &error)
 
   error = process.getError();
 
-  return (stopReceiveOnProcessExit(process.getProcessState()));
+  return (stopCommsOnProcessExit(process.getProcessState()));
 }
 
 /*************************************************************************************/
@@ -916,6 +916,8 @@ Atams::ProcessState_t Bus::runUpdateCycleSyncCore(Atams::Error_t &error, const b
     error = process.getError();
     return (processState); /* Early Return */
   }
+
+  if (lockCycleType(UpdateCycleType::SYNC)) process.terminate(Atams::ERROR_UPDATE_CYCLE_TYPE);
 
   activeNodePtr = getUpdateNodePtr();
 
@@ -944,7 +946,7 @@ Atams::ProcessState_t Bus::runUpdateCycleSyncCore(Atams::Error_t &error, const b
       if (pollForSyncTransmit(process, blocking) == Bus::TransmitResult::SENT) updateState = Bus::UpdateState::COLLECT_RESPONSES;
       break;
     case Bus::UpdateState::COLLECT_RESPONSES:
-      rxPollResult = pollForResponse(nullptr, process, blocking);
+      rxPollResult = pollForResponse(nullptr, blocking);
 
       /* A timeout has already reported ERROR_RESPONSE_TIMEOUT on each Node without a response. The cycle still completes,
        * as with an asynchronous cycle, and processResponseBuffers reports the Node errors. */
@@ -984,6 +986,8 @@ Atams::ProcessState_t Bus::runUpdateCycleAsyncCore(Atams::Error_t &error, const 
     return (processState); /* Early Return */
   }
 
+  if (lockCycleType(UpdateCycleType::ASYNC)) process.terminate(Atams::ERROR_UPDATE_CYCLE_TYPE);
+
   activeNodePtr = getUpdateNodePtr();
 
   if (activeNodePtr == nullptr) process.terminate(Atams::ERROR_NULLPTR);
@@ -999,7 +1003,7 @@ Atams::ProcessState_t Bus::runUpdateCycleAsyncCore(Atams::Error_t &error, const 
       else if (txResult == Bus::TransmitResult::SKIPPED) triggerNextRequestAsync();
       break;
     case Bus::UpdateState::COLLECT_RESPONSES:
-      rxPollResult = pollForResponse(activeNodePtr, process, blocking);
+      rxPollResult = pollForResponse(activeNodePtr, blocking);
 
       if (rxPollResult != Bus::PollResult::WAITING) triggerNextRequestAsync();
       break;
@@ -1048,7 +1052,7 @@ Atams::ProcessState_t Bus::runSingleNodeUpdateCycleCore(Atams::Error_t &error, c
       break;
 
     case Bus::UpdateState::COLLECT_RESPONSES:
-      rxPollResult = pollForResponse(activeNodePtr, process, blocking);
+      rxPollResult = pollForResponse(activeNodePtr, blocking);
 
       if (rxPollResult != Bus::PollResult::WAITING)
       {
@@ -1073,6 +1077,13 @@ Atams::ProcessState_t Bus::runSingleNodeUpdateCycleCore(Atams::Error_t &error, c
   error = process.getError();
 
   return (processState);
+}
+
+Atams::Error_t Bus::lockCycleType(const UpdateCycleType type)
+{
+  if (cycleType_ == UpdateCycleType::NONE) cycleType_ = type;
+
+  return ((cycleType_ == type) ? Atams::ERROR_NONE : Atams::ERROR_UPDATE_CYCLE_TYPE);
 }
 
 void Bus::validateNodeUniversalBlock(Node &node)
@@ -1176,9 +1187,8 @@ Atams::Error_t Bus::beginUpdateCyclePrivate(void)
     clearAllBusErrors();
     clearAllNewResponsesReady();
     circularBuffer_.discardContents();
-    txReady_ = true;
-    txSemaphore_.waitWithTimeout(0U);
     updateNodeIndex_ = 0U;
+    cycleType_       = UpdateCycleType::NONE;
     activeSyncCount_++;
     updateProcessHandler_.readyProcess();
     updateProcessHandler_.specificState = Bus::UpdateState::SEND_REQUESTS;
@@ -1205,8 +1215,6 @@ Atams::Error_t Bus::beginSingleNodeUpdateCyclePrivate(Atams::Node &node)
     static_cast<NodeCallbackHandler&>(node).clearAbortDetails();
     static_cast<NodeCallbackHandler&>(node).clearNewResponseReady();
     circularBuffer_.discardContents();
-    txReady_ = true;
-    txSemaphore_.waitWithTimeout(0U);
     activeSyncCount_++;
     singleNodeUpdateProcessHandler_.activeNodePtr = &node;
     singleNodeUpdateProcessHandler_.readyProcess();
@@ -1223,11 +1231,11 @@ bool Bus::nodeHasQueuedRequestData(Atams::Node &node)
 
 /* Checks every process, as a run function called for a process that was never started must not stop the reception
  * another process is using */
-Atams::ProcessState_t Bus::stopReceiveOnProcessExit(const Atams::ProcessState_t processState)
+Atams::ProcessState_t Bus::stopCommsOnProcessExit(const Atams::ProcessState_t processState)
 {
   if (isAnyProcessInProgress() == false)
   {
-    BusPeripheral::stopReceive();
+    BusPeripheral::stopComms();
   }
 
   return (processState);
@@ -1301,9 +1309,9 @@ Bus::TransmitResult Bus::pollForSyncTransmit(Bus::ProcessHandlerBase &process, c
 
 bool Bus::awaitTxReady(Bus::ProcessHandlerBase &process, const bool blocking)
 {
-  if (txReady_) return (true); /* Early Return */
+  if (HubPlatform::BusPeripheral::transmitReady()) return (true); /* Early Return */
 
-  uint32_t elapsedTime {HubPlatform::getMillis() - process.prevEventTime};
+  uint32_t elapsedTime {HubPlatform::getMillis() - lastTransmitTime_};
 
   if (elapsedTime >= HubPlatform::BUS_TRANSMIT_TIMEOUT) 
   { 
@@ -1313,14 +1321,14 @@ bool Bus::awaitTxReady(Bus::ProcessHandlerBase &process, const bool blocking)
   {
     /* The fast path above doesn't consume the release of a transmission it saw complete, so a wait can
      * return on that old release while the current transmission is still in progress: wait again. */
-    while ((!txReady_) && (elapsedTime < HubPlatform::BUS_TRANSMIT_TIMEOUT))
+    while ((!HubPlatform::BusPeripheral::transmitReady()) && (elapsedTime < HubPlatform::BUS_TRANSMIT_TIMEOUT))
     {
       txSemaphore_.waitWithTimeout(HubPlatform::BUS_TRANSMIT_TIMEOUT - elapsedTime);
 
-      elapsedTime = HubPlatform::getMillis() - process.prevEventTime;
+      elapsedTime = HubPlatform::getMillis() - lastTransmitTime_;
     }
 
-    if (!txReady_)
+    if (!HubPlatform::BusPeripheral::transmitReady())
     {
       process.terminate(Atams::ERROR_PLATFORM);
     }
@@ -1336,13 +1344,11 @@ bool Bus::awaitTxReady(Bus::ProcessHandlerBase &process, const bool blocking)
 /* Returns false if the transmission failed to start, after terminating the process */
 bool Bus::doTransmit(Bus::ProcessHandlerBase &process)
 {
-  txReady_ = false;
-
   const bool transmitStarted {HubPlatform::BusPeripheral::transmit(encodedBuffer_, encodedLength_)};
 
   if (transmitStarted == false) process.terminate(Atams::ERROR_PLATFORM);
 
-  process.prevEventTime = HubPlatform::getMillis();
+  lastTransmitTime_ = HubPlatform::getMillis();
 
   return (transmitStarted);
 }
@@ -1362,16 +1368,15 @@ void Bus::reportTimeoutOnMissingResponses(void)
 
 /* expectedNodePtr is the only Node whose response is accepted, or nullptr to accept a response from any Node on the Bus.
  * The timeout runs from the last transmission, so a Sync cycle allows BUS_RESPONSE_TIMEOUT for every Node to respond. */
-Bus::PollResult Bus::pollForResponse(Atams::Node * const      expectedNodePtr,
-                                     Bus::ProcessHandlerBase &process,
-                                     const bool               blocking)
+Bus::PollResult Bus::pollForResponse(Atams::Node * const expectedNodePtr,
+                                     const bool          blocking)
 {
   Bus::PollResult result {Bus::PollResult::WAITING};
 
   do
   {
     uint32_t currentTime {HubPlatform::getMillis()};
-    uint32_t elapsedTime {currentTime - process.prevEventTime};
+    uint32_t elapsedTime {currentTime - lastTransmitTime_};
 
     const CircularBuffer::Error_t bufferStatus {circularBuffer_.getPacket(rxBuffer_, sizeof(rxBuffer_), rxLength_)};
 
@@ -1390,7 +1395,6 @@ Bus::PollResult Bus::pollForResponse(Atams::Node * const      expectedNodePtr,
       else                            reportTimeoutOnMissingResponses();
 
       result = Bus::PollResult::TIMEOUT;
-      process.prevEventTime = currentTime;
       break;
     }
 
@@ -1415,7 +1419,6 @@ void Bus::rxCallback(uint8_t *rxBufferPtr, const uint16_t rxBufferLength)
 
 void Bus::txCallback(void)
 {
-  txReady_ = true;
   txSemaphore_.release();
 }
 

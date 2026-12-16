@@ -42,7 +42,7 @@ namespace Atams { namespace HubPlatform {
 
 /**
  * @brief Registers this object as the device's router handler. The router only calls it
- *        once startReceive() or transmit() has been called, after Atams::Bus is constructed.
+ *        once startComms() or transmit() has been called, after Atams::Bus is constructed.
  */
 BusPeripheral::BusPeripheral(UserData_t userData) :
 userData_(userData)
@@ -58,14 +58,24 @@ BusPeripheral::~BusPeripheral(void)
   static_cast<void>(userData_.router.setCallbackHandler(userData_.device, nullptr));
 }
 
-bool BusPeripheral::startReceive(void)
+bool BusPeripheral::startComms(void)
 {
   return (userData_.router.setReceiving(userData_.device, true));
 }
 
-void BusPeripheral::stopReceive(void)
+/**
+ * @brief Stops reception and drops any transmission still queued on the router, so
+ *        transmitReady() returns true. No txCallback() is called for a dropped transmission.
+ */
+void BusPeripheral::stopComms(void)
 {
   static_cast<void>(userData_.router.setReceiving(userData_.device, false));
+  static_cast<void>(userData_.router.cancelTransmissions(userData_.device));
+
+  std::lock_guard<std::mutex> lock(transmitMutex_);
+
+  transmitBusy_      = false;
+  transmitBufferPtr_ = nullptr;
 }
 
 /**
@@ -78,11 +88,11 @@ bool BusPeripheral::transmit(uint8_t *buffer, const uint16_t length)
 
   transmitMutex_.lock();
 
-  /* Busy, as a real peripheral would be, if Atams::Bus starts a new cycle after a transmit
-     timeout while the previous transmission is still waiting for Router::update() */
+  /* Atams::Bus must wait for transmitReady() before every transmit() call */
   if (transmitBusy_)
   {
     transmitMutex_.unlock();
+    AtamsTestHarness::reportBackgroundFailure(__FILE__, __LINE__, "BusPeripheral: transmit() called while transmitReady() is false");
     return (false); /* Early Return */
   }
 
@@ -104,6 +114,16 @@ bool BusPeripheral::transmit(uint8_t *buffer, const uint16_t length)
   }
 
   return (true);
+}
+
+/**
+ * @brief Ready once Router::update() has delivered the last transmission.
+ */
+bool BusPeripheral::transmitReady(void)
+{
+  std::lock_guard<std::mutex> lock(transmitMutex_);
+
+  return (!transmitBusy_);
 }
 
 /**

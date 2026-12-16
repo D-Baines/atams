@@ -41,7 +41,6 @@
 /*************************************************************************************/
 
 #include <stdint.h>
-#include <atomic>
 
 #include "../Shared/AtamsTypedefs.hpp"
 #include "Developer/CircularBuffer.hpp"
@@ -198,6 +197,13 @@ private HubPlatform::BusPeripheral
     TIMEOUT = 2U,
   };
 
+  enum class UpdateCycleType : uint8_t
+  {
+    NONE  = 0U,
+    SYNC  = 1U,
+    ASYNC = 2U,
+  };
+
   /* SKIPPED: nothing was sent and the error was reported on the Node, the process continues.
    * FAILED:  the transmit function has already terminated the process with the error. */
   enum class TransmitResult : uint8_t
@@ -212,7 +218,6 @@ private HubPlatform::BusPeripheral
 
   struct ProcessHandlerBase
   {
-    uint32_t     prevEventTime {0U};
     Atams::Node *activeNodePtr {nullptr};
 
     const Atams::ProcessState_t & getProcessState(void) const;
@@ -247,8 +252,6 @@ private HubPlatform::BusPeripheral
   HubPlatform::BinarySemaphore rxSemaphore_;
   HubPlatform::BinarySemaphore txSemaphore_;
 
-  std::atomic<bool> txReady_ {true};
-
   Atams::CircularBuffer circularBuffer_;
   Node                 *nodePtrs_[HubPlatform::NUMBER_OF_NODES_PER_BUS];
   NodeActions           nodeProcessHandler_;
@@ -276,6 +279,10 @@ private HubPlatform::BusPeripheral
   uint16_t encodedLength_   {0U};
   uint8_t  activeSyncCount_ {0U};
 
+  uint32_t lastTransmitTime_ {0U};
+
+  UpdateCycleType cycleType_ {UpdateCycleType::NONE};
+
   NodeConfig_t userConfigToSet_;
 
   /*-- Private Function Declarations ------------------------------------------------*/
@@ -285,6 +292,8 @@ private HubPlatform::BusPeripheral
   Atams::ProcessState_t runUpdateCycleAsyncCore(Atams::Error_t &error, const bool blocking);
 
   Atams::ProcessState_t runSingleNodeUpdateCycleCore(Atams::Error_t &error, const bool blocking);
+
+  Atams::Error_t lockCycleType(const UpdateCycleType type);
 
   void validateNodeUniversalBlock(Node &node);
 
@@ -304,7 +313,7 @@ private HubPlatform::BusPeripheral
 
   bool nodeHasQueuedRequestData(Atams::Node &node);
 
-  Atams::ProcessState_t stopReceiveOnProcessExit(const Atams::ProcessState_t processState);
+  Atams::ProcessState_t stopCommsOnProcessExit(const Atams::ProcessState_t processState);
 
   void clearAllBusErrors(void);
 
@@ -321,9 +330,8 @@ private HubPlatform::BusPeripheral
 
   void reportTimeoutOnMissingResponses(void);
 
-  Bus::PollResult pollForResponse(Atams::Node * const      expectedNodePtr,
-                                  Bus::ProcessHandlerBase &process,
-                                  const bool               blocking);
+  Bus::PollResult pollForResponse(Atams::Node * const expectedNodePtr,
+                                  const bool          blocking);
 
   virtual void rxCallback(uint8_t       *rxBufferPtr,
                           const uint16_t rxBufferLength) override final;

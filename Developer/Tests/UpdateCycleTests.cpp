@@ -281,7 +281,7 @@ void testUpdateCycleStrayRunAfterComplete(const AtamsTestHarness::Mode_t mode)
 
   setUpInitialisedOneNodeBus(router, loop, bus, hubNode);
 
-  HARNESS_REQUIRE_EQ(runUpdateCycle(bus, loop, hubNode, UPDATE_CYCLE_SYNC, error), Atams::PROCESS_COMPLETE);
+  HARNESS_REQUIRE_EQ(beginAndFinishUpdateCycle(bus, loop, hubNode, UPDATE_CYCLE_SYNC, error), Atams::PROCESS_COMPLETE);
   HARNESS_REQUIRE_EQ(error, Atams::ERROR_NONE);
 
   const uint32_t lastSequenceAfterCycle {getLastTrafficSequence(router)};
@@ -296,7 +296,7 @@ void testUpdateCycleStrayRunAfterComplete(const AtamsTestHarness::Mode_t mode)
   HARNESS_CHECK_EQ(getLastTrafficSequence(router), lastSequenceAfterCycle);
   HARNESS_CHECK_EQ(bus.processResponseBuffers(),   Atams::ERROR_NONE);
 
-  HARNESS_REQUIRE_EQ(runUpdateCycle(bus, loop, hubNode, UPDATE_CYCLE_SINGLE_NODE, error), Atams::PROCESS_COMPLETE);
+  HARNESS_REQUIRE_EQ(beginAndFinishUpdateCycle(bus, loop, hubNode, UPDATE_CYCLE_SINGLE_NODE, error), Atams::PROCESS_COMPLETE);
   HARNESS_REQUIRE_EQ(error, Atams::ERROR_NONE);
 
   const uint32_t lastSequenceAfterSingleNodeCycle {getLastTrafficSequence(router)};
@@ -307,6 +307,52 @@ void testUpdateCycleStrayRunAfterComplete(const AtamsTestHarness::Mode_t mode)
   for (uint16_t step {0U}; step < STEPS_AFTER_STRAY_RUNS; step++) loop.step();
 
   HARNESS_CHECK_EQ(getLastTrafficSequence(router), lastSequenceAfterSingleNodeCycle);
+
+  loop.stop();
+}
+
+/**
+ * @brief An Asynchronous run call in a cycle already run as Synchronous ends the cycle with
+ *        ERROR_UPDATE_CYCLE_TYPE.
+ */
+void testUpdateCycleAsyncRunInSyncCycle(const AtamsTestHarness::Mode_t mode)
+{
+  AtamsTestHarness::Router   router;
+  Atams::Bus                 bus(addHubDevice(router));
+  Atams::Node                hubNode(Atams::BlockUniversal::DEFAULT_NODE_ID);
+  AtamsTestHarness::StepLoop loop(router, mode);
+  Atams::Error_t             error {Atams::ERROR_NONE};
+
+  setUpInitialisedOneNodeBus(router, loop, bus, hubNode);
+
+  HARNESS_REQUIRE_EQ(bus.beginUpdateCycle(),        Atams::ERROR_NONE);
+  HARNESS_REQUIRE_EQ(bus.runUpdateCycleSync(error), Atams::PROCESS_IN_PROGRESS);
+
+  HARNESS_CHECK_EQ(bus.runUpdateCycleAsync(error), Atams::PROCESS_ERROR);
+  HARNESS_CHECK_EQ(error,                          Atams::ERROR_UPDATE_CYCLE_TYPE);
+
+  loop.stop();
+}
+
+/**
+ * @brief A Synchronous run call in a cycle already run as Asynchronous ends the cycle with
+ *        ERROR_UPDATE_CYCLE_TYPE.
+ */
+void testUpdateCycleSyncRunInAsyncCycle(const AtamsTestHarness::Mode_t mode)
+{
+  AtamsTestHarness::Router   router;
+  Atams::Bus                 bus(addHubDevice(router));
+  Atams::Node                hubNode(Atams::BlockUniversal::DEFAULT_NODE_ID);
+  AtamsTestHarness::StepLoop loop(router, mode);
+  Atams::Error_t             error {Atams::ERROR_NONE};
+
+  setUpInitialisedOneNodeBus(router, loop, bus, hubNode);
+
+  HARNESS_REQUIRE_EQ(bus.beginUpdateCycle(),         Atams::ERROR_NONE);
+  HARNESS_REQUIRE_EQ(bus.runUpdateCycleAsync(error), Atams::PROCESS_IN_PROGRESS);
+
+  HARNESS_CHECK_EQ(bus.runUpdateCycleSync(error), Atams::PROCESS_ERROR);
+  HARNESS_CHECK_EQ(error,                         Atams::ERROR_UPDATE_CYCLE_TYPE);
 
   loop.stop();
 }

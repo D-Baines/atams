@@ -1182,7 +1182,7 @@ Atams::Error_t initSingleCore(const MemoryMap_t &memoryMap, Atams::Error_t &nvmE
  */
 Atams::Error_t initCommsCore(const MemoryMap_t &memoryMap, Atams::Error_t &nvmError)
 {
-  NodePlatform::stopReceive();
+  NodePlatform::stopComms();
   
   resetCommsState();
 
@@ -1215,7 +1215,7 @@ Atams::Error_t initCommsCore(const MemoryMap_t &memoryMap, Atams::Error_t &nvmEr
   {
     initCommsBuffers();
 
-    error = (NodePlatform::beginReceive(receiveCallback) == false) ?
+    error = (NodePlatform::startComms(receiveCallback) == false) ?
             Atams::ERROR_PLATFORM                              :
             Atams::ERROR_NONE                                  ;
   }
@@ -1306,6 +1306,8 @@ template <> Atams::Error_t getVar<float   >(const Atams::VarID_t varID, float   
  */
 void updateCommsPolling(void)
 {
+  if (s_nodeCommsState != Atams::NODE_STATE_UNINITIALISED) NodePlatform::update();
+
   switch (s_nodeCommsState)
   {
     case Atams::NODE_STATE_UNINITIALISED:
@@ -1313,12 +1315,10 @@ void updateCommsPolling(void)
       break;
 
     case Atams::NODE_STATE_INITIALISED:
-      NodePlatform::update();
       static_cast<void>(processRawMeshData());
       break;
 
     case Atams::NODE_STATE_ACTIVE:
-      NodePlatform::update();
       static_cast<void>(processRawMeshData());
       s_watchdogHandler.update();
       s_sharedData.watchdogFault.store(s_watchdogHandler.getWatchdogFault(), std::memory_order_relaxed);
@@ -1327,14 +1327,14 @@ void updateCommsPolling(void)
     case Atams::NODE_STATE_PROCESS_PENDING:
       if (allCommsTransmissionsComplete() == true)
       {
-        NodePlatform::stopReceive();
+        NodePlatform::stopComms();
         s_uniBlockManager.runPendingProcess();
         s_nodeCommsState = Atams::NODE_STATE_RESTART_COMMS;
       }
       break;
 
     case Atams::NODE_STATE_RESTART_COMMS:
-      if (NodePlatform::beginReceive(receiveCallback))
+      if (NodePlatform::startComms(receiveCallback))
       {
         s_watchdogHandler.feed();
         s_nodeCommsState = Atams::NODE_STATE_ACTIVE;
@@ -1369,6 +1369,8 @@ void updateCommsPolling(void)
  */
 void updateCommsBlocking(void)
 {
+  if (s_nodeCommsState != Atams::NODE_STATE_UNINITIALISED) NodePlatform::update();
+
   switch (s_nodeCommsState)
   {
     case Atams::NODE_STATE_UNINITIALISED:
@@ -1392,14 +1394,14 @@ void updateCommsBlocking(void)
     case Atams::NODE_STATE_PROCESS_PENDING:
       if (allCommsTransmissionsComplete() == true)
       {
-        NodePlatform::stopReceive();
+        NodePlatform::stopComms();
         s_uniBlockManager.runPendingProcess();
         s_nodeCommsState = Atams::NODE_STATE_RESTART_COMMS;
       }
       break;
 
     case Atams::NODE_STATE_RESTART_COMMS:
-      if (NodePlatform::beginReceive(receiveCallback))
+      if (NodePlatform::startComms(receiveCallback))
       {
         s_watchdogHandler.feed();
         s_nodeCommsState = Atams::NODE_STATE_ACTIVE;

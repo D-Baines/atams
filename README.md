@@ -995,7 +995,7 @@ The Bus Initialisation process cannot be skipped, and must be completed to use t
 
 - **Starting the Bus Initialisation Process:**
 
-The following example shows how to start the Bus Initialisation Process. The function will return errors if no Node class instances have been added to the Bus, or if the `BusPeripheral::startReceive()` function fails to complete successfully.
+The following example shows how to start the Bus Initialisation Process. The function will return errors if no Node class instances have been added to the Bus, or if the `BusPeripheral::startComms()` function fails to complete successfully.
 
 ```cpp
 #include "Atams/Hub/Bus.hpp"

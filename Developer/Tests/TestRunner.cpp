@@ -115,6 +115,8 @@ void testUpdateCycleBeginInProgress(const AtamsTestHarness::Mode_t mode);
 void testUpdateCycleNodeNotOnBus(const AtamsTestHarness::Mode_t mode);
 void testUpdateCycleStrayRunDuringProcess(const AtamsTestHarness::Mode_t mode);
 void testUpdateCycleStrayRunAfterComplete(const AtamsTestHarness::Mode_t mode);
+void testUpdateCycleAsyncRunInSyncCycle(const AtamsTestHarness::Mode_t mode);
+void testUpdateCycleSyncRunInAsyncCycle(const AtamsTestHarness::Mode_t mode);
 
 /* ResetNodeTests.cpp */
 void testResetNodeCompletes(const AtamsTestHarness::Mode_t mode);
@@ -211,6 +213,8 @@ static int32_t runTests(void)
   runTest("UpdateCycleNodeNotOnBus",          &testUpdateCycleNodeNotOnBus,          MODE_POLLING);
   runTest("UpdateCycleStrayRunDuringProcess", &testUpdateCycleStrayRunDuringProcess, MODE_POLLING);
   runTest("UpdateCycleStrayRunAfterComplete", &testUpdateCycleStrayRunAfterComplete, MODE_POLLING);
+  runTest("UpdateCycleAsyncRunInSyncCycle",   &testUpdateCycleAsyncRunInSyncCycle,   MODE_POLLING);
+  runTest("UpdateCycleSyncRunInAsyncCycle",   &testUpdateCycleSyncRunInAsyncCycle,   MODE_POLLING);
 
   /* NodeActions reset Node process, one Node */
   runTest("ResetNodeCompletes",       &testResetNodeCompletes,       MODE_POLLING);

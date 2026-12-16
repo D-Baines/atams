@@ -83,8 +83,8 @@ constexpr uint32_t BUS_RESPONSE_TIMEOUT {100U};
 *   @brief The maximum time period for an Atams::Bus object to wait for the communications
 *          peripheral to complete a packet transmission in milliseconds. Should be set to
 *          accommodate the largest possible packet at the lowest supported baud rate, with margin.
-*          If @c txCallback is not called within this period, the Bus update cycle will terminate
-*          with @c Atams::ERROR_PLATFORM.
+*          If @c transmitReady does not return true within this period, the Bus update cycle will
+*          terminate with @c Atams::ERROR_PLATFORM.
 */
 constexpr uint32_t BUS_TRANSMIT_TIMEOUT {100U};
 
@@ -138,11 +138,13 @@ class BusPeripheral
 
   BusPeripheral(UserData_t userData);
 
-  bool startReceive(void);
+  bool startComms(void);
 
-  void stopReceive(void);
+  void stopComms(void);
 
   bool transmit(uint8_t *buffer, const uint16_t length);
+
+  bool transmitReady(void);
 
   void update(void);
 
@@ -179,8 +181,9 @@ class BusPeripheral
    * @details The user must call this function when a transmit operation has completed.
    *          For blocking transmit implementations, call at the end of @c transmit().
    *          For event-driven implementations, call from the transmit-complete interrupt or signal.
-   *          This function is overridden by the Atams::Bus class, which uses it to update
-   *          the transmit-ready flag and release the transmit semaphore for blocking update cycles.
+   *          @c transmitReady() must already return true when this function is called.
+   *          This function is overridden by the Atams::Bus class, which uses it to release
+   *          the transmit semaphore for blocking update cycles.
    *
    * @note    ATAMS PLATFORM REQUIREMENT - ALL
    */
@@ -259,7 +262,7 @@ class CommsLock
  *  @details Provides a binary semaphore used to block the thread running a Bus update
  *           cycle. Two instances are used per Bus: one released by @c rxCallback on packet
  *           reception (blocking receive waits), and one released by @c txCallback on
- *           transmit completion (blocking transmit waits in the sync update cycle).
+ *           transmit completion (blocking transmit waits).
  *           Used by the blocking variants of the Bus update cycle functions.
  *
  *  @note    ATAMS PLATFORM REQUIREMENT - BLOCKING BUS UPDATE

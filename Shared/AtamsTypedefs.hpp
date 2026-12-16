@@ -249,6 +249,7 @@ enum Error_t: uint8_t
   ERROR_NVM_ENTRY_CORRUPT            = 46U,
   ERROR_NODE_PACKET_SIZE             = 47U,
   ERROR_NODE_RESET_FAILED            = 48U,
+  ERROR_UPDATE_CYCLE_TYPE            = 49U,
 
   NUMBER_OF_ATAMS_ERRORS
 };
@@ -596,7 +597,8 @@ constexpr const char *ERROR_STRINGS[NUMBER_OF_ATAMS_ERRORS]
   /* [Atams::ERROR_NVM_FORMAT_VERSION_MISMATCH ] = */ "NVM Format Version Mismatch",
   /* [Atams::ERROR_NVM_ENTRY_CORRUPT           ] = */ "NVM Entry Corrupt",
   /* [Atams::ERROR_NODE_PACKET_SIZE            ] = */ "Node Packet Size Below Protocol Minimum",
-  /* [Atams::ERROR_NODE_RESET_FAILED           ] = */ "Node Reset Failed"
+  /* [Atams::ERROR_NODE_RESET_FAILED           ] = */ "Node Reset Failed",
+  /* [Atams::ERROR_UPDATE_CYCLE_TYPE           ] = */ "Update Cycle Type Mismatch"
 };
 
 constexpr const char *MESSAGE_TYPE_STRINGS[NUMBER_OF_MESSAGE_TYPES]

@@ -128,11 +128,13 @@ public AtamsTestHarness::RouterCallbackHandler
   /* Move Assignment Operator */
   BusPeripheral & operator=(BusPeripheral &&other) = delete;
 
-  bool startReceive(void);
+  bool startComms(void);
 
-  void stopReceive(void);
+  void stopComms(void);
 
   bool transmit(uint8_t *buffer, const uint16_t length);
+
+  bool transmitReady(void);
 
   void update(void);
 

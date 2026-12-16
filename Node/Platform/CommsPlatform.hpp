@@ -141,9 +141,9 @@ void acquireVarStorageLock(void);
 
 void releaseVarStorageLock(void);
 
-bool beginReceive(CommsReceiveCallback_t receiveCallback);
+bool startComms(CommsReceiveCallback_t receiveCallback);
 
-void stopReceive(void);
+void stopComms(void);
 
 void update(void);
 

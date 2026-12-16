@@ -349,11 +349,11 @@ Atams::ProcessState_t runNodeConfig(Atams::Bus                 &bus,
  *
  * @return The final process state.
  */
-Atams::ProcessState_t runUpdateCycle(Atams::Bus                  &bus,
-                                     AtamsTestHarness::StepLoop  &loop,
-                                     Atams::Node                 &hubNode,
-                                     const UpdateCycleFunction_t  cycleFunction,
-                                     Atams::Error_t              &error)
+Atams::ProcessState_t beginAndFinishUpdateCycle(Atams::Bus                  &bus,
+                                                AtamsTestHarness::StepLoop  &loop,
+                                                Atams::Node                 &hubNode,
+                                                const UpdateCycleFunction_t  cycleFunction,
+                                                Atams::Error_t              &error)
 {
   const AtamsTestHarness::Deadline deadline(HANG_TIMEOUT_MS);
 
@@ -363,7 +363,7 @@ Atams::ProcessState_t runUpdateCycle(Atams::Bus                  &bus,
 
   if (blocking && (loop.isThreaded() == false))
   {
-    HARNESS_FAIL("runUpdateCycle() given a blocking cycle function in polling mode");
+    HARNESS_FAIL("beginAndFinishUpdateCycle() given a blocking cycle function in polling mode");
   }
 
   if ((cycleFunction == UPDATE_CYCLE_SINGLE_NODE) || (cycleFunction == UPDATE_CYCLE_SINGLE_NODE_BLOCKING))
@@ -389,12 +389,12 @@ Atams::ProcessState_t runUpdateCycle(Atams::Bus                  &bus,
       case UPDATE_CYCLE_SINGLE_NODE_BLOCKING: state = bus.runSingleNodeUpdateCycleBlocking(error); break;
 
       default:
-        HARNESS_FAIL("runUpdateCycle() given an invalid cycle function");
+        HARNESS_FAIL("beginAndFinishUpdateCycle() given an invalid cycle function");
     }
 
     if (state != Atams::PROCESS_IN_PROGRESS) return (state); /* Early Return */
 
-    if (deadline.expired()) HARNESS_FAIL("runUpdateCycle() timed out");
+    if (deadline.expired()) HARNESS_FAIL("beginAndFinishUpdateCycle() timed out");
 
     loop.step();
   }

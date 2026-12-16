@@ -1141,7 +1141,7 @@ void testUpdateCycleRandom(const AtamsTestHarness::Mode_t mode)
 
     router.clearInjectedFaults();
 
-    const Atams::ProcessState_t state {runUpdateCycle(bus, loop, hubNodes[0U], cycleFunction, error)};
+    const Atams::ProcessState_t state {beginAndFinishUpdateCycle(bus, loop, hubNodes[0U], cycleFunction, error)};
 
     /* Injected faults fail single Nodes, never the whole cycle */
     requireInCycle(state == Atams::PROCESS_COMPLETE, context, Atams::VAR_ID_NULL, "Cycle did not complete");

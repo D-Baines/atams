@@ -110,11 +110,11 @@ Atams::ProcessState_t runNodeConfig(Atams::Bus                 &bus,
                                     const Atams::NodeConfig_t  &config,
                                     Atams::Error_t             &error);
 
-Atams::ProcessState_t runUpdateCycle(Atams::Bus                  &bus,
-                                     AtamsTestHarness::StepLoop  &loop,
-                                     Atams::Node                 &hubNode,
-                                     const UpdateCycleFunction_t  cycleFunction,
-                                     Atams::Error_t              &error);
+Atams::ProcessState_t beginAndFinishUpdateCycle(Atams::Bus                  &bus,
+                                                AtamsTestHarness::StepLoop  &loop,
+                                                Atams::Node                 &hubNode,
+                                                const UpdateCycleFunction_t  cycleFunction,
+                                                Atams::Error_t              &error);
 
 const char * getUpdateCycleFunctionName(const UpdateCycleFunction_t cycleFunction);
 

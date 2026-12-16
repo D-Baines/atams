@@ -53,34 +53,37 @@ userData_(userData)
   static_cast<void>(userData_);
 }
 
-/** @brief   Start receiving data on the user comms peripheral.
+/** @brief   Start communications on the user comms peripheral.
  *
  *  @details This function is called from the Atams::Bus class at the start of every Bus process: bus init,
  *           config update, and each update cycle (all-node and single-node). Reception should continue,
- *           delivering received bytes via @c rxCallback(), until @c stopReceive() is called.
+ *           delivering received bytes via @c rxCallback(), until @c stopComms() is called.
+ *           Event driven comms start reception here, while polling comms may receive in @c update()
+ *           instead. Nothing needs to be started for transmission: each transmit is started by @c transmit().
  *
- *           Atams will not call this function again until @c stopReceive() has been called.
+ *           Atams will not call this function again until @c stopComms() has been called.
  *
- *  @return  True if reception was started successfully, false otherwise.
+ *  @return  True if communications were started successfully, false otherwise.
  *
  *  @note    ATAMS PLATFORM REQUIREMENT - EVENT DRIVEN COMMS
  */
-bool BusPeripheral::startReceive(void)
+bool BusPeripheral::startComms(void)
 {
   return (false);
 }
 
-/** @brief   Stop receiving data on the user comms peripheral.
+/** @brief   Stop communications on the user comms peripheral.
  *
  *  @details This function is called from the Atams::Bus class when a Bus process ends, or fails to begin
- *           after reception was started. Any transmission in progress may also be stopped.
+ *           after communications were started. It must stop reception and any transmission in progress,
+ *           so that @c transmitReady() returns true.
  *
- *           This function may be called while reception is already stopped. The user implementation must
- *           handle this case and do nothing.
+ *           This function may be called while communications are already stopped. The user implementation
+ *           must handle this case and do nothing.
  *
  *  @note    ATAMS PLATFORM REQUIREMENT - EVENT DRIVEN COMMS
  */
-void BusPeripheral::stopReceive(void)
+void BusPeripheral::stopComms(void)
 {
 
 }
@@ -95,13 +98,18 @@ void BusPeripheral::stopReceive(void)
  *           asynchronous implementation, call @c txCallback() from the transmit-complete
  *           interrupt, DMA callback, or async handler.
  *
+ *           Atams only calls this function when @c transmitReady() returns true, so it need not
+ *           check for a transmission in progress. This function must make @c transmitReady()
+ *           return false until the peripheral has finished with @p buffer.
+ *
  *  @param   buffer Pointer to the data buffer to transmit.
  *
  *  @param   length Length of the data buffer to transmit.
  *
  *  @return  Transmission status.
  *           true:  Transmission successfully started or all bytes successfully transmitted.
- *           false: Transmission error occurred. @c txCallback() must NOT be called on failure.
+ *           false: Transmission error occurred. @c txCallback() must NOT be called on failure,
+ *                  and @c transmitReady() must return true.
  *
  *  @note    ATAMS PLATFORM REQUIREMENT - ALL
  */
@@ -113,8 +121,26 @@ bool BusPeripheral::transmit(uint8_t *buffer, const uint16_t length)
   return (false);
 }
 
+/** @brief   Check whether the user comms peripheral can accept a new transmission.
+ *
+ *  @details Return false from the start of each @c transmit() call until the transmission
+ *           completes, fails, or is cancelled. Atams waits for transmitReady to return
+ *           true before sending the next packet, for up to @c BUS_TRANSMIT_TIMEOUT, then 
+ *           ends the update cycle with @c Atams::ERROR_PLATFORM.
+ *
+ *  @return  Transmission readiness.
+ *           true:  Peripheral ready to accept new bytes for transmission.
+ *           false: Peripheral not ready to accept new bytes for transmission.
+ *
+ *  @note    ATAMS PLATFORM REQUIREMENT - ALL
+ */
+bool BusPeripheral::transmitReady(void)
+{
+  return (false);
+}
+
 /**
- * @brief   User update function called at regular intervals during Bus Update Cycles
+ * @brief   User update function called at regular intervals during every Bus process
  *
  * @details Users can use this function to poll communications peripherals, check for
  *          peripheral errors, and/or restart peripheral reception if required.
