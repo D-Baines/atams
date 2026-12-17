@@ -211,12 +211,11 @@ Save Release does the same, then calls `Releases.saveRelease`. `GenerateMap.py` 
 
 ## Tests
 
-Only four, for silent mistakes the Atams library can't detect:
+Only three, for silent mistakes the Atams library can't detect:
 
-1. **Generator:** YAML copies of `TestMap.xlsx`, `TestMapMigrated.xlsx` and `TestMapNvmTooLarge.xlsx` from `Developer/Tests` generate the same files as the current Autogen tool, apart from timestamps. This test runs Autogen, so it needs `pandas` and `openpyxl`.
-2. **Releases:** a hash match with a different name, a reused name, and a type changed and then changed back are all errors.
-3. **Map file:** saving and reopening a map that uses every field gives the same map, including text such as `Off`.
-4. **Table edits:** pasting and moving rows put the right values in the right variables, and undo restores the original map.
+1. **Releases:** a hash match with a different name, a reused name, and a type changed and then changed back are all errors.
+2. **Map file:** saving and reopening a map that uses every field gives the same map, including text such as `Off`.
+3. **Table edits:** pasting and moving rows put the right values in the right variables, and undo restores the original map.
 
 ## Checks before handing over
 

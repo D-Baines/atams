@@ -63,7 +63,7 @@ add_subdirectory("${ATAMS_ROOT_DIR}/Hub" AtamsHub)
 set(ATAMS_NODE_PLATFORM_DIR  "${CMAKE_CURRENT_SOURCE_DIR}/Harness/Platform")
 set(ATAMS_NODE_MAPS_DIR      "${CMAKE_CURRENT_SOURCE_DIR}/Maps/Node")
 set(ATAMS_NODE_USER_INCLUDES "${CMAKE_CURRENT_SOURCE_DIR}")
-set(ATAMS_NODE_USER_SOURCES  "${CMAKE_CURRENT_SOURCE_DIR}/TestNodeInterface.cpp")
+set(ATAMS_NODE_USER_SOURCES  "${CMAKE_CURRENT_SOURCE_DIR}/TestCases/TestNodeInterface.cpp")
 set(ATAMS_NODE_CORE          COMMS)
 
 set(ATAMS_TESTS_NODE_TARGETS "")
@@ -98,23 +98,23 @@ add_executable(AtamsHostTests
     Harness/StepLoop.cpp
     Harness/HarnessUtilities.cpp
     TestRunner.cpp
-    NodeTestMap.cpp
-    HarnessSelfTests.cpp
-    RouterTests.cpp
-    StepLoopTests.cpp
-    CircularBufferTests.cpp
-    HubNodeTests.cpp
-    HubBusTests.cpp
-    NodeLibraryTests.cpp
-    NodeNVMTests.cpp
-    BusInitTests.cpp
-    ConfigTests.cpp
-    WatchdogTests.cpp
-    UpdateCycleTests.cpp
-    ResetNodeTests.cpp
-    UpdateCycleRandomTests.cpp
-    TestHelpers.cpp
-    TestNodeList.cpp
+    TestCases/NodeTestMap.cpp
+    TestCases/HarnessSelfTests.cpp
+    TestCases/RouterTests.cpp
+    TestCases/StepLoopTests.cpp
+    TestCases/CircularBufferTests.cpp
+    TestCases/HubNodeTests.cpp
+    TestCases/HubBusTests.cpp
+    TestCases/NodeLibraryTests.cpp
+    TestCases/NodeNVMTests.cpp
+    TestCases/BusInitTests.cpp
+    TestCases/ConfigTests.cpp
+    TestCases/WatchdogTests.cpp
+    TestCases/UpdateCycleTests.cpp
+    TestCases/ResetNodeTests.cpp
+    TestCases/UpdateCycleRandomTests.cpp
+    TestCases/TestHelpers.cpp
+    TestCases/TestNodeList.cpp
     # The router decodes logged packets with the Shared COBS utilities
     "${ATAMS_ROOT_DIR}/Shared/Utilities/COBS.cpp"
 )

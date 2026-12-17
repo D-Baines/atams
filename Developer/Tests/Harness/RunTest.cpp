@@ -35,7 +35,7 @@
 
 #include "Assertions.hpp"
 #include "HarnessUtilities.hpp"
-#include "TestNodeList.hpp"
+#include "TestCases/TestNodeList.hpp"
 
 /*************************************************************************************/
 /* NAMESPACE                                                                         */

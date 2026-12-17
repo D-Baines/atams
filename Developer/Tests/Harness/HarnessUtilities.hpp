@@ -9,7 +9,7 @@
   * @details Includes no Atams headers, so it can be used anywhere in the harness,
   *          including the harness Platform files compiled inside the Atams libraries.
   *          Helpers that set up or drive the Atams libraries belong in
-  *          Developer/Tests/TestHelpers instead.
+  *          Developer/Tests/TestCases/TestHelpers instead.
   *
   * @version v1.0
   ******************************************************************************
