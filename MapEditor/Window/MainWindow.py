@@ -107,6 +107,8 @@ class MainWindow(QMainWindow):
     upperSplitter.setSizes([240, 1040])
 
     mainSplitter = QSplitter(Qt.Orientation.Vertical)
+    # Only the line's width, because Qt adds the theme's margins to this handle but not to the one above
+    mainSplitter.setHandleWidth(1)
     mainSplitter.addWidget(upperSplitter)
     mainSplitter.addWidget(self.problemList)
     mainSplitter.setStretchFactor(0, 1)

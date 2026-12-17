@@ -173,8 +173,10 @@ class CheckboxDelegate(CellDelegate):
 
   def editorEvent(self, event: QEvent, model: QAbstractItemModel, option: QStyleOptionViewItem, index: QModelIndex) -> bool:
     """Called by Qt when a cell is clicked or a key is pressed in it."""
-    isClicked  = ((event.type() == QEvent.Type.MouseButtonRelease) and
-                  (event.button() == Qt.MouseButton.LeftButton)    and
+    # The second of two quick clicks only arrives here as a double click, because Qt's table ignores its release
+    clickTypes = [QEvent.Type.MouseButtonRelease, QEvent.Type.MouseButtonDblClick]
+    isClicked  = ((event.type() in clickTypes)                  and
+                  (event.button() == Qt.MouseButton.LeftButton) and
                   self.findCheckboxRect(option.rect).contains(event.position().toPoint()))
     isSpaceKey = (event.type() == QEvent.Type.KeyPress) and (event.key() == Qt.Key.Key_Space)
     if not (isClicked or isSpaceKey):

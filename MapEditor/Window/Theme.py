@@ -93,7 +93,7 @@ QScrollBar::handle:horizontal  { min-width: 30px; }
 QScrollBar::add-line, QScrollBar::sub-line { width: 0px; height: 0px; }
 QScrollBar::add-page, QScrollBar::sub-page { background: none; }
 QSplitter::handle:horizontal   { background: $line; margin: 0px 8px; }
-QSplitter::handle:vertical     { background: $window; }
+QSplitter::handle:vertical     { background: $line; margin: 8px 0px; }
 QStatusBar                     { border-top: 1px solid $line; }
 QStatusBar::item               { border: none; }
 """)

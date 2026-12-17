@@ -11,7 +11,6 @@ def main() -> int:
   """Starts the app."""
   app = QApplication(sys.argv)
   app.setApplicationName(APP_NAME)
-  # Set for the whole app, so that message boxes and the macOS Dock don't show the Python icon
   app.setWindowIcon(QIcon(str(ICON_PATH)))
   loadFonts()
   applyTheme(app)
