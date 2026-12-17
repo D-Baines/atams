@@ -39,6 +39,9 @@ class ProblemList(QWidget):
     self.listWidget   = QListWidget()
     self.summaryLabel.setObjectName("heading")
     self.listWidget.setIconSize(QSize(DOT_SIZE, DOT_SIZE))
+    self.listWidget.setWordWrap(True)
+    self.listWidget.setResizeMode(QListWidget.ResizeMode.Adjust)
+    self.listWidget.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
 
     layout = QVBoxLayout(self)
     layout.setContentsMargins(0, 0, 0, 0)

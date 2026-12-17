@@ -25,6 +25,8 @@ class ThemeColours:
   button:        str
   scrollHandle:  str
   selection:     str  # Behind selected cells and list items
+  currentCell:   str  # Behind the cell the arrow keys move from, while the table has focus
+  checkboxEdge:  str  # Around the NVM checkbox, so it stands out from the selection
   accent:        str  # The main button, ticks and buttons under the mouse
   accentText:    str  # Text on the accent colour
   error:         str
@@ -40,6 +42,8 @@ DARK_COLOURS = ThemeColours(window       = "#242424",
                             button       = "#424242",
                             scrollHandle = "#45474D",
                             selection    = "#3A3B40",
+                            currentCell  = "#55575E",
+                            checkboxEdge = "#808080",
                             accent       = "#70BAFA",
                             accentText   = "#FFFFFF",
                             error        = "#E64D4D",
@@ -55,6 +59,8 @@ LIGHT_COLOURS = ThemeColours(window       = "#F0F0F1",
                              button       = "#DCDCE0",
                              scrollHandle = "#BDBDC4",
                              selection    = "#DDDDE3",
+                             currentCell  = "#C4C4CC",
+                             checkboxEdge = "#9A9A9F",
                              accent       = "#3F97E0",
                              accentText   = "#FFFFFF",
                              error        = "#D0343A",
@@ -71,6 +77,7 @@ QToolButton:disabled, QPushButton:disabled, QToolButton#mainButton:disabled
                                { background: $heading; color: $disabledText; }
 QLabel#heading                 { font-weight: bold; font-size: 15px; padding: 4px 0px; }
 QListWidget, QTableView        { background: $base; border: 1px solid $line; border-radius: 3px; gridline-color: $line; }
+QListWidget, QTableView        { outline: 0; }
 QListWidget::item              { padding: 4px; }
 QListWidget::item:selected     { background: $selection; color: $accent; }
 QHeaderView                    { background: $heading; border: none; }

@@ -1,5 +1,7 @@
+import hashlib
 import io
 import os
+import re
 from   dataclasses              import dataclass
 from   datetime                 import datetime
 from   pathlib                  import Path
@@ -16,7 +18,10 @@ MAP_FILE_EXTENSION = ".yaml"
 LONGEST_LINE       = 1000000  # Stops long text being split over several lines
 
 MAP_FIELDS      = ["formatVersion", "name", "releaseFolder", "release", "blocks"]
-RELEASE_FIELDS  = ["version", "savedAt", "mapChecksum", "nvmChecksum"]
+RELEASE_FIELDS  = ["version", "savedAt", "mapChecksum", "nvmChecksum", "fileHash"]
+
+# The line in a release that holds the SHA-256 of the rest of its text
+FILE_HASH_LINE = re.compile(r'^  fileHash: "([0-9a-f]{64})"\n', re.MULTILINE)
 BLOCK_FIELDS    = ["name", "variables"]
 VARIABLE_FIELDS = ["name", "type", "access", "units", "min", "max", "default", "nvm", "description", "widget", "options"]
 
@@ -74,7 +79,25 @@ def parseReleaseText(fileText: str) -> tuple[ReleaseInfo, MemoryMap]:
     raise MapFileError("it has no release section")
   return (readReleaseInfo(fileData), readMemoryMap(fileData))
 
-def buildMapText(memoryMap: MemoryMap, releaseInfo: ReleaseInfo | None = None) -> str:
+def buildReleaseText(memoryMap: MemoryMap, releaseInfo: ReleaseInfo) -> str:
+  """Converts a map to the text of a release, ending its release section with the hash of the rest of the text."""
+  fileHash = calculateFileHash(buildMapText(memoryMap, releaseInfo))
+  return buildMapText(memoryMap, releaseInfo, fileHash)
+
+def calculateFileHash(textWithoutHashLine: str) -> str:
+  """Returns the SHA-256 of a release's text without its fileHash line. Line endings are ignored, as Git can change them."""
+  return hashlib.sha256(textWithoutHashLine.replace("\r\n", "\n").encode("utf-8")).hexdigest()
+
+def isReleaseUnchanged(fileText: str) -> bool:
+  """Returns whether a release's text still matches the fileHash it was saved with."""
+  normalisedText                 = fileText.replace("\r\n", "\n")
+  textWithoutHashLine, lineCount = FILE_HASH_LINE.subn("", normalisedText)
+  if lineCount != 1:
+    return False
+  storedHash = FILE_HASH_LINE.search(normalisedText).group(1)
+  return calculateFileHash(textWithoutHashLine) == storedHash
+
+def buildMapText(memoryMap: MemoryMap, releaseInfo: ReleaseInfo | None = None, fileHash: str = "") -> str:
   """Converts a map to the text of its file. The release section is only added to releases."""
   fileData: dict[str, object] = {}
   fileData["formatVersion"]   = FORMAT_VERSION
@@ -90,6 +113,8 @@ def buildMapText(memoryMap: MemoryMap, releaseInfo: ReleaseInfo | None = None) -
       "mapChecksum": releaseInfo.mapChecksum,
       "nvmChecksum": releaseInfo.nvmChecksum,
     }
+    if fileHash != "":
+      fileData["release"]["fileHash"] = quoteText(fileHash)
 
   fileData["blocks"] = [buildBlockData(block) for block in memoryMap.blocks]
 

@@ -1,8 +1,8 @@
 import re
 from   dataclasses         import dataclass
-from   PySide6.QtCore      import QAbstractItemModel, QEvent, QModelIndex, QPointF, QRect, Qt
-from   PySide6.QtGui       import QBrush, QColor, QPainter, QPen, QTextCursor
-from   PySide6.QtWidgets   import (QDialog, QDialogButtonBox, QLabel, QMenu, QPlainTextEdit, QStyledItemDelegate,
+from   PySide6.QtCore      import QAbstractItemModel, QEvent, QModelIndex, QPointF, QRect, QRectF, Qt
+from   PySide6.QtGui       import QBrush, QColor, QPainter, QPalette, QPen, QTextCursor
+from   PySide6.QtWidgets   import (QDialog, QDialogButtonBox, QLabel, QMenu, QPlainTextEdit, QStyle, QStyledItemDelegate,
                                    QStyleOptionViewItem, QVBoxLayout, QWidget)
 from   Map.MemoryMap       import FieldValue, Number, VariableField, VariableOption
 from   Map.VariableOptions import ACCESS_LEVELS, DATA_TYPES, WIDGETS
@@ -108,12 +108,16 @@ def parseOptions(text: str) -> tuple[VariableOption, ...]:
   return tuple(options)
 
 class CellDelegate(QStyledItemDelegate):
-  """Tints a cell with a problem, using the colour the table model gives as its background."""
+  """Tints a cell with a problem, using the colour the table model gives as its background, and shades the current cell."""
 
   def initStyleOption(self, option: QStyleOptionViewItem, index: QModelIndex) -> None:
-    """Called by Qt before drawing a cell. The full problem colour is removed, because paint adds a softer tint."""
+    """Called by Qt before drawing a cell. The full problem colour is removed, because paint adds a softer tint.
+    The current cell gets a stronger grey than the rest of the selection, as the table has no focus outline."""
     super().initStyleOption(option, index)
     option.backgroundBrush = QBrush()
+    isCurrentCell = bool(option.state & QStyle.StateFlag.State_HasFocus)
+    if isCurrentCell:
+      option.palette.setColor(QPalette.ColorRole.Highlight, QColor(getColours().currentCell))
 
   def paint(self, painter: QPainter, option: QStyleOptionViewItem, index: QModelIndex) -> None:
     """Called by Qt to draw a cell. The tint goes underneath, so that the text stays clear."""
@@ -162,9 +166,9 @@ class CheckboxDelegate(CellDelegate):
     checkboxRect = self.findCheckboxRect(option.rect)
     painter.save()
     painter.setRenderHint(QPainter.RenderHint.Antialiasing)
-    painter.setPen(Qt.PenStyle.NoPen)
-    painter.setBrush(QColor(getColours().button))
-    painter.drawRoundedRect(checkboxRect, 3, 3)
+    painter.setPen(QPen(QColor(getColours().checkboxEdge), 1))
+    painter.setBrush(QColor(getColours().base))
+    painter.drawRoundedRect(QRectF(checkboxRect).adjusted(0.5, 0.5, -0.5, -0.5), 3, 3)
     if self.isChecked(index):
       corner = QPointF(checkboxRect.topLeft())
       painter.setPen(QPen(QColor(getColours().accent), 2.2, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap))

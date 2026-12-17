@@ -2,8 +2,8 @@ import re
 from   dataclasses       import dataclass
 from   pathlib           import Path
 from   Map.CppNames      import buildNvmName, calculateNvmHash, convertToPascalName
-from   Map.MapFile       import (MAP_FILE_EXTENSION, MapFileError, ReleaseInfo, buildMapText, parseReleaseText,
-                                 readFileText)
+from   Map.MapFile       import (MAP_FILE_EXTENSION, MapFileError, ReleaseInfo, buildReleaseText, isReleaseUnchanged,
+                                 parseReleaseText, readFileText)
 from   Map.MapValidation import MapProblem, Severity
 from   Map.MemoryMap     import MemoryMap, VariableField
 
@@ -55,13 +55,23 @@ def readReleaseHistory(memoryMap: MemoryMap, mapFilePath: Path) -> ReleaseHistor
   readProblems: list[MapProblem] = []
   for releasePath in sorted(releaseFolder.glob("*" + MAP_FILE_EXTENSION)):
     try:
-      releaseInfo, releasedMap = parseReleaseText(readFileText(releasePath))
+      releaseText = readFileText(releasePath)
+      if not isReleaseUnchanged(releaseText):
+        readProblems.append(MapProblem(Severity.ERROR, buildChangedReleaseMessage(releasePath)))
+        continue
+      releaseInfo, releasedMap = parseReleaseText(releaseText)
       releases.append(Release(releaseInfo, findStoredVariables(releasedMap)))
     except MapFileError as error:
       readProblems.append(MapProblem(Severity.ERROR, f"the release '{releasePath.name}' can't be read: {error}"))
 
   releases.sort(key=lambda release: release.info.savedAt)
   return ReleaseHistory(tuple(releases), tuple(readProblems))
+
+def buildChangedReleaseMessage(releasePath: Path) -> str:
+  """Returns the error for a release whose text no longer matches its fileHash."""
+  return (f"the release '{releasePath.name}' has been changed since it was saved, so it can't be trusted. "
+          f"Releases should never be edited. Restore it from version control, or delete it if this map no longer "
+          f"needs to be compatible with that release.")
 
 def findStoredVariables(memoryMap: MemoryMap) -> dict[int, StoredVariable]:
   """Returns every variable with nvm: true, listed by NVM hash."""
@@ -185,7 +195,7 @@ def saveRelease(memoryMap: MemoryMap, mapFilePath: Path, releaseInfo: ReleaseInf
   """Saves a copy of a map as a new release and returns its path. An existing file is never overwritten."""
   checkNewVersion(releaseInfo.version, memoryMap, mapFilePath)
   releasePath = buildReleasePath(releaseInfo.version, memoryMap, mapFilePath.parent / memoryMap.releaseFolder)
-  fileBytes   = buildMapText(memoryMap, releaseInfo).encode("utf-8")
+  fileBytes   = buildReleaseText(memoryMap, releaseInfo).encode("utf-8")
 
   try:
     releaseFile = open(releasePath, "xb")

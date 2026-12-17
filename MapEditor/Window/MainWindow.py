@@ -274,6 +274,7 @@ class MainWindow(QMainWindow):
     """Asks for a version, generates the C++ files, then saves a release."""
     self.variableTable.finishEditing()
     title = "Save Release"
+    self.document.reloadReleases()
     if self.document.hasErrors():
       self.showError(title, "Fix the errors in the problems list first.")
       return
@@ -302,6 +303,8 @@ class MainWindow(QMainWindow):
   def runGeneration(self, title: str) -> GenerationInfo | None:
     """Asks before overwriting, saves the map and generates it. Returns None if nothing was generated."""
     self.variableTable.finishEditing()
+    # Releases are read again, so a release edited since the map was opened is found before any question is asked
+    self.document.reloadReleases()
     if self.document.hasErrors():
       self.showError(title, "Fix the errors in the problems list first.")
       return None

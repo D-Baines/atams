@@ -76,7 +76,10 @@ Errors block generation and releases, but the map can still be saved.
 ## Releases
 
 - **Save Release** asks for a version, generates the C++, then saves a copy of the map to the release folder as `<MapName>_<version>.yaml`.
-- The copy also has a `release` section with the version, date and time, map checksum and NVM checksum. The date and time is in UTC, such as `"2026-12-17 14:32:08+00:00"`.
+- The copy also has a `release` section with the version, date and time, map checksum, NVM checksum and file hash. The date and time is in UTC, such as `"2026-12-17 14:32:08+00:00"`.
+- `fileHash` is the SHA-256 of the release's text without its `fileHash` line, with Windows line endings treated as `\n` because Git can change them. It is hashed from the text, not the parsed map, so a later format version can't change old releases' hashes.
+- A release that doesn't match its `fileHash`, or has none, is an error and is left out of the check. The error says to restore it from version control, or delete it if compatibility with that release isn't needed, and not to recalculate the hash. This catches accidental edits only: anyone can recalculate the hash on purpose.
+- Releases can be deleted. Each one is checked on its own, so deleting one never affects the others.
 - It is blocked by any error, or if that version already exists. The app never edits or overwrites a release, and refuses to open one as a map.
 - A missing release folder or an unreadable release is an error. No release folder set is a warning.
 
@@ -213,7 +216,7 @@ Save Release does the same, then calls `Releases.saveRelease`. `GenerateMap.py` 
 
 Only three, for silent mistakes the Atams library can't detect:
 
-1. **Releases:** a hash match with a different name, a reused name, and a type changed and then changed back are all errors.
+1. **Releases:** two variables in one map with the same hash, a hash match with a released variable with a different name, a reused name, a type changed and then changed back, and an edited release are all errors. Releases are compared in date order, not file name order. A release with Windows line endings is not.
 2. **Map file:** saving and reopening a map that uses every field gives the same map, including text such as `Off`.
 3. **Table edits:** pasting and moving rows put the right values in the right variables, and undo restores the original map.
 
@@ -228,7 +231,7 @@ Done once, with no files left behind:
 
 ## Not in this version
 
-xlsx export (the next step if the trial succeeds), find and filtering, a diff viewer, a proper options table, a warning when the map has changed since it was last generated, and the README updates. The README must say that the release check can't cover firmware flashed without saving a release.
+xlsx export (the next step if the trial succeeds), opening a release read-only, find and filtering, a diff viewer, a proper options table, a warning when the map has changed since it was last generated, and the README updates. The README must say that the release check can't cover firmware flashed without saving a release.
 
 ## Trial result
 
