@@ -1,0 +1,62 @@
+/**
+  ******************************************************************************
+  * @file    Block$$$AUTOGEN$$$BLOCK_NAME_PASCAL$$$AUTOGEN$$$.hpp
+  *
+  * @author  D. Baines
+  *
+  * @brief   Auto-generated file containing typedefs, constants, and function
+  *          declarations for an $$$AUTOGEN$$$FRAMEWORK_NAME$$$AUTOGEN$$$ Data Block with name: $$$AUTOGEN$$$BLOCK_NAME_PASCAL$$$AUTOGEN$$$.
+  *          The Data Block is part of an Atams Memory Map with name: $$$AUTOGEN$$$MAP_NAME_PASCAL$$$AUTOGEN$$$.
+  *
+  * @version v1.0
+  ******************************************************************************
+  * @attention
+  *
+  * Copyright (c) D. Baines
+  * All rights reserved.
+  *
+  * This software is licensed under terms that can be found in the LICENSE file
+  * in the root directory of this software component.
+  * If no LICENSE file comes with this software, it is provided AS-IS.
+  *
+  ******************************************************************************
+  */
+
+/* Pragma to prevent recursive inclusion --------------------------------------------*/
+#pragma once
+
+/*************************************************************************************/
+/* INCLUDES                                                                          */
+/*************************************************************************************/
+
+#include <stdint.h>
+
+#include "Shared/AtamsTypedefs.hpp"
+
+/*************************************************************************************/
+/* NAMESPACE                                                                         */
+/*************************************************************************************/
+
+namespace $$$AUTOGEN$$$FRAMEWORK_NAME$$$AUTOGEN$$$ { namespace Map$$$AUTOGEN$$$MAP_NAME_PASCAL$$$AUTOGEN$$$ { namespace Block$$$AUTOGEN$$$BLOCK_NAME_PASCAL$$$AUTOGEN$$$ {
+
+/*************************************************************************************/
+/* PUBLIC CONSTANTS                                                                  */
+/*************************************************************************************/
+
+/*------------------------ Data Block Info -------------------------*/
+
+inline constexpr uint16_t NUMBER_OF_VARS {$$$AUTOGEN$$$NUMBER_OF_VARS$$$AUTOGEN$$$};
+
+/*-------------------------- Var ID List ---------------------------*/
+
+$$$AUTOGEN$$$VAR_ID_LIST$$$AUTOGEN$$$
+
+/*------------------------- Defaults List --------------------------*/
+
+$$$AUTOGEN$$$DEFAULTS$$$AUTOGEN$$$
+
+} } } /* End Namespace - $$$AUTOGEN$$$FRAMEWORK_NAME$$$AUTOGEN$$$::Map$$$AUTOGEN$$$MAP_NAME_PASCAL$$$AUTOGEN$$$::Block$$$AUTOGEN$$$BLOCK_NAME_PASCAL$$$AUTOGEN$$$ */
+
+/**
+  * @}End of File
+  */

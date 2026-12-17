@@ -1,0 +1,725 @@
+formatVersion: 1
+name: "TestNvmTooLarge"
+blocks:
+  - name: "NvmTooLarge"
+    variables:
+      - name: "NVM Var 1"
+        type: uint32_t
+        access: RW
+        default: 0
+        nvm: true
+        description: "Fills NVM past the harness NVM_STORAGE_SIZE"
+      - name: "NVM Var 2"
+        type: uint32_t
+        access: RW
+        default: 1
+        nvm: true
+        description: "Fills NVM past the harness NVM_STORAGE_SIZE"
+      - name: "NVM Var 3"
+        type: uint32_t
+        access: RW
+        default: 2
+        nvm: true
+        description: "Fills NVM past the harness NVM_STORAGE_SIZE"
+      - name: "NVM Var 4"
+        type: uint32_t
+        access: RW
+        default: 3
+        nvm: true
+        description: "Fills NVM past the harness NVM_STORAGE_SIZE"
+      - name: "NVM Var 5"
+        type: uint32_t
+        access: RW
+        default: 4
+        nvm: true
+        description: "Fills NVM past the harness NVM_STORAGE_SIZE"
+      - name: "NVM Var 6"
+        type: uint32_t
+        access: RW
+        default: 5
+        nvm: true
+        description: "Fills NVM past the harness NVM_STORAGE_SIZE"
+      - name: "NVM Var 7"
+        type: uint32_t
+        access: RW
+        default: 6
+        nvm: true
+        description: "Fills NVM past the harness NVM_STORAGE_SIZE"
+      - name: "NVM Var 8"
+        type: uint32_t
+        access: RW
+        default: 7
+        nvm: true
+        description: "Fills NVM past the harness NVM_STORAGE_SIZE"
+      - name: "NVM Var 9"
+        type: uint32_t
+        access: RW
+        default: 8
+        nvm: true
+        description: "Fills NVM past the harness NVM_STORAGE_SIZE"
+      - name: "NVM Var 10"
+        type: uint32_t
+        access: RW
+        default: 9
+        nvm: true
+        description: "Fills NVM past the harness NVM_STORAGE_SIZE"
+      - name: "NVM Var 11"
+        type: uint32_t
+        access: RW
+        default: 10
+        nvm: true
+        description: "Fills NVM past the harness NVM_STORAGE_SIZE"
+      - name: "NVM Var 12"
+        type: uint32_t
+        access: RW
+        default: 11
+        nvm: true
+        description: "Fills NVM past the harness NVM_STORAGE_SIZE"
+      - name: "NVM Var 13"
+        type: uint32_t
+        access: RW
+        default: 12
+        nvm: true
+        description: "Fills NVM past the harness NVM_STORAGE_SIZE"
+      - name: "NVM Var 14"
+        type: uint32_t
+        access: RW
+        default: 13
+        nvm: true
+        description: "Fills NVM past the harness NVM_STORAGE_SIZE"
+      - name: "NVM Var 15"
+        type: uint32_t
+        access: RW
+        default: 14
+        nvm: true
+        description: "Fills NVM past the harness NVM_STORAGE_SIZE"
+      - name: "NVM Var 16"
+        type: uint32_t
+        access: RW
+        default: 15
+        nvm: true
+        description: "Fills NVM past the harness NVM_STORAGE_SIZE"
+      - name: "NVM Var 17"
+        type: uint32_t
+        access: RW
+        default: 16
+        nvm: true
+        description: "Fills NVM past the harness NVM_STORAGE_SIZE"
+      - name: "NVM Var 18"
+        type: uint32_t
+        access: RW
+        default: 17
+        nvm: true
+        description: "Fills NVM past the harness NVM_STORAGE_SIZE"
+      - name: "NVM Var 19"
+        type: uint32_t
+        access: RW
+        default: 18
+        nvm: true
+        description: "Fills NVM past the harness NVM_STORAGE_SIZE"
+      - name: "NVM Var 20"
+        type: uint32_t
+        access: RW
+        default: 19
+        nvm: true
+        description: "Fills NVM past the harness NVM_STORAGE_SIZE"
+      - name: "NVM Var 21"
+        type: uint32_t
+        access: RW
+        default: 20
+        nvm: true
+        description: "Fills NVM past the harness NVM_STORAGE_SIZE"
+      - name: "NVM Var 22"
+        type: uint32_t
+        access: RW
+        default: 21
+        nvm: true
+        description: "Fills NVM past the harness NVM_STORAGE_SIZE"
+      - name: "NVM Var 23"
+        type: uint32_t
+        access: RW
+        default: 22
+        nvm: true
+        description: "Fills NVM past the harness NVM_STORAGE_SIZE"
+      - name: "NVM Var 24"
+        type: uint32_t
+        access: RW
+        default: 23
+        nvm: true
+        description: "Fills NVM past the harness NVM_STORAGE_SIZE"
+      - name: "NVM Var 25"
+        type: uint32_t
+        access: RW
+        default: 24
+        nvm: true
+        description: "Fills NVM past the harness NVM_STORAGE_SIZE"
+      - name: "NVM Var 26"
+        type: uint32_t
+        access: RW
+        default: 25
+        nvm: true
+        description: "Fills NVM past the harness NVM_STORAGE_SIZE"
+      - name: "NVM Var 27"
+        type: uint32_t
+        access: RW
+        default: 26
+        nvm: true
+        description: "Fills NVM past the harness NVM_STORAGE_SIZE"
+      - name: "NVM Var 28"
+        type: uint32_t
+        access: RW
+        default: 27
+        nvm: true
+        description: "Fills NVM past the harness NVM_STORAGE_SIZE"
+      - name: "NVM Var 29"
+        type: uint32_t
+        access: RW
+        default: 28
+        nvm: true
+        description: "Fills NVM past the harness NVM_STORAGE_SIZE"
+      - name: "NVM Var 30"
+        type: uint32_t
+        access: RW
+        default: 29
+        nvm: true
+        description: "Fills NVM past the harness NVM_STORAGE_SIZE"
+      - name: "NVM Var 31"
+        type: uint32_t
+        access: RW
+        default: 30
+        nvm: true
+        description: "Fills NVM past the harness NVM_STORAGE_SIZE"
+      - name: "NVM Var 32"
+        type: uint32_t
+        access: RW
+        default: 31
+        nvm: true
+        description: "Fills NVM past the harness NVM_STORAGE_SIZE"
+      - name: "NVM Var 33"
+        type: uint32_t
+        access: RW
+        default: 32
+        nvm: true
+        description: "Fills NVM past the harness NVM_STORAGE_SIZE"
+      - name: "NVM Var 34"
+        type: uint32_t
+        access: RW
+        default: 33
+        nvm: true
+        description: "Fills NVM past the harness NVM_STORAGE_SIZE"
+      - name: "NVM Var 35"
+        type: uint32_t
+        access: RW
+        default: 34
+        nvm: true
+        description: "Fills NVM past the harness NVM_STORAGE_SIZE"
+      - name: "NVM Var 36"
+        type: uint32_t
+        access: RW
+        default: 35
+        nvm: true
+        description: "Fills NVM past the harness NVM_STORAGE_SIZE"
+      - name: "NVM Var 37"
+        type: uint32_t
+        access: RW
+        default: 36
+        nvm: true
+        description: "Fills NVM past the harness NVM_STORAGE_SIZE"
+      - name: "NVM Var 38"
+        type: uint32_t
+        access: RW
+        default: 37
+        nvm: true
+        description: "Fills NVM past the harness NVM_STORAGE_SIZE"
+      - name: "NVM Var 39"
+        type: uint32_t
+        access: RW
+        default: 38
+        nvm: true
+        description: "Fills NVM past the harness NVM_STORAGE_SIZE"
+      - name: "NVM Var 40"
+        type: uint32_t
+        access: RW
+        default: 39
+        nvm: true
+        description: "Fills NVM past the harness NVM_STORAGE_SIZE"
+      - name: "NVM Var 41"
+        type: uint32_t
+        access: RW
+        default: 40
+        nvm: true
+        description: "Fills NVM past the harness NVM_STORAGE_SIZE"
+      - name: "NVM Var 42"
+        type: uint32_t
+        access: RW
+        default: 41
+        nvm: true
+        description: "Fills NVM past the harness NVM_STORAGE_SIZE"
+      - name: "NVM Var 43"
+        type: uint32_t
+        access: RW
+        default: 42
+        nvm: true
+        description: "Fills NVM past the harness NVM_STORAGE_SIZE"
+      - name: "NVM Var 44"
+        type: uint32_t
+        access: RW
+        default: 43
+        nvm: true
+        description: "Fills NVM past the harness NVM_STORAGE_SIZE"
+      - name: "NVM Var 45"
+        type: uint32_t
+        access: RW
+        default: 44
+        nvm: true
+        description: "Fills NVM past the harness NVM_STORAGE_SIZE"
+      - name: "NVM Var 46"
+        type: uint32_t
+        access: RW
+        default: 45
+        nvm: true
+        description: "Fills NVM past the harness NVM_STORAGE_SIZE"
+      - name: "NVM Var 47"
+        type: uint32_t
+        access: RW
+        default: 46
+        nvm: true
+        description: "Fills NVM past the harness NVM_STORAGE_SIZE"
+      - name: "NVM Var 48"
+        type: uint32_t
+        access: RW
+        default: 47
+        nvm: true
+        description: "Fills NVM past the harness NVM_STORAGE_SIZE"
+      - name: "NVM Var 49"
+        type: uint32_t
+        access: RW
+        default: 48
+        nvm: true
+        description: "Fills NVM past the harness NVM_STORAGE_SIZE"
+      - name: "NVM Var 50"
+        type: uint32_t
+        access: RW
+        default: 49
+        nvm: true
+        description: "Fills NVM past the harness NVM_STORAGE_SIZE"
+      - name: "NVM Var 51"
+        type: uint32_t
+        access: RW
+        default: 50
+        nvm: true
+        description: "Fills NVM past the harness NVM_STORAGE_SIZE"
+      - name: "NVM Var 52"
+        type: uint32_t
+        access: RW
+        default: 51
+        nvm: true
+        description: "Fills NVM past the harness NVM_STORAGE_SIZE"
+      - name: "NVM Var 53"
+        type: uint32_t
+        access: RW
+        default: 52
+        nvm: true
+        description: "Fills NVM past the harness NVM_STORAGE_SIZE"
+      - name: "NVM Var 54"
+        type: uint32_t
+        access: RW
+        default: 53
+        nvm: true
+        description: "Fills NVM past the harness NVM_STORAGE_SIZE"
+      - name: "NVM Var 55"
+        type: uint32_t
+        access: RW
+        default: 54
+        nvm: true
+        description: "Fills NVM past the harness NVM_STORAGE_SIZE"
+      - name: "NVM Var 56"
+        type: uint32_t
+        access: RW
+        default: 55
+        nvm: true
+        description: "Fills NVM past the harness NVM_STORAGE_SIZE"
+      - name: "NVM Var 57"
+        type: uint32_t
+        access: RW
+        default: 56
+        nvm: true
+        description: "Fills NVM past the harness NVM_STORAGE_SIZE"
+      - name: "NVM Var 58"
+        type: uint32_t
+        access: RW
+        default: 57
+        nvm: true
+        description: "Fills NVM past the harness NVM_STORAGE_SIZE"
+      - name: "NVM Var 59"
+        type: uint32_t
+        access: RW
+        default: 58
+        nvm: true
+        description: "Fills NVM past the harness NVM_STORAGE_SIZE"
+      - name: "NVM Var 60"
+        type: uint32_t
+        access: RW
+        default: 59
+        nvm: true
+        description: "Fills NVM past the harness NVM_STORAGE_SIZE"
+      - name: "NVM Var 61"
+        type: uint32_t
+        access: RW
+        default: 60
+        nvm: true
+        description: "Fills NVM past the harness NVM_STORAGE_SIZE"
+      - name: "NVM Var 62"
+        type: uint32_t
+        access: RW
+        default: 61
+        nvm: true
+        description: "Fills NVM past the harness NVM_STORAGE_SIZE"
+      - name: "NVM Var 63"
+        type: uint32_t
+        access: RW
+        default: 62
+        nvm: true
+        description: "Fills NVM past the harness NVM_STORAGE_SIZE"
+      - name: "NVM Var 64"
+        type: uint32_t
+        access: RW
+        default: 63
+        nvm: true
+        description: "Fills NVM past the harness NVM_STORAGE_SIZE"
+      - name: "NVM Var 65"
+        type: uint32_t
+        access: RW
+        default: 64
+        nvm: true
+        description: "Fills NVM past the harness NVM_STORAGE_SIZE"
+      - name: "NVM Var 66"
+        type: uint32_t
+        access: RW
+        default: 65
+        nvm: true
+        description: "Fills NVM past the harness NVM_STORAGE_SIZE"
+      - name: "NVM Var 67"
+        type: uint32_t
+        access: RW
+        default: 66
+        nvm: true
+        description: "Fills NVM past the harness NVM_STORAGE_SIZE"
+      - name: "NVM Var 68"
+        type: uint32_t
+        access: RW
+        default: 67
+        nvm: true
+        description: "Fills NVM past the harness NVM_STORAGE_SIZE"
+      - name: "NVM Var 69"
+        type: uint32_t
+        access: RW
+        default: 68
+        nvm: true
+        description: "Fills NVM past the harness NVM_STORAGE_SIZE"
+      - name: "NVM Var 70"
+        type: uint32_t
+        access: RW
+        default: 69
+        nvm: true
+        description: "Fills NVM past the harness NVM_STORAGE_SIZE"
+      - name: "NVM Var 71"
+        type: uint32_t
+        access: RW
+        default: 70
+        nvm: true
+        description: "Fills NVM past the harness NVM_STORAGE_SIZE"
+      - name: "NVM Var 72"
+        type: uint32_t
+        access: RW
+        default: 71
+        nvm: true
+        description: "Fills NVM past the harness NVM_STORAGE_SIZE"
+      - name: "NVM Var 73"
+        type: uint32_t
+        access: RW
+        default: 72
+        nvm: true
+        description: "Fills NVM past the harness NVM_STORAGE_SIZE"
+      - name: "NVM Var 74"
+        type: uint32_t
+        access: RW
+        default: 73
+        nvm: true
+        description: "Fills NVM past the harness NVM_STORAGE_SIZE"
+      - name: "NVM Var 75"
+        type: uint32_t
+        access: RW
+        default: 74
+        nvm: true
+        description: "Fills NVM past the harness NVM_STORAGE_SIZE"
+      - name: "NVM Var 76"
+        type: uint32_t
+        access: RW
+        default: 75
+        nvm: true
+        description: "Fills NVM past the harness NVM_STORAGE_SIZE"
+      - name: "NVM Var 77"
+        type: uint32_t
+        access: RW
+        default: 76
+        nvm: true
+        description: "Fills NVM past the harness NVM_STORAGE_SIZE"
+      - name: "NVM Var 78"
+        type: uint32_t
+        access: RW
+        default: 77
+        nvm: true
+        description: "Fills NVM past the harness NVM_STORAGE_SIZE"
+      - name: "NVM Var 79"
+        type: uint32_t
+        access: RW
+        default: 78
+        nvm: true
+        description: "Fills NVM past the harness NVM_STORAGE_SIZE"
+      - name: "NVM Var 80"
+        type: uint32_t
+        access: RW
+        default: 79
+        nvm: true
+        description: "Fills NVM past the harness NVM_STORAGE_SIZE"
+      - name: "NVM Var 81"
+        type: uint32_t
+        access: RW
+        default: 80
+        nvm: true
+        description: "Fills NVM past the harness NVM_STORAGE_SIZE"
+      - name: "NVM Var 82"
+        type: uint32_t
+        access: RW
+        default: 81
+        nvm: true
+        description: "Fills NVM past the harness NVM_STORAGE_SIZE"
+      - name: "NVM Var 83"
+        type: uint32_t
+        access: RW
+        default: 82
+        nvm: true
+        description: "Fills NVM past the harness NVM_STORAGE_SIZE"
+      - name: "NVM Var 84"
+        type: uint32_t
+        access: RW
+        default: 83
+        nvm: true
+        description: "Fills NVM past the harness NVM_STORAGE_SIZE"
+      - name: "NVM Var 85"
+        type: uint32_t
+        access: RW
+        default: 84
+        nvm: true
+        description: "Fills NVM past the harness NVM_STORAGE_SIZE"
+      - name: "NVM Var 86"
+        type: uint32_t
+        access: RW
+        default: 85
+        nvm: true
+        description: "Fills NVM past the harness NVM_STORAGE_SIZE"
+      - name: "NVM Var 87"
+        type: uint32_t
+        access: RW
+        default: 86
+        nvm: true
+        description: "Fills NVM past the harness NVM_STORAGE_SIZE"
+      - name: "NVM Var 88"
+        type: uint32_t
+        access: RW
+        default: 87
+        nvm: true
+        description: "Fills NVM past the harness NVM_STORAGE_SIZE"
+      - name: "NVM Var 89"
+        type: uint32_t
+        access: RW
+        default: 88
+        nvm: true
+        description: "Fills NVM past the harness NVM_STORAGE_SIZE"
+      - name: "NVM Var 90"
+        type: uint32_t
+        access: RW
+        default: 89
+        nvm: true
+        description: "Fills NVM past the harness NVM_STORAGE_SIZE"
+      - name: "NVM Var 91"
+        type: uint32_t
+        access: RW
+        default: 90
+        nvm: true
+        description: "Fills NVM past the harness NVM_STORAGE_SIZE"
+      - name: "NVM Var 92"
+        type: uint32_t
+        access: RW
+        default: 91
+        nvm: true
+        description: "Fills NVM past the harness NVM_STORAGE_SIZE"
+      - name: "NVM Var 93"
+        type: uint32_t
+        access: RW
+        default: 92
+        nvm: true
+        description: "Fills NVM past the harness NVM_STORAGE_SIZE"
+      - name: "NVM Var 94"
+        type: uint32_t
+        access: RW
+        default: 93
+        nvm: true
+        description: "Fills NVM past the harness NVM_STORAGE_SIZE"
+      - name: "NVM Var 95"
+        type: uint32_t
+        access: RW
+        default: 94
+        nvm: true
+        description: "Fills NVM past the harness NVM_STORAGE_SIZE"
+      - name: "NVM Var 96"
+        type: uint32_t
+        access: RW
+        default: 95
+        nvm: true
+        description: "Fills NVM past the harness NVM_STORAGE_SIZE"
+      - name: "NVM Var 97"
+        type: uint32_t
+        access: RW
+        default: 96
+        nvm: true
+        description: "Fills NVM past the harness NVM_STORAGE_SIZE"
+      - name: "NVM Var 98"
+        type: uint32_t
+        access: RW
+        default: 97
+        nvm: true
+        description: "Fills NVM past the harness NVM_STORAGE_SIZE"
+      - name: "NVM Var 99"
+        type: uint32_t
+        access: RW
+        default: 98
+        nvm: true
+        description: "Fills NVM past the harness NVM_STORAGE_SIZE"
+      - name: "NVM Var 100"
+        type: uint32_t
+        access: RW
+        default: 99
+        nvm: true
+        description: "Fills NVM past the harness NVM_STORAGE_SIZE"
+      - name: "NVM Var 101"
+        type: uint32_t
+        access: RW
+        default: 100
+        nvm: true
+        description: "Fills NVM past the harness NVM_STORAGE_SIZE"
+      - name: "NVM Var 102"
+        type: uint32_t
+        access: RW
+        default: 101
+        nvm: true
+        description: "Fills NVM past the harness NVM_STORAGE_SIZE"
+      - name: "NVM Var 103"
+        type: uint32_t
+        access: RW
+        default: 102
+        nvm: true
+        description: "Fills NVM past the harness NVM_STORAGE_SIZE"
+      - name: "NVM Var 104"
+        type: uint32_t
+        access: RW
+        default: 103
+        nvm: true
+        description: "Fills NVM past the harness NVM_STORAGE_SIZE"
+      - name: "NVM Var 105"
+        type: uint32_t
+        access: RW
+        default: 104
+        nvm: true
+        description: "Fills NVM past the harness NVM_STORAGE_SIZE"
+      - name: "NVM Var 106"
+        type: uint32_t
+        access: RW
+        default: 105
+        nvm: true
+        description: "Fills NVM past the harness NVM_STORAGE_SIZE"
+      - name: "NVM Var 107"
+        type: uint32_t
+        access: RW
+        default: 106
+        nvm: true
+        description: "Fills NVM past the harness NVM_STORAGE_SIZE"
+      - name: "NVM Var 108"
+        type: uint32_t
+        access: RW
+        default: 107
+        nvm: true
+        description: "Fills NVM past the harness NVM_STORAGE_SIZE"
+      - name: "NVM Var 109"
+        type: uint32_t
+        access: RW
+        default: 108
+        nvm: true
+        description: "Fills NVM past the harness NVM_STORAGE_SIZE"
+      - name: "NVM Var 110"
+        type: uint32_t
+        access: RW
+        default: 109
+        nvm: true
+        description: "Fills NVM past the harness NVM_STORAGE_SIZE"
+      - name: "NVM Var 111"
+        type: uint32_t
+        access: RW
+        default: 110
+        nvm: true
+        description: "Fills NVM past the harness NVM_STORAGE_SIZE"
+      - name: "NVM Var 112"
+        type: uint32_t
+        access: RW
+        default: 111
+        nvm: true
+        description: "Fills NVM past the harness NVM_STORAGE_SIZE"
+      - name: "NVM Var 113"
+        type: uint32_t
+        access: RW
+        default: 112
+        nvm: true
+        description: "Fills NVM past the harness NVM_STORAGE_SIZE"
+      - name: "NVM Var 114"
+        type: uint32_t
+        access: RW
+        default: 113
+        nvm: true
+        description: "Fills NVM past the harness NVM_STORAGE_SIZE"
+      - name: "NVM Var 115"
+        type: uint32_t
+        access: RW
+        default: 114
+        nvm: true
+        description: "Fills NVM past the harness NVM_STORAGE_SIZE"
+      - name: "NVM Var 116"
+        type: uint32_t
+        access: RW
+        default: 115
+        nvm: true
+        description: "Fills NVM past the harness NVM_STORAGE_SIZE"
+      - name: "NVM Var 117"
+        type: uint32_t
+        access: RW
+        default: 116
+        nvm: true
+        description: "Fills NVM past the harness NVM_STORAGE_SIZE"
+      - name: "NVM Var 118"
+        type: uint32_t
+        access: RW
+        default: 117
+        nvm: true
+        description: "Fills NVM past the harness NVM_STORAGE_SIZE"
+      - name: "NVM Var 119"
+        type: uint32_t
+        access: RW
+        default: 118
+        nvm: true
+        description: "Fills NVM past the harness NVM_STORAGE_SIZE"
+      - name: "NVM Var 120"
+        type: uint32_t
+        access: RW
+        default: 119
+        nvm: true
+        description: "Fills NVM past the harness NVM_STORAGE_SIZE"

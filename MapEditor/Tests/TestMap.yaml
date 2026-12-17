@@ -1,0 +1,649 @@
+formatVersion: 1
+name: "Test"
+blocks:
+  - name: "Types"
+    variables:
+      - name: "READ UINT8"
+        type: uint8_t
+        access: RO
+        default: 0
+      - name: "READ INT8"
+        type: int8_t
+        access: RO
+        default: 1
+      - name: "READ UINT16"
+        type: uint16_t
+        access: RO
+        default: 2
+      - name: "READ INT16"
+        type: int16_t
+        access: RO
+        default: 3
+      - name: "READ UINT32"
+        type: uint32_t
+        access: RO
+        default: 4
+      - name: "READ INT32"
+        type: int32_t
+        access: RO
+        default: 5
+      - name: "READ FLOAT"
+        type: float
+        access: RO
+        default: 6
+      - name: "WRITE UINT8"
+        type: uint8_t
+        access: RW
+        default: 7
+      - name: "WRITE INT8"
+        type: int8_t
+        access: RW
+        default: 8
+      - name: "WRITE UINT16"
+        type: uint16_t
+        access: RW
+        default: 9
+      - name: "WRITE INT16"
+        type: int16_t
+        access: RW
+        default: 10
+      - name: "WRITE UINT32"
+        type: uint32_t
+        access: RW
+        default: 11
+      - name: "WRITE INT32"
+        type: int32_t
+        access: RW
+        default: 12
+      - name: "WRITE FLOAT"
+        type: float
+        access: RW
+        default: 13
+  - name: "TypesNvm"
+    variables:
+      - name: "READ UINT8"
+        type: uint8_t
+        access: RO
+        default: 0
+        nvm: true
+      - name: "READ INT8"
+        type: int8_t
+        access: RO
+        default: 1
+        nvm: true
+      - name: "READ UINT16"
+        type: uint16_t
+        access: RO
+        default: 2
+        nvm: true
+      - name: "READ INT16"
+        type: int16_t
+        access: RO
+        default: 3
+        nvm: true
+      - name: "READ UINT32"
+        type: uint32_t
+        access: RO
+        default: 4
+        nvm: true
+      - name: "READ INT32"
+        type: int32_t
+        access: RO
+        default: 5
+        nvm: true
+      - name: "READ FLOAT"
+        type: float
+        access: RO
+        default: 6
+        nvm: true
+      - name: "WRITE UINT8"
+        type: uint8_t
+        access: RW
+        default: 7
+        nvm: true
+      - name: "WRITE INT8"
+        type: int8_t
+        access: RW
+        default: 8
+        nvm: true
+      - name: "WRITE UINT16"
+        type: uint16_t
+        access: RW
+        default: 9
+        nvm: true
+      - name: "WRITE INT16"
+        type: int16_t
+        access: RW
+        default: 10
+        nvm: true
+      - name: "WRITE UINT32"
+        type: uint32_t
+        access: RW
+        default: 11
+        nvm: true
+      - name: "WRITE INT32"
+        type: int32_t
+        access: RW
+        default: 12
+        nvm: true
+      - name: "WRITE FLOAT"
+        type: float
+        access: RW
+        default: 13
+        nvm: true
+  - name: "ConfigWidgets"
+    variables:
+      - name: "Checkbox"
+        type: uint8_t
+        access: RW
+        default: 0
+        nvm: true
+        description: "Config window checkbox"
+        widget: Checkbox
+      - name: "BoolState RO"
+        type: uint8_t
+        access: RO
+        default: 1
+        nvm: true
+        description: "Config window on/off indicator"
+        widget: BoolState
+      - name: "BoolState RW"
+        type: uint8_t
+        access: RW
+        default: 0
+        nvm: true
+        description: "Config window on/off indicator on a writable variable"
+        widget: BoolState
+      - name: "Dropdown Uint8"
+        type: uint8_t
+        access: RW
+        default: 8
+        nvm: true
+        description: "Config window Dropdown with the type's extreme option values"
+        widget: Dropdown
+        options:
+          0: "Off"
+          255: "Max"
+      - name: "Dropdown Int8"
+        type: int8_t
+        access: RW
+        default: 9
+        nvm: true
+        description: "Config window Dropdown with the type's extreme option values"
+        widget: Dropdown
+        options:
+          -128: "Min"
+          0: "Zero"
+          127: "Max"
+      - name: "Dropdown Uint16"
+        type: uint16_t
+        access: RW
+        default: 10
+        nvm: true
+        description: "Config window Dropdown with the type's extreme option values"
+        widget: Dropdown
+        options:
+          0: "Off"
+          100: "Low"
+          40000: "High"
+          65535: "Max"
+      - name: "Dropdown Int16"
+        type: int16_t
+        access: RW
+        default: 11
+        nvm: true
+        description: "Config window Dropdown with the type's extreme option values"
+        widget: Dropdown
+        options:
+          -32768: "Min"
+          -1000: "Negative"
+          0: "Zero"
+          1000: "Positive"
+          32767: "Max"
+      - name: "Dropdown Uint32"
+        type: uint32_t
+        access: RW
+        default: 12
+        nvm: true
+        description: "Config window Dropdown with the type's extreme option values"
+        widget: Dropdown
+        options:
+          0: "Off"
+          1000: "Low"
+          1000000: "Mid"
+          1000000000: "High"
+          4000000000: "NearMax"
+          4294967295: "Max"
+      - name: "Dropdown Int32"
+        type: int32_t
+        access: RW
+        default: 13
+        nvm: true
+        description: "Config window Dropdown with the type's extreme option values"
+        widget: Dropdown
+        options:
+          -2147483648: "Min"
+          -1000000: "NegLarge"
+          -1: "NegSmall"
+          0: "Zero"
+          1: "PosSmall"
+          1000000: "PosLarge"
+          2147483647: "Max"
+      - name: "Dropdown Float"
+        type: float
+        access: RW
+        default: 14
+        nvm: true
+        description: "Config window Dropdown with the type's extreme option values"
+        widget: Dropdown
+        options:
+          -1000: "Min"
+          -1.5: "Negative"
+          0: "Zero"
+          0.5: "Small"
+          1: "One"
+          10: "Ten"
+          100: "Hundred"
+          1000: "Max"
+      - name: "ReadOption Uint8"
+        type: uint8_t
+        access: RO
+        default: 24
+        nvm: true
+        description: "Config window ReadOption with the type's extreme option values"
+        widget: ReadOption
+        options:
+          1: "Slow"
+          2: "Fast"
+      - name: "ReadOption Int8"
+        type: int8_t
+        access: RO
+        default: 25
+        nvm: true
+        description: "Config window ReadOption with the type's extreme option values"
+        widget: ReadOption
+        options:
+          -128: "Min"
+          0: "Zero"
+          127: "Max"
+      - name: "ReadOption Uint16"
+        type: uint16_t
+        access: RO
+        default: 26
+        nvm: true
+        description: "Config window ReadOption with the type's extreme option values"
+        widget: ReadOption
+        options:
+          100: "Low"
+          40000: "High"
+          65535: "Max"
+      - name: "ReadOption Int16"
+        type: int16_t
+        access: RO
+        default: 27
+        nvm: true
+        description: "Config window ReadOption with the type's extreme option values"
+        widget: ReadOption
+        options:
+          -32768: "Min"
+          0: "Zero"
+          32767: "Max"
+      - name: "ReadOption Uint32"
+        type: uint32_t
+        access: RO
+        default: 28
+        nvm: true
+        description: "Config window ReadOption with the type's extreme option values"
+        widget: ReadOption
+        options:
+          1000: "Low"
+          1000000: "Mid"
+          4294967295: "Max"
+      - name: "ReadOption Int32"
+        type: int32_t
+        access: RO
+        default: 29
+        nvm: true
+        description: "Config window ReadOption with the type's extreme option values"
+        widget: ReadOption
+        options:
+          -1: "NegSmall"
+          0: "Zero"
+          1: "PosSmall"
+      - name: "ReadOption Float"
+        type: float
+        access: RO
+        default: 30
+        nvm: true
+        description: "Config window ReadOption with the type's extreme option values"
+        widget: ReadOption
+        options:
+          0.5: "Small"
+          1: "One"
+          10: "Ten"
+  - name: "Controls"
+    variables:
+      - name: "Value Units"
+        type: float
+        access: RO
+        units: "rpm"
+        default: 1234.5
+        description: "Value readout with units"
+      - name: "Bar Int Limits"
+        type: int16_t
+        access: RO
+        units: "degC"
+        min: -40
+        max: 125
+        default: 25
+        description: "Bar with both limits and a negative minimum"
+      - name: "Bar Float Limits"
+        type: float
+        access: RO
+        units: "%"
+        min: 0
+        max: 100
+        default: 42.5
+        description: "Bar with float limits"
+      - name: "Bar Min Only"
+        type: uint16_t
+        access: RO
+        min: 10
+        default: 20
+        description: "Bar with only a minimum limit"
+      - name: "Bar No Limits"
+        type: uint32_t
+        access: RO
+        default: 1000
+        description: "Bar with no limits, so the range must be set by hand"
+      - name: "Status Uint8"
+        type: uint8_t
+        access: RO
+        default: 1
+        description: "Status indicator"
+        options:
+          0: "Idle"
+          1: "Running"
+          2: "Fault"
+      - name: "Status Int8"
+        type: int8_t
+        access: RO
+        default: 0
+        description: "Status indicator with a negative option"
+        options:
+          -1: "Error"
+          0: "Off"
+          1: "On"
+      - name: "Flag"
+        type: uint8_t
+        access: RO
+        default: 1
+        description: "Flag indicator"
+      - name: "A Very Long Variable Name For Testing Title Clipping"
+        type: uint8_t
+        access: RO
+        default: 0
+        description: "Long name for title clipping"
+      - name: "Input Limits"
+        type: int32_t
+        access: RW
+        units: "mm"
+        min: -1000
+        max: 1000
+        default: 0
+        description: "Input with limits and units"
+      - name: "Dropdown Mode"
+        type: uint8_t
+        access: RW
+        default: 0
+        description: "Dropdown on a non-NVM variable"
+        options:
+          0: "Stop"
+          1: "Forward"
+          2: "Reverse"
+      - name: "Slider Uint8"
+        type: uint8_t
+        access: RW
+        units: "%"
+        min: 10
+        max: 200
+        default: 10
+        description: "Slider with integer limits above zero"
+      - name: "Slider Float"
+        type: float
+        access: RW
+        units: "V"
+        min: -1
+        max: 1
+        default: 0
+        description: "Slider with float limits either side of zero"
+      - name: "Slider No Limits"
+        type: int16_t
+        access: RW
+        default: 0
+        description: "Slider with no limits, so the range must be set by hand"
+      - name: "Command Options"
+        type: uint8_t
+        access: RW
+        default: 0
+        description: "Command buttons filled from the options"
+        options:
+          0: "None"
+          1: "Start"
+          2: "Stop"
+      - name: "Command Plain"
+        type: uint16_t
+        access: RW
+        default: 0
+        description: "Command buttons with hand-entered values"
+      - name: "Device Tick"
+        type: uint32_t
+        access: RO
+        units: "ms"
+        default: 0
+        description: "Firmware time source, for plot x axes"
+      - name: "Test Sawtooth"
+        type: uint8_t
+        access: RO
+        default: 0
+        description: "Rises steadily and wraps, for checking plot traces"
+      - name: "Test Sine"
+        type: float
+        access: RO
+        default: 0
+        description: "Sine wave, for checking plot traces and XY plots"
+      - name: "Test Cosine"
+        type: float
+        access: RO
+        default: 1
+        description: "Cosine wave, for checking XY plots"
+  - name: "NvmTest"
+    variables:
+      - name: "NVM Var Constant"
+        type: uint8_t
+        access: RW
+        default: 1
+        nvm: true
+        description: "Keeps its stored value across migration"
+      - name: "NVM Var Name Change 1"
+        type: uint16_t
+        access: RW
+        default: 2
+        nvm: true
+        description: "Renamed between the two maps, so resets to its default"
+      - name: "NVM Var Type Change"
+        type: uint32_t
+        access: RW
+        default: 3
+        nvm: true
+        description: "Retyped between the two maps, so resets to its default"
+  - name: "NvmTestSameName"
+    variables:
+      - name: "NVM Var Constant"
+        type: uint8_t
+        access: RW
+        default: 50
+        nvm: true
+        description: "Same name and type as in NvmTest, so each must restore its own stored value"
+  - name: "PacketFill"
+    variables:
+      - name: "WRITE UINT8 1"
+        type: uint8_t
+        access: RW
+        default: 0
+      - name: "WRITE UINT8 2"
+        type: uint8_t
+        access: RW
+        default: 1
+      - name: "WRITE UINT8 3"
+        type: uint8_t
+        access: RW
+        default: 2
+      - name: "WRITE UINT8 4"
+        type: uint8_t
+        access: RW
+        default: 3
+      - name: "WRITE UINT8 5"
+        type: uint8_t
+        access: RW
+        default: 4
+      - name: "WRITE UINT8 6"
+        type: uint8_t
+        access: RW
+        default: 5
+      - name: "WRITE UINT8 7"
+        type: uint8_t
+        access: RW
+        default: 6
+      - name: "WRITE UINT8 8"
+        type: uint8_t
+        access: RW
+        default: 7
+      - name: "WRITE UINT8 9"
+        type: uint8_t
+        access: RW
+        default: 8
+      - name: "WRITE UINT8 10"
+        type: uint8_t
+        access: RW
+        default: 9
+      - name: "WRITE UINT8 11"
+        type: uint8_t
+        access: RW
+        default: 10
+      - name: "WRITE UINT8 12"
+        type: uint8_t
+        access: RW
+        default: 11
+      - name: "WRITE UINT8 13"
+        type: uint8_t
+        access: RW
+        default: 12
+      - name: "WRITE UINT8 14"
+        type: uint8_t
+        access: RW
+        default: 13
+      - name: "WRITE UINT8 15"
+        type: uint8_t
+        access: RW
+        default: 14
+      - name: "WRITE UINT8 16"
+        type: uint8_t
+        access: RW
+        default: 15
+      - name: "WRITE UINT8 17"
+        type: uint8_t
+        access: RW
+        default: 16
+      - name: "WRITE UINT8 18"
+        type: uint8_t
+        access: RW
+        default: 17
+      - name: "WRITE UINT8 19"
+        type: uint8_t
+        access: RW
+        default: 18
+      - name: "WRITE UINT8 20"
+        type: uint8_t
+        access: RW
+        default: 19
+      - name: "WRITE UINT32 1"
+        type: uint32_t
+        access: RW
+        default: 20
+      - name: "WRITE UINT32 2"
+        type: uint32_t
+        access: RW
+        default: 21
+      - name: "WRITE UINT32 3"
+        type: uint32_t
+        access: RW
+        default: 22
+      - name: "WRITE UINT32 4"
+        type: uint32_t
+        access: RW
+        default: 23
+      - name: "WRITE UINT32 5"
+        type: uint32_t
+        access: RW
+        default: 24
+      - name: "WRITE UINT32 6"
+        type: uint32_t
+        access: RW
+        default: 25
+      - name: "WRITE UINT32 7"
+        type: uint32_t
+        access: RW
+        default: 26
+      - name: "WRITE UINT32 8"
+        type: uint32_t
+        access: RW
+        default: 27
+      - name: "WRITE UINT32 9"
+        type: uint32_t
+        access: RW
+        default: 28
+      - name: "WRITE UINT32 10"
+        type: uint32_t
+        access: RW
+        default: 29
+      - name: "WRITE UINT32 11"
+        type: uint32_t
+        access: RW
+        default: 30
+      - name: "WRITE UINT32 12"
+        type: uint32_t
+        access: RW
+        default: 31
+      - name: "WRITE UINT32 13"
+        type: uint32_t
+        access: RW
+        default: 32
+      - name: "WRITE UINT32 14"
+        type: uint32_t
+        access: RW
+        default: 33
+      - name: "WRITE UINT32 15"
+        type: uint32_t
+        access: RW
+        default: 34
+      - name: "WRITE UINT32 16"
+        type: uint32_t
+        access: RW
+        default: 35
+      - name: "WRITE UINT32 17"
+        type: uint32_t
+        access: RW
+        default: 36
+      - name: "WRITE UINT32 18"
+        type: uint32_t
+        access: RW
+        default: 37
+      - name: "WRITE UINT32 19"
+        type: uint32_t
+        access: RW
+        default: 38
+      - name: "WRITE UINT32 20"
+        type: uint32_t
+        access: RW
+        default: 39

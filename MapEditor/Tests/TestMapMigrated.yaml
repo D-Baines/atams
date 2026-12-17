@@ -1,0 +1,23 @@
+formatVersion: 1
+name: "TestMigrated"
+blocks:
+  - name: "NvmTest"
+    variables:
+      - name: "NVM Var Constant"
+        type: uint8_t
+        access: RW
+        default: 4
+        nvm: true
+        description: "Keeps its stored value across migration"
+      - name: "NVM Var Name Change 2"
+        type: uint16_t
+        access: RW
+        default: 5
+        nvm: true
+        description: "Renamed between the two maps, so resets to its default"
+      - name: "NVM Var Type Change"
+        type: float
+        access: RW
+        default: 6
+        nvm: true
+        description: "Retyped between the two maps, so resets to its default"

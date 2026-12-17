@@ -1,0 +1,2 @@
+PySide6-Essentials>=6.8,<6.12  # 6.12 needs macOS 14.4
+ruamel.yaml>=0.18

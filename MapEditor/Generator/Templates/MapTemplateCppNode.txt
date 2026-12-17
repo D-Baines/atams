@@ -1,0 +1,156 @@
+/**
+  ******************************************************************************
+  * @file    MemoryMap$$$AUTOGEN$$$MAP_NAME_PASCAL$$$AUTOGEN$$$.cpp
+  *
+  * @author  D. Baines
+  *
+  * @brief   Auto-generated file containing public function definitions
+  *          for an $$$AUTOGEN$$$FRAMEWORK_NAME$$$AUTOGEN$$$ Memory Map with name: $$$AUTOGEN$$$MAP_NAME_PASCAL$$$AUTOGEN$$$.
+  *
+  * @version v1.0
+  ******************************************************************************
+  * @attention
+  *
+  * Copyright (c) D. Baines
+  * All rights reserved.
+  *
+  * This software is licensed under terms that can be found in the LICENSE file
+  * in the root directory of this software component.
+  * If no LICENSE file comes with this software, it is provided AS-IS.
+  *
+  ******************************************************************************
+  */
+
+/*************************************************************************************/
+/* INCLUDES                                                                          */
+/*************************************************************************************/
+
+#include "Map$$$AUTOGEN$$$MAP_NAME_PASCAL$$$AUTOGEN$$$.hpp"
+
+#include "SharedPlatform.hpp"
+
+#ifdef COMMS_CORE_DETECT
+#include "Node/CommsCore/CommsCore.hpp"
+#else
+#include "Node/AppCore/AppCore.hpp"
+#endif
+
+/*************************************************************************************/
+/* NAMESPACE                                                                         */
+/*************************************************************************************/
+
+namespace $$$AUTOGEN$$$FRAMEWORK_NAME$$$AUTOGEN$$$ { namespace Map$$$AUTOGEN$$$MAP_NAME_PASCAL$$$AUTOGEN$$$ {
+
+/*************************************************************************************/
+/* STATIC CONSTANTS                                                                  */
+/*************************************************************************************/
+
+static constexpr GenInfo_t s_genInfo
+{
+  /* .atamsVersionMajor = */ $$$AUTOGEN$$$VERSION_MAJOR$$$AUTOGEN$$$,
+  /* .atamsVersionMinor = */ $$$AUTOGEN$$$VERSION_MINOR$$$AUTOGEN$$$,
+  /* .genDay            = */ $$$AUTOGEN$$$GENERATION_DAY$$$AUTOGEN$$$,
+  /* .genMonth          = */ $$$AUTOGEN$$$GENERATION_MONTH$$$AUTOGEN$$$,
+  /* .genYear           = */ $$$AUTOGEN$$$GENERATION_YEAR$$$AUTOGEN$$$,
+  /* .genHour           = */ $$$AUTOGEN$$$GENERATION_HOUR$$$AUTOGEN$$$,
+  /* .genMinute         = */ $$$AUTOGEN$$$GENERATION_MINUTE$$$AUTOGEN$$$,
+  /* .genSecond         = */ $$$AUTOGEN$$$GENERATION_SECOND$$$AUTOGEN$$$,
+  /* .genChecksum       = */ $$$AUTOGEN$$$GENERATION_CHECKSUM$$$AUTOGEN$$$,
+  /* .noOfVars          = */ $$$AUTOGEN$$$NUMBER_OF_VARS$$$AUTOGEN$$$
+};
+
+static constexpr uint32_t GEN_NVM_CHECKSUM {$$$AUTOGEN$$$GENERATION_NVM_CHECKSUM$$$AUTOGEN$$$};
+
+static_assert($$$AUTOGEN$$$VERSION_MAJOR$$$AUTOGEN$$$ == Atams::ATAMS_VERSION_MAJOR, "Autogen VERSION_MAJOR out of sync with Atams::ATAMS_VERSION_MAJOR");
+static_assert($$$AUTOGEN$$$VERSION_MINOR$$$AUTOGEN$$$ == Atams::ATAMS_VERSION_MINOR, "Autogen VERSION_MINOR out of sync with Atams::ATAMS_VERSION_MINOR");
+
+static constexpr NodeVarInfo_t s_varInfoList[]
+{
+  /*------------------------ Universal Var Info -------------------------*/
+  
+  BlockUniversal::varInfoList[BlockUniversal::VAR_ATAMS_VERSION_MAJOR],
+  BlockUniversal::varInfoList[BlockUniversal::VAR_ATAMS_VERSION_MINOR],
+  BlockUniversal::varInfoList[BlockUniversal::VAR_ATAMS_VERSION_PATCH],
+  BlockUniversal::varInfoList[BlockUniversal::VAR_MAP_GEN_DAY],
+  BlockUniversal::varInfoList[BlockUniversal::VAR_MAP_GEN_MONTH],
+  BlockUniversal::varInfoList[BlockUniversal::VAR_MAP_GEN_YEAR],
+  BlockUniversal::varInfoList[BlockUniversal::VAR_MAP_GEN_HOUR],
+  BlockUniversal::varInfoList[BlockUniversal::VAR_MAP_GEN_MINUTE],
+  BlockUniversal::varInfoList[BlockUniversal::VAR_MAP_GEN_SECOND],
+  BlockUniversal::varInfoList[BlockUniversal::VAR_MAP_CHECKSUM],
+  BlockUniversal::varInfoList[BlockUniversal::VAR_MAP_NUMBER_OF_VARS],
+  BlockUniversal::varInfoList[BlockUniversal::VAR_MAX_BUS_PACKET_SIZE],
+  BlockUniversal::varInfoList[BlockUniversal::VAR_CONFIGURATION_PASSKEY],
+  BlockUniversal::varInfoList[BlockUniversal::VAR_CONFIGURATION_STATUS],
+  BlockUniversal::varInfoList[BlockUniversal::VAR_NODE_ID],
+  BlockUniversal::varInfoList[BlockUniversal::VAR_BITRATE],
+  BlockUniversal::varInfoList[BlockUniversal::VAR_WATCHDOG_PERIOD],
+  BlockUniversal::varInfoList[BlockUniversal::VAR_STORE_ALL],
+  BlockUniversal::varInfoList[BlockUniversal::VAR_RESTORE_USER_BLOCKS],
+  BlockUniversal::varInfoList[BlockUniversal::VAR_RESTORE_ALL],
+  BlockUniversal::varInfoList[BlockUniversal::VAR_RESET_NODE],
+  BlockUniversal::varInfoList[BlockUniversal::VAR_STORAGE_STATUS],
+  BlockUniversal::varInfoList[BlockUniversal::VAR_STORAGE_PROCESS_COMPLETE],
+  BlockUniversal::varInfoList[BlockUniversal::VAR_WATCHDOG_FAULT_ACTIVE],
+  BlockUniversal::varInfoList[BlockUniversal::VAR_WATCHDOG_RESET],
+  BlockUniversal::varInfoList[BlockUniversal::VAR_CRC_ERROR_COUNT],
+  BlockUniversal::varInfoList[BlockUniversal::VAR_COBS_ERROR_COUNT],
+  BlockUniversal::varInfoList[BlockUniversal::VAR_RX_OVERFLOW_COUNT],
+
+  /*--------------------------- User Var Info ---------------------------*/
+
+$$$AUTOGEN$$$VAR_INFO_LIST$$$AUTOGEN$$$
+};
+
+/*************************************************************************************/
+/* INIT FUNCTION DEFINITIONS                                                         */
+/*************************************************************************************/
+                                        
+Atams::Error_t initGenInfo(void)
+{
+  Atams::Error_t error {Atams::ERROR_NONE};
+
+$$$AUTOGEN$$$INIT_MAP_GEN_INFO_DEFINITION$$$AUTOGEN$$$  
+
+  return (error == Atams::ERROR_NONE ?
+          Atams::ERROR_NONE          :
+          Atams::ERROR_MEMORY_MAP    );
+}
+
+Atams::Error_t initUserDefaults(void)
+{
+  Atams::Error_t error {Atams::ERROR_NONE};
+
+$$$AUTOGEN$$$INIT_USER_DEFAULTS_DEFINITION$$$AUTOGEN$$$  
+
+  return (error == Atams::ERROR_NONE ?
+          Atams::ERROR_NONE          :
+          Atams::ERROR_MEMORY_MAP    );
+}
+
+/*************************************************************************************/
+/* EXTERN CONSTANTS                                                                  */
+/*************************************************************************************/
+
+constexpr MemoryMap_t nodeMemoryMap
+{
+  /* .sharedMap */
+  {
+    /* .genInfo     = */ Map$$$AUTOGEN$$$MAP_NAME_PASCAL$$$AUTOGEN$$$::s_genInfo,
+    /* .varInfoList = */ Map$$$AUTOGEN$$$MAP_NAME_PASCAL$$$AUTOGEN$$$::s_varInfoList
+  },
+  /* genNvmChecksum   = */ Map$$$AUTOGEN$$$MAP_NAME_PASCAL$$$AUTOGEN$$$::GEN_NVM_CHECKSUM,
+  /* initGenInfo      = */ Map$$$AUTOGEN$$$MAP_NAME_PASCAL$$$AUTOGEN$$$::initGenInfo,
+  /* initUserDefaults = */ Map$$$AUTOGEN$$$MAP_NAME_PASCAL$$$AUTOGEN$$$::initUserDefaults,
+};
+
+static_assert(nodeMemoryMap.sharedMap.varInfoListLength == nodeMemoryMap.sharedMap.genInfo.noOfVars,
+              "Var info list length does not match genInfo.noOfVars - regenerate this map");
+static_assert(nodeMemoryMap.sharedMap.varInfoListLength <= NodePlatform::NODE_NUMBER_OF_VARS,
+              "Memory Map exceeds NodePlatform::NODE_NUMBER_OF_VARS var storage");
+
+} } /* End Namespace - $$$AUTOGEN$$$FRAMEWORK_NAME$$$AUTOGEN$$$::Map$$$AUTOGEN$$$MAP_NAME_PASCAL$$$AUTOGEN$$$ */
+
+/**
+  * @}End of File
+  */

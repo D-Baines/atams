@@ -1,0 +1,53 @@
+/**
+  ******************************************************************************
+  * @file    MemoryMap$$$AUTOGEN$$$MAP_NAME_PASCAL$$$AUTOGEN$$$.hpp
+  *
+  * @author  D. Baines
+  *
+  * @brief   Auto-generated file containing typedefs, constants, and function
+  *          declarations for an $$$AUTOGEN$$$FRAMEWORK_NAME$$$AUTOGEN$$$ Memory Map with name: $$$AUTOGEN$$$MAP_NAME_PASCAL$$$AUTOGEN$$$.
+  *
+  * @version v1.0
+  ******************************************************************************
+  * @attention
+  *
+  * Copyright (c) D. Baines
+  * All rights reserved.
+  *
+  * This software is licensed under terms that can be found in the LICENSE file
+  * in the root directory of this software component.
+  * If no LICENSE file comes with this software, it is provided AS-IS.
+  *
+  ******************************************************************************
+  */
+
+/* Pragma to prevent recursive inclusion --------------------------------------------*/
+#pragma once
+
+/*************************************************************************************/
+/* INCLUDES                                                                          */
+/*************************************************************************************/
+
+#include <stdint.h>
+#include "Hub/Node.hpp"
+#include "Shared/Maps/BlockUniversal.hpp"
+$$$AUTOGEN$$$DATA_BLOCK_FILE_INCLUDES$$$AUTOGEN$$$
+
+/*************************************************************************************/
+/* NAMESPACE                                                                         */
+/*************************************************************************************/
+
+namespace $$$AUTOGEN$$$FRAMEWORK_NAME$$$AUTOGEN$$$ { namespace Map$$$AUTOGEN$$$MAP_NAME_PASCAL$$$AUTOGEN$$$ {
+
+/*************************************************************************************/
+/* CONST EXTERNS                                                                     */
+/*************************************************************************************/
+
+extern const Node::MemoryMap_t hubMemoryMap;
+
+
+} } /* End Namespace - $$$AUTOGEN$$$FRAMEWORK_NAME$$$AUTOGEN$$$::Map$$$AUTOGEN$$$MAP_NAME_PASCAL$$$AUTOGEN$$$ */
+
+/**
+  * @}End of File
+  */

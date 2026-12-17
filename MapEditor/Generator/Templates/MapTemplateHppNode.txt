@@ -1,0 +1,69 @@
+/**
+  ******************************************************************************
+  * @file    MemoryMap$$$AUTOGEN$$$MAP_NAME_PASCAL$$$AUTOGEN$$$.hpp
+  *
+  * @author  D. Baines
+  *
+  * @brief   Auto-generated file containing typedefs, constants, and function
+  *          declarations for an $$$AUTOGEN$$$FRAMEWORK_NAME$$$AUTOGEN$$$ Memory Map with name: $$$AUTOGEN$$$MAP_NAME_PASCAL$$$AUTOGEN$$$.
+  *
+  * @version v1.0
+  ******************************************************************************
+  * @attention
+  *
+  * Copyright (c) D. Baines
+  * All rights reserved.
+  *
+  * This software is licensed under terms that can be found in the LICENSE file
+  * in the root directory of this software component.
+  * If no LICENSE file comes with this software, it is provided AS-IS.
+  *
+  ******************************************************************************
+  */
+
+/* Pragma to prevent recursive inclusion --------------------------------------------*/
+#pragma once
+
+/*************************************************************************************/
+/* INCLUDES                                                                          */
+/*************************************************************************************/
+
+#include <stdint.h>
+
+#include "Node/Developer/NodeTypedefs.hpp"
+#include "Shared/Maps/BlockUniversal.hpp"
+$$$AUTOGEN$$$DATA_BLOCK_FILE_INCLUDES$$$AUTOGEN$$$
+
+/*************************************************************************************/
+/* NAMESPACE                                                                         */
+/*************************************************************************************/
+
+namespace $$$AUTOGEN$$$FRAMEWORK_NAME$$$AUTOGEN$$$ { namespace Map$$$AUTOGEN$$$MAP_NAME_PASCAL$$$AUTOGEN$$$ {
+
+/*************************************************************************************/
+/* PUBLIC CONSTANTS                                                                  */
+/*************************************************************************************/
+
+/* Bytes of NVM data this map stores. NodePlatform::NVM_STORAGE_SIZE must be at least
+   REQUIRED_NVM_SIZE + NodePlatform::NVM_UNIT_SIZE (the last NVM unit is padded). */
+inline constexpr uint32_t REQUIRED_NVM_SIZE {$$$AUTOGEN$$$REQUIRED_NVM_SIZE$$$AUTOGEN$$$};
+
+/* Autogen's own mirrored size constants (used to compute REQUIRED_NVM_SIZE above) must match
+ * the Atams library this map is being compiled against - if these fail, regenerate this map
+ * against the current Atams library. */
+static_assert($$$AUTOGEN$$$NVM_HEADER_SIZE_MIRROR$$$AUTOGEN$$$ == Atams::NVM_HEADER_SIZE,           "Autogen NVM_HEADER_SIZE mirror out of sync with Atams::NVM_HEADER_SIZE");
+static_assert($$$AUTOGEN$$$NVM_FOOTER_SIZE_MIRROR$$$AUTOGEN$$$ == Atams::NVM_FOOTER_SIZE,           "Autogen NVM_FOOTER_SIZE mirror out of sync with Atams::NVM_FOOTER_SIZE");
+static_assert($$$AUTOGEN$$$NVM_VAR_ENTRY_HEADER_SIZE_MIRROR$$$AUTOGEN$$$ == Atams::NVM_VAR_ENTRY_HEADER_SIZE, "Autogen NVM_VAR_ENTRY_HEADER_SIZE mirror out of sync with Atams::NVM_VAR_ENTRY_HEADER_SIZE");
+
+/*************************************************************************************/
+/* CONST EXTERNS                                                                     */
+/*************************************************************************************/
+
+extern const MemoryMap_t nodeMemoryMap;
+
+
+} } /* End Namespace - $$$AUTOGEN$$$FRAMEWORK_NAME$$$AUTOGEN$$$::Map$$$AUTOGEN$$$MAP_NAME_PASCAL$$$AUTOGEN$$$ */
+
+/**
+  * @}End of File
+  */

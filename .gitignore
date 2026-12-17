@@ -6,6 +6,7 @@
 Autogen/build/
 Autogen/dist/
 
+__pycache__/
 *.pyc
 
 .cache
