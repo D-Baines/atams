@@ -37,6 +37,7 @@
 /* USER INCLUDES                                                                     */
 /*************************************************************************************/
 
+#ifndef ATAMS_NODE_APP_CORE
 
 /*************************************************************************************/
 /* NAMESPACE                                                                         */
@@ -449,6 +450,8 @@ void resetNode(void)
 }
 
 } } /* End Namespace - Atams::NodePlatform */
+
+#endif /* ATAMS_NODE_APP_CORE */
 
 
 /**

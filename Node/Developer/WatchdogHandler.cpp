@@ -37,6 +37,8 @@
 #include "CommsPlatform.hpp"
 #include "../../Shared/Maps/BlockUniversal.hpp"
 
+#ifndef ATAMS_NODE_APP_CORE
+
 /*************************************************************************************/
 /* NAMESPACE                                                                         */
 /*************************************************************************************/
@@ -105,6 +107,8 @@ void WatchdogHandler::reset(void)
 
 
 } /* End Namespace - Atams */
+
+#endif /* ATAMS_NODE_APP_CORE */
 
 
 /**

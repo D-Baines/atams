@@ -33,6 +33,8 @@
 
 #include "../../Shared/Utilities/AtamsUtilities.hpp"
 
+#ifndef ATAMS_NODE_APP_CORE
+
 /*************************************************************************************/
 /* NAMESPACE                                                                         */
 /*************************************************************************************/
@@ -120,6 +122,8 @@ uint32_t NVMUnitHandler::getNVMChecksum(void) const
 
 
 } /* End Namespace - Atams */
+
+#endif /* ATAMS_NODE_APP_CORE */
 
 
 /**

@@ -39,6 +39,7 @@
 namespace AtamsTests {
 
 namespace BlockTypes      = Atams::MapTest::BlockTypes;
+namespace BlockTypesNvm   = Atams::MapTest::BlockTypesNvm;
 namespace BlockPacketFill = Atams::MapTest::BlockPacketFill;
 
 /*************************************************************************************/
@@ -103,12 +104,15 @@ static void checkAllFunctionsRefuseVarID(Atams::Node &node, const Atams::VarID_t
   uint8_t                 value   {0U};
   uint8_t                 length  {0U};
   bool                    flag    {false};
+  Atams::VarType_t        type    {Atams::TYPE_NULL};
   Atams::Access_t         access  {Atams::ACCESS_NONE};
   Atams::RequestPattern_t pattern {Atams::REQUEST_INACTIVE};
 
   HARNESS_CHECK_EQ(node.setVar(varID, value),                                                    Atams::ERROR_VAR_ID);
   HARNESS_CHECK_EQ(node.getVar(varID, value),                                                    Atams::ERROR_VAR_ID);
   HARNESS_CHECK_EQ(node.getVarLength(varID, length),                                             Atams::ERROR_VAR_ID);
+  HARNESS_CHECK_EQ(node.getVarType(varID, type),                                                 Atams::ERROR_VAR_ID);
+  HARNESS_CHECK_EQ(node.isVarNVMStored(varID, flag),                                             Atams::ERROR_VAR_ID);
   HARNESS_CHECK_EQ(node.getVarIfDataReady(varID, value),                                         Atams::ERROR_VAR_ID);
 
   HARNESS_CHECK_EQ(node.setRequestPattern(varID, Atams::ACCESS_READ, Atams::REQUEST_STREAM),     Atams::ERROR_VAR_ID);
@@ -306,7 +310,7 @@ void testHubNodeInit(const AtamsTestHarness::Mode_t mode)
   wrongChecksum.genInfo.genChecksum++;
   checkMapRefused(wrongChecksum, Atams::ERROR_MEMORY_MAP);
 
-  /* Universal Block type and access differ from the library's BlockUniversal */
+  /* Universal Block type, access and NVM storage differ from the library's BlockUniversal */
   std::vector<Atams::HubVarInfo_t> universalTypeChanged {copyVarInfoList()};
   universalTypeChanged[Atams::BlockUniversal::VAR_COBS_ERROR_COUNT].type = Atams::TYPE_UINT8;
   checkVarInfoListRefused(universalTypeChanged, Atams::ERROR_MEMORY_MAP);
@@ -314,6 +318,35 @@ void testHubNodeInit(const AtamsTestHarness::Mode_t mode)
   std::vector<Atams::HubVarInfo_t> universalAccessChanged {copyVarInfoList()};
   universalAccessChanged[Atams::BlockUniversal::VAR_NODE_ID].externalAccess = Atams::ACCESS_READ;
   checkVarInfoListRefused(universalAccessChanged, Atams::ERROR_MEMORY_MAP);
+
+  std::vector<Atams::HubVarInfo_t> universalNVMStorageChanged {copyVarInfoList()};
+  universalNVMStorageChanged[Atams::BlockUniversal::VAR_NODE_ID].NVMStorage = Atams::ATAMS_FALSE;
+  checkVarInfoListRefused(universalNVMStorageChanged, Atams::ERROR_MEMORY_MAP);
+}
+
+/**
+ * @brief getVarType() and isVarNVMStored() return the type and NVM storage flag from the Memory Map.
+ */
+void testHubNodeVarInfo(const AtamsTestHarness::Mode_t mode)
+{
+  static_cast<void>(mode);
+
+  Atams::Node node(TEST_NODE_ID);
+
+  HARNESS_REQUIRE_EQ(node.init(Atams::MapTest::hubMemoryMap), Atams::ERROR_NONE);
+
+  Atams::VarType_t type        {Atams::TYPE_NULL};
+  bool             isNVMStored {false};
+
+  HARNESS_CHECK_EQ(node.getVarType(BlockTypesNvm::VAR_READ_INT16, type),            Atams::ERROR_NONE);
+  HARNESS_CHECK_EQ(type,                                                            Atams::TYPE_INT16);
+  HARNESS_CHECK_EQ(node.isVarNVMStored(BlockTypesNvm::VAR_READ_INT16, isNVMStored), Atams::ERROR_NONE);
+  HARNESS_CHECK(isNVMStored);
+
+  HARNESS_CHECK_EQ(node.getVarType(BlockTypes::VAR_WRITE_FLOAT, type),            Atams::ERROR_NONE);
+  HARNESS_CHECK_EQ(type,                                                          Atams::TYPE_FLOAT);
+  HARNESS_CHECK_EQ(node.isVarNVMStored(BlockTypes::VAR_WRITE_FLOAT, isNVMStored), Atams::ERROR_NONE);
+  HARNESS_CHECK(!isNVMStored);
 }
 
 /**

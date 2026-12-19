@@ -12,7 +12,7 @@
   *          traffic, so every test is polling only.
   *
   *          Migration stores under the Node MapTest Memory Map and loads under
-  *          MapTestMigrated, generated from TestMapMigrated.xlsx. Its NvmTest block keeps
+  *          MapTestMigrated, generated from Maps/TestMapMigrated.yaml. Its NvmTest block keeps
   *          VAR_NVM_VAR_CONSTANT, renames VAR_NVM_VAR_NAME_CHANGE_1 to _2, and changes
   *          VAR_NVM_VAR_TYPE_CHANGE from uint32_t to float.
   *

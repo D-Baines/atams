@@ -181,7 +181,8 @@ inline bool validateVarInfoList(const SharedMemoryMap_t<VarInfoT> &memoryMap)
     if ((varInfo.type           >= Atams::NUMBER_OF_VAR_TYPES) ||
         (varInfo.externalAccess >  Atams::ACCESS_WRITE       ) ||
         (varInfo.type           == Atams::TYPE_NULL          ) ||
-        (varInfo.externalAccess == Atams::ACCESS_NONE        ) )
+        (varInfo.externalAccess == Atams::ACCESS_NONE        ) ||
+        (varInfo.NVMStorage     >  Atams::ATAMS_TRUE         ) )
     {
       varInfoListValid = false;
       break;
@@ -202,7 +203,8 @@ inline bool validateUniversalBlock(const SharedMemoryMap_t<VarInfoT> &memoryMap)
     const VarInfo_t &universalVarInfo {BlockUniversal::varInfoList[varIndex]};
 
     if ((mapVarInfo.type           != universalVarInfo.type          ) ||
-        (mapVarInfo.externalAccess != universalVarInfo.externalAccess) )
+        (mapVarInfo.externalAccess != universalVarInfo.externalAccess) ||
+        (mapVarInfo.NVMStorage     != universalVarInfo.NVMStorage    ) )
     {
       universalBlockValid = false;
     }
@@ -224,6 +226,7 @@ inline bool validateMapChecksum(const SharedMemoryMap_t<VarInfoT> &memoryMap)
 
     updateRollingCRC(rollingCRC, static_cast<uint8_t>(varInfo.type));
     updateRollingCRC(rollingCRC, static_cast<uint8_t>(varInfo.externalAccess));
+    updateRollingCRC(rollingCRC, varInfo.NVMStorage);
   }
 
   uint32_t calculatedChecksum {getRollingCRC(rollingCRC)};

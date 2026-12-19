@@ -129,14 +129,14 @@ set(ATAMS_NODE_TARGETS "")
 if(ATAMS_NODE_BUILD_COMMS)
     add_library(AtamsNodeComms${ATAMS_NODE_TARGET_SUFFIX} ${ATAMS_NODE_SHARED_SOURCES} ${ATAMS_NODE_COMMS_SOURCES} ${ATAMS_NODE_MAPS_SOURCES})
     list(APPEND ATAMS_NODE_TARGETS AtamsNodeComms${ATAMS_NODE_TARGET_SUFFIX})
-
-    # Selects the Comms Core includes in the generated Memory Map files
-    target_compile_definitions(AtamsNodeComms${ATAMS_NODE_TARGET_SUFFIX} PRIVATE COMMS_CORE_DETECT=1)
 endif()
 
 if(ATAMS_NODE_BUILD_APP)
     add_library(AtamsNodeApp${ATAMS_NODE_TARGET_SUFFIX} ${ATAMS_NODE_SHARED_SOURCES} ${ATAMS_NODE_APP_SOURCES} ${ATAMS_NODE_MAPS_SOURCES})
     list(APPEND ATAMS_NODE_TARGETS AtamsNodeApp${ATAMS_NODE_TARGET_SUFFIX})
+
+    # Selects the App Core code in the Node Core, Platform and generated Memory Map files
+    target_compile_definitions(AtamsNodeApp${ATAMS_NODE_TARGET_SUFFIX} PRIVATE ATAMS_NODE_APP_CORE=1)
 endif()
 
 # Optional extras for the Platform files, applied to every Node target:

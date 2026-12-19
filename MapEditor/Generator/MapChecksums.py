@@ -19,7 +19,10 @@ NVM_HASH_SIZE             = 4
 UNIVERSAL_BLOCK_NVM_SIZE = (3 * NVM_VAR_ENTRY_HEADER_SIZE) + 1 + 1 + 4
 
 def calculateMapChecksum(memoryMap: MemoryMap) -> int:
-  """Returns the checksum of every variable's type and access. The Hub and Node compare it to detect different maps."""
+  """Returns the checksum of every variable's type, access and NVM setting. The Hub and Node compare it to detect different maps.
+
+  Must match validateMapChecksum (Shared/Utilities/AtamsUtilities.hpp).
+  """
   crcCalculator = CRC32()
   crcCalculator.beginRollingCrc()
   for block in memoryMap.blocks:
@@ -27,6 +30,7 @@ def calculateMapChecksum(memoryMap: MemoryMap) -> int:
       isWritable = (variable.access == ACCESS_READ_WRITE)
       crcCalculator.updateRollingCrc(DATA_TYPES[variable.dataType].atamsValue)
       crcCalculator.updateRollingCrc(ACCESS_WRITE_VALUE if isWritable else ACCESS_READ_VALUE)
+      crcCalculator.updateRollingCrc(1 if variable.isNvm else 0)
   return crcCalculator.getRollingCrc()
 
 def calculateNvmChecksum(memoryMap: MemoryMap) -> int:

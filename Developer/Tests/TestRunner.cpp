@@ -64,6 +64,7 @@ void testCircularBufferOverflow(const AtamsTestHarness::Mode_t mode);
 /* HubNodeTests.cpp */
 void testHubNodeNoMemoryMap(const AtamsTestHarness::Mode_t mode);
 void testHubNodeInit(const AtamsTestHarness::Mode_t mode);
+void testHubNodeVarInfo(const AtamsTestHarness::Mode_t mode);
 void testHubNodeVarErrors(const AtamsTestHarness::Mode_t mode);
 void testHubNodeRequestErrors(const AtamsTestHarness::Mode_t mode);
 void testHubNodeRequestRepeat(const AtamsTestHarness::Mode_t mode);
@@ -179,6 +180,7 @@ static int32_t runTests(void)
   /* Hub Node class, no bus traffic */
   runTest("HubNodeNoMemoryMap",   &testHubNodeNoMemoryMap,   MODE_POLLING);
   runTest("HubNodeInit",          &testHubNodeInit,          MODE_POLLING);
+  runTest("HubNodeVarInfo",       &testHubNodeVarInfo,       MODE_POLLING);
   runTest("HubNodeVarErrors",     &testHubNodeVarErrors,     MODE_POLLING);
   runTest("HubNodeRequestErrors", &testHubNodeRequestErrors, MODE_POLLING);
   runTest("HubNodeRequestRepeat", &testHubNodeRequestRepeat, MODE_POLLING);

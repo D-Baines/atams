@@ -1004,6 +1004,53 @@ Atams::Error_t Node::getVarLength(const Atams::VarID_t varID, uint8_t &length)
 }
 
 /**
+ * @brief Retrieves the data type of a variable.
+ *
+ * Returns the data type of the specified variable, as defined in the initialised Memory Map.
+ * This function only accesses the internal state of the Node instance and does not communicate with any external or physical device.
+ *
+ * @param varID The ID of the variable to query.
+ * @param type  Reference to a variable where the data type will be stored.
+ *
+ * @retval @c ERROR_NONE   Operation successful.
+ * @retval @c ERROR_VAR_ID The specified variable ID is out of range for the initialised Memory Map.
+ *
+ * @note The Memory Map must be initialised before calling this function.
+ */
+Atams::Error_t Node::getVarType(const Atams::VarID_t varID, Atams::VarType_t &type)
+{
+  if (varID >= validVarCount_) return (Atams::ERROR_VAR_ID); /* Early Return */
+
+  type = memoryMap_->varInfoList[varID].type;
+
+  return (Atams::ERROR_NONE);
+}
+
+/**
+ * @brief Retrieves whether a variable is stored in the physical Node's non-volatile memory.
+ *
+ * Returns the NVM storage flag of the specified variable, as defined in the initialised Memory Map. NVM stored variables are
+ * the physical Node's configuration. This function only accesses the internal state of the Node instance and does not
+ * communicate with any external or physical device.
+ *
+ * @param varID       The ID of the variable to query.
+ * @param isNVMStored Reference to a variable set to true if the variable is NVM stored, false otherwise.
+ *
+ * @retval @c ERROR_NONE   Operation successful.
+ * @retval @c ERROR_VAR_ID The specified variable ID is out of range for the initialised Memory Map.
+ *
+ * @note The Memory Map must be initialised before calling this function.
+ */
+Atams::Error_t Node::isVarNVMStored(const Atams::VarID_t varID, bool &isNVMStored)
+{
+  if (varID >= validVarCount_) return (Atams::ERROR_VAR_ID); /* Early Return */
+
+  isNVMStored = (memoryMap_->varInfoList[varID].NVMStorage == Atams::ATAMS_TRUE);
+
+  return (Atams::ERROR_NONE);
+}
+
+/**
  * @brief Retrieves the current length of the Node's request packet.
  *
  * Returns the length, in bytes, of the internal request packet that will be sent to the physical Node device during the next Bus 

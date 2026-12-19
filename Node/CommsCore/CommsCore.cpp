@@ -47,6 +47,8 @@
 #include "../Developer/WatchdogHandler.hpp"
 #include "../Developer/NVMUnitHandler.hpp"
 
+#ifndef ATAMS_NODE_APP_CORE
+
 /*************************************************************************************/
 /* NAMESPACE                                                                         */
 /*************************************************************************************/
@@ -1563,6 +1565,8 @@ bool getWatchdogFault(void)
 
 
 } /* End Namespace - Atams */
+
+#endif /* ATAMS_NODE_APP_CORE */
 
 /**
   * @}End of File

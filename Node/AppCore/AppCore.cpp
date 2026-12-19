@@ -41,6 +41,8 @@
 #include "../../Shared/Utilities/AtamsUtilities.hpp"
 #include "../Developer/NodeUtilities.hpp"
 
+#ifdef ATAMS_NODE_APP_CORE
+
 /*************************************************************************************/
 /* NAMESPACE                                                                         */
 /*************************************************************************************/
@@ -307,6 +309,8 @@ bool getWatchdogFault(void)
 
 
 } /* End Namespace - Atams */
+
+#endif /* ATAMS_NODE_APP_CORE */
 
 /**
   * @}End of File

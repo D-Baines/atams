@@ -156,7 +156,7 @@ def buildVarInfoList(memoryMap: MemoryMap, isHub: bool) -> str:
   return entriesText.removesuffix(",\n") if isLastBlockFilled else entriesText
 
 def buildVarInfoEntry(block: DataBlock, variable: Variable, isHub: bool) -> str:
-  """Returns the VarInfo_t entry of one variable. Only the Node uses the NVM fields."""
+  """Returns the VarInfo_t entry of one variable. Only the Node uses the NVM hash."""
   blockName    = convertToPascalName(block.name)
   variableName = convertToVariableName(variable.name)
   accessName   = "WRITE" if (variable.access == ACCESS_READ_WRITE) else "READ"
@@ -167,8 +167,8 @@ def buildVarInfoEntry(block: DataBlock, variable: Variable, isHub: bool) -> str:
   entry +=  "  {\n"
   entry += f"    /* .type           = */ Atams::{buildTypeEnumName(variable.dataType)},\n"
   entry += f"    /* .externalAccess = */ Atams::ACCESS_{accessName},\n"
+  entry += f"    /* .NVMStorage     = */ Atams::{nvmStorage},\n"
   if not isHub:
-    entry += f"    /* .NVMStorage     = */ Atams::{nvmStorage},\n"
     entry += f"    /* .nvmHash        = */ 0x{nvmHash:08X}U,\n"
   entry +=  "  },\n"
   return entry

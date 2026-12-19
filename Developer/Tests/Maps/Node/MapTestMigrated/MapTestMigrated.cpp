@@ -29,10 +29,10 @@
 
 #include "SharedPlatform.hpp"
 
-#ifdef COMMS_CORE_DETECT
-#include "Node/CommsCore/CommsCore.hpp"
-#else
+#ifdef ATAMS_NODE_APP_CORE
 #include "Node/AppCore/AppCore.hpp"
+#else
+#include "Node/CommsCore/CommsCore.hpp"
 #endif
 
 /*************************************************************************************/
@@ -49,13 +49,13 @@ static constexpr GenInfo_t s_genInfo
 {
   /* .atamsVersionMajor = */ 0U,
   /* .atamsVersionMinor = */ 1U,
-  /* .genDay            = */ 16U,
+  /* .genDay            = */ 19U,
   /* .genMonth          = */ 12U,
   /* .genYear           = */ 2026U,
-  /* .genHour           = */ 14U,
-  /* .genMinute         = */ 54U,
-  /* .genSecond         = */ 57U,
-  /* .genChecksum       = */ 2116266573U,
+  /* .genHour           = */ 15U,
+  /* .genMinute         = */ 53U,
+  /* .genSecond         = */ 23U,
+  /* .genChecksum       = */ 2376401363U,
   /* .noOfVars          = */ 31U
 };
 

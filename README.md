@@ -108,7 +108,7 @@ Memory Maps are divided into variable groups, or "Data Blocks", to enable users 
     VAR_EXAMPLE_3 = 30U,
   };
   ```
-- **Variable Information:** Each Data Block file also contains an array of structs holding information related to each variable. The information includes the variable's type and access permission on both Hub and Node, plus a non-volatile storage option present only in the Node-side generated files — Hub never persists variables to its own storage, so it has no use for that information. Atams is compatible with the following variable types from `<stdint.h>`, as well as floats:
+- **Variable Information:** Each Data Block file also contains an array of structs holding information related to each variable. The information includes the variable's type, access permission and non-volatile storage option on both Hub and Node, plus an NVM hash present only in the Node-side generated files — Hub never migrates Node storage, so it has no use for that information. Atams is compatible with the following variable types from `<stdint.h>`, as well as floats:
 
   ```cpp
   uint8_t
@@ -204,7 +204,7 @@ Follow these steps to generate Memory Map files with the Atams Memory Map Genera
 
 # Memory Map Access
 
-Once the Memory Map C++ files have been generated, they are ready to be used in the Node and Hub libraries.
+Once the Memory Map C++ files have been generated, they are ready to be used in the Node and Hub libraries. Examples in this README use `MapExample` and `BlockExample` to stand for a generated Memory Map and Data Block; replace them with the names from your own map.
 
 - **Full Map Access:** If a user file needs access to all variables from an Atams Memory Map, it should include the Map file from the associated Map folder found in either `Atams/Node/Maps` for Node projects, or `Atams/Hub/Maps` for Hub projects.
 
@@ -235,7 +235,7 @@ Once the Memory Map C++ files have been generated, they are ready to be used in 
 - **Variable ID Access:** With the appropriate Map or Block files included, an example variable ID could look like this:
 
   ```cpp
-  Atams::MapExample::BlockExample::VAR_EXAMPLE_1
+  Atams::MapExample::BlockExample1::VAR_EXAMPLE_1
   ```
 
   This nested namespace access can result in long variable names. It is recommended to use `using namespace` to access the required Memory Map or Data Block where sensible. Extra care must be taken when using `using namespace` in files that directly, or indirectly, includes multiple Memory Map or Data Block headers.
@@ -270,12 +270,12 @@ The steps below show the complete setup sequence for a single-core Node. Each st
 
 **Step 1 — Complete the platform files**
 
-Fill in the required function definitions for your hardware and application setup. See [Platform Setup](#platform-setup) for details on which functions apply to your configuration.
+Copy the following templates from `Atams/Node/Platform` into a folder in your project, and fill in the required definitions for your hardware and application setup. See [Platform Setup](#platform-setup) for details on which functions apply to your configuration.
 
 ```
-Atams/Node/SharedPlatform.cpp
-Atams/Node/CommsCore/CommsPlatform.hpp
-Atams/Node/CommsCore/CommsPlatform.cpp
+SharedPlatform.hpp
+CommsPlatform.hpp
+CommsPlatform.cpp
 ```
 
 **Step 2 — Include the Comms Core header and Memory Map**
@@ -321,7 +321,7 @@ if (Atams::getWatchdogFault())
 ```
 
 > [!NOTE]
-> **Dual-core setup:** Steps 1–5 apply to the comms core. On the application core, also complete `Atams/Node/AppCore/AppPlatform.hpp` and `AppPlatform.cpp`, include `Atams/Node/AppCore/AppCore.hpp`, and call `Atams::initAppCore` once before accessing any variables. Use `Atams::initCommsCore` in place of `initSingleCore` on the comms core. See [App Core (Dual-Core Only)](#app-core-dual-core-only).
+> **Dual-core setup:** Steps 1–5 apply to the comms core, using `Atams::initCommsCore` in place of `initSingleCore`. The application core needs its own setup: copy and complete `AppPlatform.hpp` and `AppPlatform.cpp` from `Atams/Node/Platform`, include `Atams/Node/AppCore/AppCore.hpp`, and call `Atams::initAppCore` once before accessing any variables. See [App Core (Dual-Core Only)](#app-core-dual-core-only).
 
 ### Includes & Core Setup
 
@@ -379,7 +379,7 @@ The majority of Node library functions return the following type:
 
   The NVM restoration status can be checked by passing a second Atams::Error_t variable by reference to the init functions. This error is separated from the main error return, so that the Node can continue to operate if non-volatile storage cannot be restored. Each stored variable is matched against the current Memory Map by name, so ordinary Memory Map changes - adding, removing, renaming, or retyping variables - do not prevent full restoration. Unaffected variables are still restored from non-volatile memory, while a renamed or retyped variable simply starts again from its default value. Restoration only fails outright if the stoƒred data itself was written by an incompatible version of the Atams library or if a Platform layer error occurs.
 
-  There are two versions of the Comms Core init function found in `Atams/Node/CommsCore.hpp`:
+  There are two versions of the Comms Core init function found in `Atams/Node/CommsCore/CommsCore.hpp`:
 
   Single-core function:
 
@@ -408,7 +408,7 @@ The majority of Node library functions return the following type:
     Atams::Error_t nvmStatus  {Atams::ERROR_NONE};
     Atams::Error_t initStatus {Atams::ERROR_NONE};
 
-    initStatus = Atams::initSingleCore(Atams::MapTest::memoryMap, nvmStatus);
+    initStatus = Atams::initSingleCore(Atams::MapExample::memoryMap, nvmStatus);
 
     if (initStatus != Atams::ERROR_NONE)
     {
@@ -537,11 +537,11 @@ The Node library is written to maximise compatibility with different user applic
 
 - **Platform Files:**
 
-  The following Node library files need to be completed by the user:
+  The following templates from `Atams/Node/Platform` need to be copied into a project folder and completed by the user. For CMake builds, set `ATAMS_NODE_PLATFORM_DIR` to the absolute path of that folder:
 
-  Single and dual-core:`Atams/Node/SharedPlatform.cpp``Atams/Node/CommsCore/CommsPlatform.hpp``Atams/Node/CommsCore/CommsPlatform.cpp`
+  Single and dual-core: `SharedPlatform.hpp`, `CommsPlatform.hpp`, `CommsPlatform.cpp`
 
-  Dual-core only:`Atams/Node/AppCore/AppPlatform.hpp``Atams/Node/AppCore/AppPlatform.cpp`
+  Dual-core only: `AppPlatform.hpp`, `AppPlatform.cpp`
 - **Function Comments:**
 
   The following tags are present in the `.cpp` file function comments to indicate when completion of the definition is required. Non-applicable function definitions can be left empty. It is recommended to cast any unused function arguments to `void` to avoid compiler warnings.
@@ -566,7 +566,7 @@ The Node library is written to maximise compatibility with different user applic
   Atams packets are compatible with polling, character delimited, or idle line reception methods. If a user wants to use character delimited reception methods - the delimiter should be set to hex `0x00`.
 - **Shared Memory Configuration (Dual-Core Only):**
 
-  `ATAMS_DUAL_CORE_SHARED_MEMORY_ATTRIBUTE` in `Atams/Node/SharedPlatform.hpp` places the inter-core shared structs into a dedicated memory section. The memory region targeted by this attribute must be configured as **non-cacheable** in the MPU (or equivalent) on both cores. If the region is cacheable, each core may read from its own locally cached copy rather than RAM.
+  `ATAMS_DUAL_CORE_SHARED_MEMORY_ATTRIBUTE` in `SharedPlatform.hpp` places the inter-core shared structs into a dedicated memory section. The memory region targeted by this attribute must be configured as **non-cacheable** in the MPU (or equivalent) on both cores. If the region is cacheable, each core may read from its own locally cached copy rather than RAM.
 - **Configuration State Callbacks:**
 
   `enterConfigurationState()` and `exitConfigurationState()` in `CommsPlatform.cpp` are called by the library whenever the Hub initiates a configuration state operation — this includes NVM storage processes, Node resets, and configuration variable changes (Node ID, bitrate, watchdog period). NVM storage and Node resets in particular can block the CPU entirely while they complete.
@@ -604,7 +604,14 @@ The blocking variant (`Atams::updateCommsBlocking()`) suspends the calling threa
 
 ### Building (CMake Example) - Coming Soon
 
-### Building (STM32CubeIDE Dual-Core Example) - Coming soon
+### Building (STM32CubeIDE and Other Non-CMake IDEs)
+
+`Node/CMakeLists.txt` sets the following up automatically. Without CMake, set them in each Core's project:
+
+- **Include paths:** the Atams library folder (the one holding `Node` and `Shared`), and the Platform folder (a copy of the `Atams/Node/Platform` templates, or the templates themselves if edited in place). Library updates overwrite templates edited in place. Add the folder holding `Atams` as well if the application uses `Atams/...` includes.
+- **Core selection:** single-core and Comms Core projects need no define. App Core projects must define `ATAMS_NODE_APP_CORE=1`. Each Core's library and Platform files compile to nothing in the other Core's build, so the whole `Node` folder can be added to either project.
+- **Excluded folders:** exclude `Hub`, `Developer`, `Autogen` and `MapEditor`, and any generated maps the project does not use.
+- **Language standard:** C++17 or later.
 
 # Hub Library
 
@@ -798,7 +805,7 @@ The following example uses Asio - a common cross-platform C++ library for networ
 g . Asio is not part of the Atams libraries and is used as an example low level interface only.
 
 ```cpp
-// In the Atams::Platform::BusPeripheral class definition in Hub/Platform.hpp:
+// In the Atams::Platform::BusPeripheral class definition in HubPlatform.hpp:
 struct UserData_t
 {
   // Example contents
@@ -1564,10 +1571,11 @@ Include the following header to use `NodeActions`:
 
   The process completes once the Node responds after restarting, within `HubPlatform::NODE_RESET_TIMEOUT`. The Node restarts with its stored Node ID and bitrate, so changes that were not stored are lost. Errors:
 
-  | Error                      | Cause                                                                                                       |
-  | :------------------------- | :---------------------------------------------------------------------------------------------------------- |
-  | `ERROR_NODE_RESET_FAILED`  | The Node did not restart: the reset request did not reach it, or its `NodePlatform::resetNode()` returned. The Node is taken out of configuration state. |
-  | `ERROR_PROCESS_TIMEOUT`    | The Node did not respond within the timeout: it restarts too slowly, or came back with a different Node ID or bitrate. |
+  | Error                       | Cause                                                                                                                                                      |
+  | :-------------------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------- |
+  | `ERROR_NODE_RESET_FAILED` | The Node did not restart: the reset request did not reach it, or its `NodePlatform::resetNode()` returned. The Node is taken out of configuration state. |
+  | `ERROR_PROCESS_TIMEOUT`   | The Node did not respond within the timeout: it restarts too slowly, or came back with a different Node ID or bitrate.                                     |
+
 
   ```cpp
   nodeActions.beginResetNode(node1);
@@ -1602,11 +1610,11 @@ Include the following header to use `NodeActions`:
 
 Atams provides platform files that contain all the required user constants, function declarations, and empty function definitions. The required platform function definitions change depending upon the users application setup. Comments are provided above each constant and function definition to help with implementation.
 
-- **Platform Files:** The following Hub library files need to be completed by the user:
+- **Platform Files:** The following templates from `Atams/Hub/Platform` need to be copied into a project folder and completed by the user. For CMake builds, set `ATAMS_HUB_PLATFORM_DIR` to the absolute path of that folder:
 
-  `Atams/Hub/Platform.hpp`
+  `HubPlatform.hpp`
 
-  `Atams/Hub/Platform.cpp`
+  `HubPlatform.cpp`
 - **Function Comments:** The following tags are present in the `.cpp` file function comments to indicate when completion of the definition is required. Non-applicable function definitions can be left empty. It is recommended to cast any unused function arguments to `void` to avoid compiler warnings.
 
 | Comment Tag         | Requirement Condition                                                                                                                           |

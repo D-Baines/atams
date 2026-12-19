@@ -34,6 +34,7 @@
 /* USER INCLUDES                                                                     */
 /*************************************************************************************/
 
+#ifdef ATAMS_NODE_APP_CORE
 
 /*************************************************************************************/
 /* NAMESPACE                                                                         */
@@ -99,6 +100,8 @@ void releaseVarStorageLock(void)
 }
 
 } } /* End Namespace - Atams::NodePlatform */
+
+#endif /* ATAMS_NODE_APP_CORE */
 
 
 /**

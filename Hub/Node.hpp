@@ -51,22 +51,25 @@ namespace Atams {
 /*************************************************************************************/
 
 /* Hub's per-variable metadata - only what Hub actually uses (see Atams::VarInfo_t for the
- * full Node-side version). NVMStorage/nvmHash are Node-only: Hub never persists variables to
- * flash itself, so it never needs to know a variable's persistence flag or migration hash. */
+ * full Node-side version). nvmHash is Node-only: Hub never migrates Node flash, so it never
+ * needs a variable's migration hash. */
 struct HubVarInfo_t
 {
   VarType_t type           {Atams::TYPE_NULL};
   Access_t  externalAccess {Atams::ACCESS_NONE};
+  uint8_t   NVMStorage     {Atams::ATAMS_FALSE};
 
   constexpr HubVarInfo_t(void) = default;
 
-  constexpr HubVarInfo_t(const VarType_t typeIn, const Access_t externalAccessIn) :
+  constexpr HubVarInfo_t(const VarType_t typeIn, const Access_t externalAccessIn, const uint8_t nvmStorageIn) :
   type(typeIn),
-  externalAccess(externalAccessIn){};
+  externalAccess(externalAccessIn),
+  NVMStorage(nvmStorageIn){};
 
   constexpr HubVarInfo_t(const VarInfo_t &full) :
   type(full.type),
-  externalAccess(full.externalAccess){};
+  externalAccess(full.externalAccess),
+  NVMStorage(full.NVMStorage){};
 };
 
 using HubSharedMemoryMap_t = SharedMemoryMap_t<HubVarInfo_t>;
@@ -201,6 +204,10 @@ public NodeCallbackHandler
   Atams::Error_t stopStreamGetWriteAck(const Atams::VarID_t varID, bool &ackReceived);
 
   Atams::Error_t getVarLength(const Atams::VarID_t varID, uint8_t &length);
+
+  Atams::Error_t getVarType(const Atams::VarID_t varID, Atams::VarType_t &type);
+
+  Atams::Error_t isVarNVMStored(const Atams::VarID_t varID, bool &isNVMStored);
 
   uint16_t getRequestPacketLength(void);
 

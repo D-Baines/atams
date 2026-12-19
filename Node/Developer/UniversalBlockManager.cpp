@@ -36,6 +36,8 @@
 #include "CommsPlatform.hpp"
 #include "../../Shared/Maps/BlockUniversal.hpp"
 
+#ifndef ATAMS_NODE_APP_CORE
+
 /*************************************************************************************/
 /* NAMESPACE                                                                         */
 /*************************************************************************************/
@@ -305,6 +307,8 @@ Atams::Error_t UniversalBlockManager::resetNodeProcess(void)
 
 
 } /* End Namespace - Atams */
+
+#endif /* ATAMS_NODE_APP_CORE */
 
 
 /**
