@@ -101,7 +101,7 @@ class ReleaseTests(unittest.TestCase):
       history = readReleaseHistory(speedMap, mapFilePath)
       self.assertEqual(len(history.releases), 0)
       self.assertEqual(len(history.readProblems), 1)
-      self.assertIn("restore it from version control", history.readProblems[0].message)
+      self.assertIn("Restore it from version control", history.readProblems[0].message)
 
   def testUnchangedMap(self) -> None:
     """A map that only adds variables to its releases has no errors."""

@@ -125,15 +125,23 @@ class MainWindow(QMainWindow):
     self.showSelectedBlock()
     self.problemList.showProblems(self.document.problems, memoryMap)
 
+    releaseInfo = self.document.releaseInfo
     for action in [self.saveAction, self.settingsAction, self.generateAction, self.releaseAction]:
-      action.setEnabled(isOpen)
+      action.setEnabled(isOpen and (releaseInfo is None))
     self.undoAction.setEnabled(len(self.document.undoMaps) > 0)
     self.redoAction.setEnabled(len(self.document.redoMaps) > 0)
 
     if isOpen:
-      self.setWindowTitle(f"{self.document.filePath.name}[*] - {APP_NAME}")
-      self.statusLabel.setText(f"{memoryMap.name} | {formatCount(countVariables(memoryMap), 'variable')} | "
-                               f"NVM needed: {calculateNvmSize(memoryMap)} bytes")
+      statusText = (f"{memoryMap.name} | {formatCount(countVariables(memoryMap), 'variable')} | "
+                    f"NVM needed: {calculateNvmSize(memoryMap)} bytes")
+      if releaseInfo is None:
+        self.setWindowTitle(f"{self.document.filePath.name}[*] - {APP_NAME}")
+      else:
+        self.setWindowTitle(f"{self.document.filePath.name} (release {releaseInfo.version}, read only) - {APP_NAME}")
+        savedAtText = releaseInfo.savedAt.isoformat(sep=" ", timespec="seconds")
+        statusText += (f" | Release {releaseInfo.version}, saved {savedAtText} | "
+                       f"Map checksum {releaseInfo.mapChecksum} | NVM checksum {releaseInfo.nvmChecksum}")
+      self.statusLabel.setText(statusText)
     else:
       self.setWindowTitle(APP_NAME)
       self.statusLabel.setText("Create or open a map to start")

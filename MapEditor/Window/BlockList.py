@@ -79,12 +79,14 @@ class BlockList(QWidget):
     self.selectBlock(selectedBlock)
     signalBlocker.unblock()
 
+    # Blocks in a release can't be changed
+    isEditable      = self.document.isOpen() and not self.document.isReadOnly()
     isBlockSelected = (self.getSelectedBlock() != NO_BLOCK)
-    self.addButton.setEnabled(self.document.isOpen())
-    self.renameAction.setEnabled(isBlockSelected)
-    self.deleteButton.setEnabled(isBlockSelected)
-    self.moveUpAction.setEnabled(isBlockSelected)
-    self.moveDownAction.setEnabled(isBlockSelected)
+    self.addButton.setEnabled(isEditable)
+    self.renameAction.setEnabled(isEditable and isBlockSelected)
+    self.deleteButton.setEnabled(isEditable and isBlockSelected)
+    self.moveUpAction.setEnabled(isEditable and isBlockSelected)
+    self.moveDownAction.setEnabled(isEditable and isBlockSelected)
 
   def askForBlockName(self, title: str, currentName: str) -> str:
     """Asks for a block name. Returns "" if the user cancels."""
@@ -100,7 +102,9 @@ class BlockList(QWidget):
       self.selectBlock(len(memoryMap.blocks))
 
   def renameBlock(self) -> None:
-    """Renames the selected block."""
+    """Renames the selected block. A double click calls this even in a release, so it is checked here."""
+    if self.document.isReadOnly():
+      return
     memoryMap  = self.document.memoryMap
     blockIndex = self.getSelectedBlock()
     block      = memoryMap.blocks[blockIndex]

@@ -72,6 +72,10 @@ def parseMapText(fileText: str) -> MemoryMap:
                        "the release section from the copy.")
   return readMemoryMap(fileData)
 
+def isReleaseText(fileText: str) -> bool:
+  """Returns whether the text of a map file is a release."""
+  return "release" in parseYaml(fileText)
+
 def parseReleaseText(fileText: str) -> tuple[ReleaseInfo, MemoryMap]:
   """Converts the text of a release to its release section and its map."""
   fileData = parseYaml(fileText)

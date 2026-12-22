@@ -28,12 +28,12 @@ class Column:
 COLUMNS = [
   Column(VariableField.NAME,        "Var Name",        190),
   Column(VariableField.DATA_TYPE,   "Data Type",       90),
-  Column(VariableField.ACCESS,      "External Access", 115),
+  Column(VariableField.ACCESS,      "External Access", 70),
   Column(VariableField.UNITS,       "Units",           70),
   Column(VariableField.MIN_LIMIT,   "Min Limit",       85),
   Column(VariableField.MAX_LIMIT,   "Max Limit",       85),
   Column(VariableField.DEFAULT,     "Default",         85),
-  Column(VariableField.IS_NVM,      "NVM Storage",     95),
+  Column(VariableField.IS_NVM,      "NVM Storage",     65),
   Column(VariableField.DESCRIPTION, "Description",     260),
   Column(VariableField.WIDGET,      "Widget",          100),
   Column(VariableField.OPTIONS,     "Widget Options",  220),
@@ -202,9 +202,10 @@ def createDropdownMenu(field: VariableField, currentText: str, parent: QWidget) 
   return menu
 
 class CellTextDialog(QDialog):
-  """Edits a cell that needs more space than the table gives it. It can't be accepted until the text is valid."""
+  """Edits a cell that needs more space than the table gives it. It can't be accepted until the text is valid.
+  In a release, it only shows the text, with a Close button."""
 
-  def __init__(self, field: VariableField, variableName: str, cellText: str, parent: QWidget) -> None:
+  def __init__(self, field: VariableField, variableName: str, cellText: str, isReadOnly: bool, parent: QWidget) -> None:
     super().__init__(parent)
     self.field = field
     self.setWindowTitle(f"{COLUMNS[findColumnIndex(field)].heading} - {variableName or 'Unnamed variable'}")
@@ -213,7 +214,11 @@ class CellTextDialog(QDialog):
     self.textBox    = QPlainTextEdit(cellText)
     self.errorLabel = QLabel()
     self.errorLabel.setWordWrap(True)
-    self.buttons    = QDialogButtonBox(QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel)
+    if isReadOnly:
+      self.buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Close)
+      self.textBox.setReadOnly(True)
+    else:
+      self.buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel)
     self.textBox.moveCursor(QTextCursor.MoveOperation.End)
 
     layout = QVBoxLayout(self)
@@ -236,4 +241,6 @@ class CellTextDialog(QDialog):
     except CellTextError as error:
       errorText = str(error)
     self.errorLabel.setText(errorText)
-    self.buttons.button(QDialogButtonBox.StandardButton.Ok).setEnabled(errorText == "")
+    okButton = self.buttons.button(QDialogButtonBox.StandardButton.Ok)
+    if okButton is not None:
+      okButton.setEnabled(errorText == "")

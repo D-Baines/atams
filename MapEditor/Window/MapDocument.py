@@ -1,9 +1,10 @@
 from pathlib           import Path
 from PySide6.QtCore    import QObject, Signal
-from Map.MapFile       import MapFileError, buildMapText, parseMapText, readFileText, writeFileText
-from Map.MapValidation import MapProblem, findMapProblems, hasErrors
+from Map.MapFile       import (MapFileError, ReleaseInfo, buildMapText, isReleaseText, isReleaseUnchanged, parseMapText,
+                               parseReleaseText, readFileText, writeFileText)
+from Map.MapValidation import MapProblem, Severity, findMapProblems, hasErrors
 from Map.MemoryMap     import DataBlock, MemoryMap, copyWithBlock
-from Map.Releases      import ReleaseHistory, findReleaseProblems, readReleaseHistory
+from Map.Releases      import ReleaseHistory, buildChangedReleaseMessage, findReleaseProblems, readReleaseHistory
 
 MAX_UNDO_STEPS = 100
 
@@ -21,18 +22,25 @@ class MapDocument(QObject):
 
   def __init__(self) -> None:
     super().__init__()
-    self.filePath:       Path | None      = None
-    self.memoryMap:      MemoryMap        = MemoryMap()
-    self.problems:       list[MapProblem] = []
-    self.releaseHistory: ReleaseHistory   = ReleaseHistory()
-    self.savedMap:       MemoryMap        = MemoryMap()
-    self.savedFileText:  str              = ""
-    self.undoMaps:       list[MemoryMap]  = []
-    self.redoMaps:       list[MemoryMap]  = []
+    self.filePath:          Path | None        = None
+    self.memoryMap:         MemoryMap          = MemoryMap()
+    self.problems:          list[MapProblem]   = []
+    self.releaseHistory:    ReleaseHistory     = ReleaseHistory()
+    self.savedMap:          MemoryMap          = MemoryMap()
+    self.savedFileText:     str                = ""
+    self.undoMaps:          list[MemoryMap]    = []
+    self.redoMaps:          list[MemoryMap]    = []
+    # Only set when a release is open. Releases are shown read-only, because they must never change.
+    self.releaseInfo:       ReleaseInfo | None = None
+    self.isTamperedRelease: bool               = False
 
   def isOpen(self) -> bool:
     """Returns whether a map is open."""
     return self.filePath is not None
+
+  def isReadOnly(self) -> bool:
+    """Returns whether the open file is a release, which can be viewed but not changed."""
+    return self.releaseInfo is not None
 
   def hasUnsavedChanges(self) -> bool:
     """Returns whether the map differs from the one last opened or saved."""
@@ -48,11 +56,19 @@ class MapDocument(QObject):
     self.openMap(filePath)
 
   def openMap(self, filePath: Path) -> None:
-    """Opens a map file. If it can't be read, a MapFileError is raised and the current map stays open."""
-    fileText  = readFileText(filePath)
-    memoryMap = parseMapText(fileText)
+    """Opens a map file, or a release read-only. If it can't be read, a MapFileError is raised and the current map
+    stays open."""
+    fileText = readFileText(filePath)
+    if isReleaseText(fileText):
+      releaseInfo, memoryMap = parseReleaseText(fileText)
+      isTamperedRelease      = not isReleaseUnchanged(fileText)
+    else:
+      releaseInfo, memoryMap = None, parseMapText(fileText)
+      isTamperedRelease      = False
 
-    self.filePath      = filePath
+    self.releaseInfo       = releaseInfo
+    self.isTamperedRelease = isTamperedRelease
+    self.filePath          = filePath
     self.savedFileText = fileText
     self.savedMap      = memoryMap
     self.memoryMap     = memoryMap
@@ -70,7 +86,9 @@ class MapDocument(QObject):
       return True
 
   def save(self) -> None:
-    """Saves the map to its file. The undo history is kept."""
+    """Saves the map to its file. The undo history is kept. A release is never saved."""
+    if self.isReadOnly():
+      return
     fileText = buildMapText(self.memoryMap)
     writeFileText(self.filePath, fileText)
     self.savedFileText = fileText
@@ -78,8 +96,8 @@ class MapDocument(QObject):
     self.mapChanged.emit()
 
   def changeMap(self, newMap: MemoryMap) -> None:
-    """Replaces the map with an edited copy, as one undo step."""
-    if newMap == self.memoryMap:
+    """Replaces the map with an edited copy, as one undo step. A release is never changed."""
+    if self.isReadOnly() or (newMap == self.memoryMap):
       return
     self.undoMaps.append(self.memoryMap)
     self.undoMaps = self.undoMaps[-MAX_UNDO_STEPS:]
@@ -119,12 +137,19 @@ class MapDocument(QObject):
 
   def reloadReleases(self) -> None:
     """Reads the release folder again, then checks the map and refreshes the window."""
-    self.releaseHistory = readReleaseHistory(self.memoryMap, self.filePath)
+    # A release's folder is relative to the map it came from, not to the release, so a release isn't checked against it
+    if self.isReadOnly():
+      self.releaseHistory = ReleaseHistory()
+    else:
+      self.releaseHistory = readReleaseHistory(self.memoryMap, self.filePath)
     self.checkMap()
 
   def checkMap(self) -> None:
     """Finds every problem in the map, then refreshes the window."""
-    self.problems  = findMapProblems(self.memoryMap)
+    self.problems = []
+    if self.isTamperedRelease:
+      self.problems.append(MapProblem(Severity.ERROR, buildChangedReleaseMessage(self.filePath)))
+    self.problems += findMapProblems(self.memoryMap)
     self.problems += findReleaseProblems(self.memoryMap, self.releaseHistory)
     self.mapChanged.emit()
 

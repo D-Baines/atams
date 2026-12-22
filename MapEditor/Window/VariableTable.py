@@ -18,7 +18,9 @@ from Window.Theme          import getSeverityColour
 
 ModelIndex = QModelIndex | QPersistentModelIndex
 
-ROW_HEIGHT = 26
+ROW_HEIGHT     = 26
+HEADER_LINES   = 2  # Lines of text in the column titles
+HEADER_PADDING = 9  # Pixels above and below the column titles, including the line under them
 
 class VariableTableModel(QAbstractTableModel):
   """Gives Qt the cells of one block, and sends edits to the document."""
@@ -69,6 +71,8 @@ class VariableTableModel(QAbstractTableModel):
   def flags(self, index: ModelIndex) -> Qt.ItemFlag:
     """Called by Qt to find how a cell can be used."""
     cellFlags = Qt.ItemFlag.ItemIsEnabled | Qt.ItemFlag.ItemIsSelectable
+    if self.document.isReadOnly():
+      return cellFlags
     if COLUMNS[index.column()].field == VariableField.IS_NVM:
       return cellFlags | Qt.ItemFlag.ItemIsUserCheckable
     return cellFlags | Qt.ItemFlag.ItemIsEditable
@@ -95,7 +99,9 @@ class VariableTableModel(QAbstractTableModel):
     return None
 
   def setData(self, index: ModelIndex, value: object, role: int = Qt.ItemDataRole.EditRole) -> bool:
-    """Called by Qt when a cell has been edited. Refuses text that the cell can't hold."""
+    """Called by Qt when a cell has been edited. Refuses text that the cell can't hold, and any edit to a release."""
+    if self.document.isReadOnly():
+      return False
     row   = index.row()
     field = COLUMNS[index.column()].field
 
@@ -139,6 +145,10 @@ class VariableTable(QTableView):
     self.setItemDelegate(CellDelegate(self))
     self.setItemDelegateForColumn(findColumnIndex(VariableField.IS_NVM), CheckboxDelegate(self))
     self.verticalHeader().setDefaultSectionSize(ROW_HEIGHT)
+    # Column titles wrap onto a second line, so short columns such as RO/RW can be narrow
+    columnHeader = self.horizontalHeader()
+    columnHeader.setDefaultAlignment(Qt.AlignmentFlag.AlignCenter | Qt.TextFlag.TextWordWrap)
+    columnHeader.setFixedHeight((HEADER_LINES * columnHeader.fontMetrics().lineSpacing()) + HEADER_PADDING)
     for columnIndex, column in enumerate(COLUMNS):
       self.setColumnWidth(columnIndex, column.width)
       if column.field in DROPDOWN_CHOICES:
@@ -151,7 +161,7 @@ class VariableTable(QTableView):
     ]
     self.createAction("Move Up",   [QKeySequence("Alt+Up")],   self.moveRowsUp)
     self.createAction("Move Down", [QKeySequence("Alt+Down")], self.moveRowsDown)
-    self.createAction("Copy",  [QKeySequence(QKeySequence.StandardKey.Copy)],                  self.copyCells)
+    self.copyAction = self.createAction("Copy", [QKeySequence(QKeySequence.StandardKey.Copy)], self.copyCells)
     self.createAction("Cut",   [QKeySequence(QKeySequence.StandardKey.Cut)],                   self.cutCells)
     self.createAction("Paste", [QKeySequence(QKeySequence.StandardKey.Paste)],                 self.pasteCells)
     self.createAction("Clear", [QKeySequence(Qt.Key.Key_Delete), QKeySequence(Qt.Key.Key_Backspace)], self.clearSelectedCells)
@@ -168,10 +178,12 @@ class VariableTable(QTableView):
     return action
 
   def showBlock(self, blockIndex: int) -> None:
-    """Shows a block, or an empty table for NO_BLOCK."""
+    """Shows a block, or an empty table for NO_BLOCK. Only Copy works in a release."""
     self.tableModel.showBlock(blockIndex)
+    isBlockShown = (blockIndex != NO_BLOCK)
     for action in self.actions():
-      action.setEnabled(blockIndex != NO_BLOCK)
+      isAllowed = (action == self.copyAction) or not self.document.isReadOnly()
+      action.setEnabled(isBlockShown and isAllowed)
 
   def finishEditing(self) -> None:
     """Saves the cell being edited, if there is one. Taking the focus makes Qt close its editor."""
@@ -300,6 +312,13 @@ class VariableTable(QTableView):
     if not (trigger & self.editTriggers()):
       return False
 
+    # In a release, long text can still be read in the text box, but nothing else opens
+    if self.document.isReadOnly():
+      if (field in TEXT_BOX_FIELDS) and (trigger != QAbstractItemView.EditTrigger.AnyKeyPressed):
+        startText = index.data(Qt.ItemDataRole.EditRole)
+        QTimer.singleShot(0, self, lambda: self.openTextBox(startText))
+      return False
+
     if field in DROPDOWN_CHOICES:
       QTimer.singleShot(0, self, self.openDropdown)
     else:
@@ -311,6 +330,8 @@ class VariableTable(QTableView):
 
   def openClickedDropdown(self, index: ModelIndex) -> None:
     """Opens a dropdown cell's list on a single click, unless the click was used to select several cells."""
+    if self.document.isReadOnly():
+      return
     isOnlyCellSelected = (len(self.findSelectedCells()) == 1)
     if isOnlyCellSelected and (COLUMNS[index.column()].field in DROPDOWN_CHOICES):
       self.openDropdown()
@@ -329,6 +350,7 @@ class VariableTable(QTableView):
   def openTextBox(self, startText: str) -> None:
     """Edits the current cell in a separate text box."""
     index  = self.currentIndex()
-    dialog = CellTextDialog(COLUMNS[index.column()].field, self.tableModel.variables[index.row()].name, startText, self)
-    if dialog.exec() == QDialog.DialogCode.Accepted:
+    dialog = CellTextDialog(COLUMNS[index.column()].field, self.tableModel.variables[index.row()].name, startText,
+                            self.document.isReadOnly(), self)
+    if (dialog.exec() == QDialog.DialogCode.Accepted) and not self.document.isReadOnly():
       self.tableModel.setData(index, dialog.textBox.toPlainText())

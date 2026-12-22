@@ -80,7 +80,9 @@ Errors block generation and releases, but the map can still be saved.
 - `fileHash` is the SHA-256 of the release's text without its `fileHash` line, with Windows line endings treated as `\n` because Git can change them. It is hashed from the text, not the parsed map, so a later format version can't change old releases' hashes.
 - A release that doesn't match its `fileHash`, or has none, is an error and is left out of the check. The error says to restore it from version control, or delete it if compatibility with that release isn't needed, and not to recalculate the hash. This catches accidental edits only: anyone can recalculate the hash on purpose.
 - Releases can be deleted. Each one is checked on its own, so deleting one never affects the others.
-- It is blocked by any error, or if that version already exists. The app never edits or overwrites a release, and refuses to open one as a map.
+- It is blocked by any error, or if that version already exists. The app never edits or overwrites a release.
+- **Open** opens a release read-only. Its cells can be selected and copied, and descriptions and options read in the text window, but nothing can be changed. Save, Map Settings, Generate and Save Release are disabled. The title says it is a release, and the status bar shows its version, date and time, and checksums.
+- An open release is only checked on its own errors, plus an error if it doesn't match its `fileHash`. It isn't checked against the release folder, because its `releaseFolder` is relative to the map it came from. `GenerateMap.py` still refuses a release.
 - A missing release folder or an unreadable release is an error. No release folder set is a warning.
 
 The check runs after every edit and before generation. It reads every release in the folder, and only compares variables with `nvm: true` in both maps. "Later" means a later recorded date and time.
@@ -231,7 +233,7 @@ Done once, with no files left behind:
 
 ## Not in this version
 
-xlsx export (the next step if the trial succeeds), opening a release read-only, find and filtering, a diff viewer, a proper options table, a warning when the map has changed since it was last generated, and the README updates. The README must say that the release check can't cover firmware flashed without saving a release.
+xlsx export (the next step if the trial succeeds), saving a release as an editable map, generating from a release, find and filtering, a diff viewer, a proper options table, a warning when the map has changed since it was last generated, and the README updates. The README must say that the release check can't cover firmware flashed without saving a release.
 
 ## Trial result
 
