@@ -71,7 +71,7 @@ class UniversalBlockManager
   /*-- Public Function Declarations -------------------------------------------------*/
 
   /* Constructor */
-  UniversalBlockManager(WatchdogHandler &watchdogHandler);
+  explicit UniversalBlockManager(WatchdogHandler &watchdogHandler);
 
   /* Default Constructor */
   UniversalBlockManager(void) = delete;

@@ -136,7 +136,7 @@ class BusPeripheral
 
   /*-- Required Public Function Declarations ----------------------------------------*/
 
-  BusPeripheral(UserData_t userData);
+  explicit BusPeripheral(UserData_t userData);
 
   bool startComms(void);
 

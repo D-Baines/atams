@@ -89,7 +89,7 @@ class WriteList
 
   /*-- PUBLIC FUNCTION DEFINITIONS ----*/
 
-  WriteList(void);
+  WriteList(void) = default;
 
   void reset(void);
 

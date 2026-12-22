@@ -93,7 +93,7 @@ class CircularBufferBase
   CircularBufferBase(void);
 
   /* Parameterised Constructor */
-  CircularBufferBase(const uint8_t endOfLineChar);
+  explicit CircularBufferBase(const uint8_t endOfLineChar);
 
   /* Default Destructor */
   virtual ~CircularBufferBase(void) = default;

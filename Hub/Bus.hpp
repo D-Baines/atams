@@ -88,7 +88,7 @@ private HubPlatform::BusPeripheral
   /*-- Public Function Declarations -------------------------------------------------*/
 
   /* Constructor */
-  Bus(HubPlatform::BusPeripheral::UserData_t userData);
+  explicit Bus(HubPlatform::BusPeripheral::UserData_t userData);
 
   /* Default Constructor */
   Bus(void) = delete;

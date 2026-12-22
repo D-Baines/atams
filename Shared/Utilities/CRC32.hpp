@@ -63,7 +63,7 @@ class CRC32
   /* Constructors are constexpr so a constexpr instance has its table built at compile time and placed in read-only memory */
 
   /* Constructor */
-  constexpr CRC32(const uint32_t generatorPolynomial) :
+  explicit constexpr CRC32(const uint32_t generatorPolynomial) :
   crcTable_{}
   {
     generateLookupTable(generatorPolynomial);

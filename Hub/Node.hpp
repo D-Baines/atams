@@ -115,7 +115,7 @@ public NodeCallbackHandler
 
   /*-- Public Function Declarations -------------------------------------------------*/
 
-  Node(const uint8_t nodeID);
+  explicit Node(const uint8_t nodeID);
 
   /* Default Constructor */
   Node(void) : Node(0U) {};

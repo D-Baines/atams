@@ -41,11 +41,6 @@ namespace Atams
 /* PUBLIC FUNCTION DEFINITIONS                                                       */
 /*************************************************************************************/
 
-WriteList::WriteList(void)
-{
-
-}
-
 void WriteList::reset(void)
 {
   _configCount = 0U;
