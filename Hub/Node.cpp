@@ -1391,8 +1391,9 @@ bool Node::processDatagramNack(const DatagramHeader_t datagramHeader, uint16_t &
 
   if (datagramHeader.varID < BlockUniversal::NUMBER_OF_VARS)
   {
-    /* A NACK means the Node was not in the configuration state while it handled the packet that was sent. That holds *
-     * whether or not the request has changed since, so the error is reported even when the response is stale.        */
+    /* A NACK means the Node was not in the configuration state while it handled the packet that was sent, or the packet *
+     * set VAR_NODE_ID to NODE_ID_HUB. The Hub's own processes refuse that ID, so the first cause is reported. It holds  *
+     * whether or not the request has changed since, so the error is reported even when the response is stale.           */
     bool responseCurrent {true};
 
     error = updateRequestPatternOnReceive(datagramHeader.varID, responseCurrent);

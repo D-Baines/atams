@@ -78,7 +78,7 @@ inline constexpr VarID_t VAR_RX_OVERFLOW_COUNT        {27U};
 
 /*------------------------- Defaults List --------------------------*/
 
-inline constexpr uint8_t  DEFAULT_NODE_ID          {0};
+inline constexpr uint8_t  DEFAULT_NODE_ID          {NODE_ID_UNCONFIGURED};
 inline constexpr uint8_t  DEFAULT_BITRATE          {0};
 inline constexpr uint32_t DEFAULT_WATCHDOG_PERIOD  {0};
 

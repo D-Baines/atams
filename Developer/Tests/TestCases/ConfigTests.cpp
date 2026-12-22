@@ -469,6 +469,114 @@ void testConfigWriteOutsideConfigState(const AtamsTestHarness::Mode_t mode)
   loop.stop();
 }
 
+/**
+ * @brief The config process can set the lowest and highest Node IDs, then set the Node back
+ *        to unconfigured. The Node keeps each ID after a power cycle.
+ */
+void testConfigNodeIDLimits(const AtamsTestHarness::Mode_t mode)
+{
+  static constexpr uint8_t NEW_NODE_IDS[] {Atams::NODE_ID_MIN, Atams::NODE_ID_MAX, Atams::NODE_ID_UNCONFIGURED};
+
+  AtamsTestHarness::Router   router;
+  Atams::Bus                 bus(addHubDevice(router));
+  Atams::Node                hubNode;
+  AtamsTestHarness::StepLoop loop(router, mode);
+  Atams::Error_t             error  {Atams::ERROR_NONE};
+  Atams::NodeConfig_t        config {NEW_CONFIG};
+
+  addConnectedTestNode(router, loop);
+
+  loop.start();
+
+  for (const uint8_t newNodeID : NEW_NODE_IDS)
+  {
+    config.newNodeID = newNodeID;
+
+    HARNESS_REQUIRE_EQ(runNodeConfig(bus, loop, config, error), Atams::PROCESS_COMPLETE);
+    HARNESS_CHECK_EQ(powerCycleNode(), Atams::ERROR_NONE);
+
+    checkNodeConfigVars(newNodeID, static_cast<uint8_t>(config.bitrateOption), config.watchdogPeriod);
+
+    config.currentNodeID = newNodeID;
+  }
+
+  checkBusInitAtNodeID(bus, loop, hubNode, Atams::NODE_ID_UNCONFIGURED);
+
+  loop.stop();
+}
+
+/**
+ * @brief In the configuration state, a write of the Hub's ID to VAR_NODE_ID is NACKed and
+ *        the Node keeps its config. A write of a valid ID is then acknowledged, so it was the
+ *        value that was refused.
+ */
+void testConfigWriteHubID(const AtamsTestHarness::Mode_t mode)
+{
+  AtamsTestHarness::Router   router;
+  Atams::Bus                 bus(addHubDevice(router));
+  Atams::Node                hubNode;
+  AtamsTestHarness::StepLoop loop(router, mode);
+  Atams::Error_t             error        {Atams::ERROR_NONE};
+  bool                       ackReceived  {true};
+  uint8_t                    configStatus {Atams::CONFIGURATION_STATUS_INACTIVE};
+
+  addConnectedTestNode(router, loop);
+
+  loop.start();
+
+  checkBusInitAtNodeID(bus, loop, hubNode, BlockUniversal::DEFAULT_NODE_ID);
+
+  HARNESS_REQUIRE_EQ(hubNode.setWriteUntilAck(BlockUniversal::VAR_CONFIGURATION_PASSKEY, Atams::CONFIGURATION_PASSKEY_ACCESS), Atams::ERROR_NONE);
+  HARNESS_REQUIRE_EQ(beginAndFinishUpdateCycle(bus, loop, hubNode, UPDATE_CYCLE_SINGLE_NODE, error), Atams::PROCESS_COMPLETE);
+  HARNESS_REQUIRE_EQ(Atams::getVar(BlockUniversal::VAR_CONFIGURATION_STATUS, configStatus), Atams::ERROR_NONE);
+  HARNESS_REQUIRE_EQ(configStatus, static_cast<uint8_t>(Atams::CONFIGURATION_STATUS_ACTIVE));
+
+  HARNESS_REQUIRE_EQ(hubNode.setWriteUntilAck(BlockUniversal::VAR_NODE_ID, Atams::NODE_ID_HUB), Atams::ERROR_NONE);
+
+  HARNESS_CHECK_EQ(beginAndFinishUpdateCycle(bus, loop, hubNode, UPDATE_CYCLE_SINGLE_NODE, error), Atams::PROCESS_ERROR);
+  HARNESS_CHECK_EQ(hubNode.isWriteAcked(BlockUniversal::VAR_NODE_ID, ackReceived), Atams::ERROR_NONE);
+  HARNESS_CHECK(!ackReceived);
+
+  checkDefaultConfigVars();
+
+  HARNESS_REQUIRE_EQ(hubNode.setWriteUntilAck(BlockUniversal::VAR_NODE_ID, NEW_NODE_ID), Atams::ERROR_NONE);
+
+  HARNESS_CHECK_EQ(beginAndFinishUpdateCycle(bus, loop, hubNode, UPDATE_CYCLE_SINGLE_NODE, error), Atams::PROCESS_COMPLETE);
+  HARNESS_CHECK_EQ(hubNode.isWriteAcked(BlockUniversal::VAR_NODE_ID, ackReceived), Atams::ERROR_NONE);
+  HARNESS_CHECK(ackReceived);
+
+  loop.stop();
+}
+
+/**
+ * @brief A Node with the Hub's ID stored in NVM boots as unconfigured, and its variable
+ *        matches the ID it answers at.
+ */
+void testConfigStoredHubID(const AtamsTestHarness::Mode_t mode)
+{
+  AtamsTestHarness::Router   router;
+  Atams::Bus                 bus(addHubDevice(router));
+  Atams::Node                hubNode;
+  AtamsTestHarness::StepLoop loop(router, mode);
+  uint8_t                    nodeID {Atams::NODE_ID_HUB};
+
+  addConnectedTestNode(router, loop);
+
+  HARNESS_REQUIRE_EQ(Atams::setVar(BlockUniversal::VAR_NODE_ID, Atams::NODE_ID_HUB), Atams::ERROR_NONE);
+  HARNESS_REQUIRE_EQ(Atams::storeAll(), Atams::ERROR_NONE);
+
+  HARNESS_CHECK_EQ(powerCycleNode(), Atams::ERROR_NONE);
+
+  HARNESS_CHECK_EQ(Atams::getVar(BlockUniversal::VAR_NODE_ID, nodeID), Atams::ERROR_NONE);
+  HARNESS_CHECK_EQ(nodeID, Atams::NODE_ID_UNCONFIGURED);
+
+  loop.start();
+
+  checkBusInitAtNodeID(bus, loop, hubNode, Atams::NODE_ID_UNCONFIGURED);
+
+  loop.stop();
+}
+
 } /* End Namespace - AtamsTests */
 
 

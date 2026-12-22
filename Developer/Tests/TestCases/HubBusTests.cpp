@@ -35,6 +35,7 @@
 #include "Harness/StepLoop.hpp"
 #include "Hub/Bus.hpp"
 #include "Hub/Node.hpp"
+#include "Hub/NodeActions.hpp"
 #include "Maps/Hub/MapTest/MapTest.hpp"
 #include "TestHelpers.hpp"
 
@@ -50,7 +51,7 @@ namespace AtamsTests {
 
 static constexpr Atams::NodeConfig_t s_nodeConfig
 {
-  /* .currentNodeID  = */ 0U,
+  /* .currentNodeID  = */ Atams::NODE_ID_UNCONFIGURED,
   /* .newNodeID      = */ 1U,
   /* .bitrateOption  = */ Atams::BITRATE_OPTION_0,
   /* .watchdogPeriod = */ 0U
@@ -108,10 +109,10 @@ static void checkUpdateCyclesRefused(Atams::Bus &bus, Atams::Node &node)
  */
 static void checkRefusedWhileInProgress(Atams::Bus &bus, Atams::Node &node)
 {
-  HARNESS_CHECK_EQ(bus.addNodeToBus(node),                      Atams::ERROR_UPDATE_CYCLE_IN_PROGRESS);
-  HARNESS_CHECK_EQ(bus.removeNodeFromBus(node),                 Atams::ERROR_UPDATE_CYCLE_IN_PROGRESS);
-  HARNESS_CHECK_EQ(bus.beginBusInitProcess(),                   Atams::ERROR_UPDATE_CYCLE_IN_PROGRESS);
-  HARNESS_CHECK_EQ(bus.beginSetNodeConfigProcess(s_nodeConfig), Atams::ERROR_UPDATE_CYCLE_IN_PROGRESS);
+  HARNESS_CHECK_EQ(bus.addNodeToBus(node),                      Atams::ERROR_PROCESS_IN_PROGRESS);
+  HARNESS_CHECK_EQ(bus.removeNodeFromBus(node),                 Atams::ERROR_PROCESS_IN_PROGRESS);
+  HARNESS_CHECK_EQ(bus.beginBusInitProcess(),                   Atams::ERROR_PROCESS_IN_PROGRESS);
+  HARNESS_CHECK_EQ(bus.beginSetNodeConfigProcess(s_nodeConfig), Atams::ERROR_PROCESS_IN_PROGRESS);
 }
 
 /*************************************************************************************/
@@ -264,6 +265,68 @@ void testHubBusConfigInProgress(const AtamsTestHarness::Mode_t mode)
   checkUpdateCyclesRefused(bus, node);
 
   checkBusInitState(bus, Atams::PROCESS_ERROR, Atams::ERROR_INIT_ORDER);
+}
+
+/**
+ * @brief The Node config process refuses the Hub's ID as the current or new Node ID, and can
+ *        still begin afterwards. NODE_ID_UNCONFIGURED is accepted as both.
+ */
+void testHubBusConfigHubID(const AtamsTestHarness::Mode_t mode)
+{
+  static_cast<void>(mode);
+
+  AtamsTestHarness::Router router;
+  Atams::Bus               bus(addHubDevice(router));
+
+  Atams::NodeConfig_t config {s_nodeConfig};
+
+  config.currentNodeID = Atams::NODE_ID_HUB;
+  HARNESS_CHECK_EQ(bus.beginSetNodeConfigProcess(config), Atams::ERROR_NODE_ID_INVALID);
+
+  config               = s_nodeConfig;
+  config.newNodeID     = Atams::NODE_ID_HUB;
+  HARNESS_CHECK_EQ(bus.beginSetNodeConfigProcess(config), Atams::ERROR_NODE_ID_INVALID);
+
+  config.newNodeID     = Atams::NODE_ID_UNCONFIGURED;
+  HARNESS_CHECK_EQ(bus.beginSetNodeConfigProcess(config), Atams::ERROR_NONE);
+}
+
+/**
+ * @brief NodeActions refuses to set the Hub's ID, and the update function then reports the
+ *        same error rather than the previous process's result. A valid ID can still be set
+ *        afterwards, and a second begin is refused while that process is in progress.
+ */
+void testHubNodeActionsHubID(const AtamsTestHarness::Mode_t mode)
+{
+  static_cast<void>(mode);
+
+  Atams::NodeActions  nodeActions;
+  Atams::Node         node(1U);
+  Atams::NodeConfig_t config {s_nodeConfig};
+  Atams::Error_t      error  {Atams::ERROR_NONE};
+
+  HARNESS_REQUIRE_EQ(node.init(Atams::MapTest::hubMemoryMap), Atams::ERROR_NONE);
+
+  HARNESS_CHECK_EQ(nodeActions.beginSetNodeID(node, Atams::NODE_ID_HUB), Atams::ERROR_NODE_ID_INVALID);
+  HARNESS_CHECK_EQ(nodeActions.updateSetNodeID(error),                   Atams::PROCESS_ERROR);
+  HARNESS_CHECK_EQ(error,                                                Atams::ERROR_NODE_ID_INVALID);
+
+  HARNESS_CHECK_EQ(nodeActions.beginSetNodeID(node, Atams::NODE_ID_UNCONFIGURED), Atams::ERROR_NONE);
+  HARNESS_CHECK_EQ(nodeActions.updateSetNodeID(error),                            Atams::PROCESS_IN_PROGRESS);
+  HARNESS_CHECK_EQ(nodeActions.beginSetNodeID(node, Atams::NODE_ID_HUB),          Atams::ERROR_PROCESS_IN_PROGRESS);
+  HARNESS_CHECK_EQ(nodeActions.updateSetNodeID(error),                            Atams::PROCESS_IN_PROGRESS);
+
+  nodeActions.abort(Atams::ERROR_PLATFORM);
+
+  config.newNodeID = Atams::NODE_ID_HUB;
+  HARNESS_CHECK_EQ(nodeActions.beginSetNodeConfig(node, config), Atams::ERROR_NODE_ID_INVALID);
+  HARNESS_CHECK_EQ(nodeActions.updateSetNodeConfig(error),       Atams::PROCESS_ERROR);
+  HARNESS_CHECK_EQ(error,                                        Atams::ERROR_NODE_ID_INVALID);
+
+  config.newNodeID = Atams::NODE_ID_UNCONFIGURED;
+  HARNESS_CHECK_EQ(nodeActions.beginSetNodeConfig(node, config), Atams::ERROR_NONE);
+  HARNESS_CHECK_EQ(nodeActions.updateSetNodeConfig(error),       Atams::PROCESS_IN_PROGRESS);
+  HARNESS_CHECK_EQ(nodeActions.beginSetNodeConfig(node, config), Atams::ERROR_PROCESS_IN_PROGRESS);
 }
 
 } /* End Namespace - AtamsTests */

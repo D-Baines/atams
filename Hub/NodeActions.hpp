@@ -79,13 +79,13 @@ class NodeActions
 
   void beginConfigStateExit(Node &node, bool applyChangesOnExit, std::optional<uint8_t> newNodeID);
 
-  void beginSetNodeID(Node &node, const uint8_t nodeID);
+  Atams::Error_t beginSetNodeID(Node &node, const uint8_t nodeID);
 
   void beginSetBitrate(Node &node, const Atams::BitrateOption_t bitrateOption);
 
   void beginSetWatchdogPeriod(Node &node, const uint32_t watchdogPeriod);
 
-  void beginSetNodeConfig(Node &node, const Atams::NodeConfig_t &userConfig);
+  Atams::Error_t beginSetNodeConfig(Node &node, const Atams::NodeConfig_t &userConfig);
 
   void beginStorageProcess(Node &node);
 

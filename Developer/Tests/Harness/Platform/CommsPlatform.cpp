@@ -370,11 +370,19 @@ bool transmitReady(const CommsPeripheralID_t peripheralID)
 
 /**
  * @brief Non-blocking: queues the bytes on the router, which completes the transmission
- *        in Router::update().
+ *        in Router::update(). Checks nodeID matches the Node ID in the packet.
  */
-bool transmitBuffer(const CommsPeripheralID_t peripheralID, uint8_t * bufferPtr, const uint16_t length)
+bool transmitBuffer(const CommsPeripheralID_t peripheralID, const uint8_t nodeID, uint8_t * bufferPtr, const uint16_t length)
 {
   if (peripheralID >= NUMBER_OF_COMMS_PERIPHERALS) return (false); /* Early Return */
+
+  /* COBS adds one code byte before the data and only changes zero bytes. A Node's ID is never zero */
+  static constexpr uint16_t ENCODED_NODE_ID_INDEX {static_cast<uint16_t>(Atams::HEADER_INDEX_NODE_ID + 1U)};
+
+  if ((nodeID == Atams::NODE_ID_HUB) || (length <= ENCODED_NODE_ID_INDEX) || (bufferPtr[ENCODED_NODE_ID_INDEX] != nodeID))
+  {
+    AtamsTestHarness::reportBackgroundFailure(__FILE__, __LINE__, "transmitBuffer: nodeID does not match the packet's Node ID");
+  }
 
   return (s_commsPeripheral.transmit(bufferPtr, length));
 }

@@ -300,7 +300,9 @@ static void sendResponsePacket(const NodePlatform::CommsPeripheralID_t commsChan
     response.buffer[HEADER_INDEX_MSG_TYPE] = messageType;
   }
 
-  response.buffer[HEADER_INDEX_NODE_ID] = s_uniBlockManager.getLocalNodeID();
+  const uint8_t localNodeID {s_uniBlockManager.getLocalNodeID()};
+
+  response.buffer[HEADER_INDEX_NODE_ID] = localNodeID;
   response.buffer[HEADER_INDEX_SYNC]    = response.activeSyncCount;
 
   if (encodeBusPacket(response.buffer,
@@ -309,7 +311,7 @@ static void sendResponsePacket(const NodePlatform::CommsPeripheralID_t commsChan
                       sizeof(response.encodedBuffer),
                       response.encodedLength        ) == Atams::ERROR_NONE)
   {
-    static_cast<void>(NodePlatform::transmitBuffer(commsChannel, response.encodedBuffer, response.encodedLength));
+    static_cast<void>(NodePlatform::transmitBuffer(commsChannel, localNodeID, response.encodedBuffer, response.encodedLength));
   }
 }
 
@@ -343,8 +345,8 @@ static void processDatagramWrite(ChannelResponse   &response,
                                  uint8_t * const    datagramPayload,
                                  const uint8_t      payloadLength)
 {
-  if ((datagramHeader.varID >= BlockUniversal::NUMBER_OF_VARS          ) ||
-      (s_uniBlockManager.checkWriteAccess(datagramHeader.varID) == true) )
+  if ((datagramHeader.varID >= BlockUniversal::NUMBER_OF_VARS                           ) ||
+      (s_uniBlockManager.checkWriteAccess(datagramHeader.varID, datagramPayload) == true) )
   {
     Atams::Error_t transferStatus {externalTransfer(ACCESS_WRITE,
                                                     datagramHeader.varID,
@@ -527,7 +529,7 @@ static void processEncodedMeshPacket(const NodePlatform::CommsPeripheralID_t com
         if (packetNodeID == localNodeID) copyRequestToSyncPacket(syncPacket, s_decodedPacket, s_decodedLength);
         break;
       case MESSAGE_SYNC:
-        if ((packetNodeID                                   == NODE_ID_NULL      ) &&
+        if ((packetNodeID                                   == NODE_ID_HUB       ) &&
             (s_decodedLength                                == PACKET_HEADER_SIZE) &&
             (isSyncCountAnswered(response, packetSyncCount) == false             ) )
         {

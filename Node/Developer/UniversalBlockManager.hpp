@@ -99,7 +99,7 @@ class UniversalBlockManager
 
   void setUpdateRequired(void);
 
-  bool checkWriteAccess(const Atams::VarID_t varID);
+  bool checkWriteAccess(const Atams::VarID_t varID, const uint8_t * const datagramPayload);
 
   void processRead(const Atams::VarID_t varID);
 
@@ -140,7 +140,7 @@ class UniversalBlockManager
   uint32_t                     prevConfigPasskey_  {0U};
 
   /* Configuration Parameters */
-  uint8_t localNodeID_   {0U};
+  uint8_t localNodeID_   {Atams::NODE_ID_UNCONFIGURED};
   uint8_t bitrateOption_ {static_cast<uint8_t>(Atams::BITRATE_OPTION_0)};
 
   /*-- Private Function Declarations -------------------------------------------------*/

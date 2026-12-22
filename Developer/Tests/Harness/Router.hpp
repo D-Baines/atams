@@ -78,7 +78,7 @@ enum Fault_t: uint8_t
   FAULT_BAD_COMMAND        = 10U, /* A datagram for a read-only var with a command no access or access response uses appended */
   FAULT_RESPONSE_TOO_LONG  = 11U, /* Datagrams replaced with reads, just enough that the response would not fit the Node's own packet limit */
   FAULT_BAD_ERROR_CODE     = 12U, /* Abort response error set to the first value past the Atams errors */
-  FAULT_SYNC_NODE_ID       = 13U, /* SYNC Node ID changed from NODE_ID_NULL */
+  FAULT_SYNC_NODE_ID       = 13U, /* SYNC Node ID changed from NODE_ID_HUB */
   NUMBER_OF_FAULTS
 };
 

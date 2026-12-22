@@ -75,9 +75,9 @@ static constexpr uint8_t STRAY_BYTE_VALUE {0x00U};
 static constexpr uint8_t UNUSED_DATAGRAM_COMMAND {3U};
 
 /* SYNC Node ID given by FAULT_SYNC_NODE_ID */
-static constexpr uint8_t SYNC_FAULT_NODE_ID {0U};
+static constexpr uint8_t SYNC_FAULT_NODE_ID {Atams::NODE_ID_UNCONFIGURED};
 
-static_assert(SYNC_FAULT_NODE_ID != Atams::NODE_ID_NULL, "SYNC_FAULT_NODE_ID must differ from the SYNC Node ID");
+static_assert(SYNC_FAULT_NODE_ID != Atams::NODE_ID_HUB, "SYNC_FAULT_NODE_ID must differ from the SYNC Node ID");
 
 /*************************************************************************************/
 /* PRIVATE VARIABLES                                                                 */

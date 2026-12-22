@@ -69,16 +69,26 @@ void NodeActions::beginConfigStateExit(Node &node, bool applyChangesOnExit, std:
   configExitProcess_.resetAndAssignNode(node);
 }
 
-void NodeActions::beginSetNodeID(Node &node, const uint8_t nodeID)
+Atams::Error_t NodeActions::beginSetNodeID(Node &node, const uint8_t nodeID)
 {
   if (setConfigVarProcess_.getProcessState() == Atams::PROCESS_IN_PROGRESS)
   {
-    return; /* Early Return */
+    return (Atams::ERROR_PROCESS_IN_PROGRESS); /* Early Return */
+  }
+
+  setConfigVarProcess_.resetAndAssignNode(node);
+
+  if (nodeID == Atams::NODE_ID_HUB)
+  {
+    /* Also fails the process, so updateSetNodeID() can't report the previous process's result */
+    setConfigVarProcess_.terminate(Atams::ERROR_NODE_ID_INVALID);
+    return (Atams::ERROR_NODE_ID_INVALID); /* Early Return */
   }
 
   nodeIDToSet_      = nodeID;
   configExitNodeID_ = nodeID;
-  setConfigVarProcess_.resetAndAssignNode(node);
+
+  return (Atams::ERROR_NONE);
 }
 
 void NodeActions::beginSetBitrate(Node &node, const Atams::BitrateOption_t bitrateOption)
@@ -103,16 +113,27 @@ void NodeActions::beginSetWatchdogPeriod(Node &node, const uint32_t watchdogPeri
   setConfigVarProcess_.resetAndAssignNode(node);
 }
 
-void NodeActions::beginSetNodeConfig(Node &node, const Atams::NodeConfig_t &userConfig)
+/* userConfig.currentNodeID is not used, as requests are sent to the ID node already has */
+Atams::Error_t NodeActions::beginSetNodeConfig(Node &node, const Atams::NodeConfig_t &userConfig)
 {
   if (setMultiConfigProcess_.getProcessState() == Atams::PROCESS_IN_PROGRESS)
   {
-    return; /* Early Return */
+    return (Atams::ERROR_PROCESS_IN_PROGRESS); /* Early Return */
+  }
+
+  setMultiConfigProcess_.resetAndAssignNode(node);
+
+  if (userConfig.newNodeID == Atams::NODE_ID_HUB)
+  {
+    /* Also fails the process, so updateSetNodeConfig() can't report the previous process's result */
+    setMultiConfigProcess_.terminate(Atams::ERROR_NODE_ID_INVALID);
+    return (Atams::ERROR_NODE_ID_INVALID); /* Early Return */
   }
 
   nodeConfigToSet_  = userConfig;
   configExitNodeID_ = userConfig.newNodeID;
-  setMultiConfigProcess_.resetAndAssignNode(node);
+
+  return (Atams::ERROR_NONE);
 }
 
 void NodeActions::beginStorageProcess(Node &node)

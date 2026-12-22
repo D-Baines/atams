@@ -52,9 +52,11 @@ constexpr uint8_t ATAMS_VERSION_MAJOR {0U};
 constexpr uint8_t ATAMS_VERSION_MINOR {1U};
 constexpr uint8_t ATAMS_VERSION_PATCH {0U};
 
+constexpr uint8_t  NODE_ID_HUB                                 {0U};   /* The Hub's own ID, used in the Sync Packet. Never a Node */
+constexpr uint8_t  NODE_ID_MIN                                 {1U};
 constexpr uint8_t  NODE_ID_MAX                                 {254U};
+constexpr uint8_t  NODE_ID_UNCONFIGURED                        {255U}; /* Used by a Node until it is given an ID from NODE_ID_MIN to NODE_ID_MAX */
 constexpr uint8_t  MAX_NUMBER_OF_NODES_PER_BUS                 {255U};
-constexpr uint8_t  NODE_ID_NULL                                {255U};
 constexpr uint16_t MAX_NUMBER_OF_VARS                          {8191U};
 constexpr uint8_t  MAX_TYPE_SIZE                               {4U};
 constexpr uint8_t  EOL_BYTE                                    {0U};
@@ -221,7 +223,7 @@ enum Error_t: uint8_t
   ERROR_PLATFORM                     = 18U,
   ERROR_BUS_FULL                     = 19U,
   ERROR_BUS_EMPTY                    = 20U,
-  ERROR_UPDATE_CYCLE_IN_PROGRESS     = 21U,
+  ERROR_PROCESS_IN_PROGRESS          = 21U,
   ERROR_NEW_DATA_NOT_READY           = 22U,
   ERROR_ACK_NOT_RECEIVED             = 23U,
   ERROR_RESPONSE_TIMEOUT             = 24U,
@@ -250,6 +252,7 @@ enum Error_t: uint8_t
   ERROR_NODE_PACKET_SIZE             = 47U,
   ERROR_NODE_RESET_FAILED            = 48U,
   ERROR_UPDATE_CYCLE_TYPE            = 49U,
+  ERROR_NODE_ID_INVALID              = 50U,
 
   NUMBER_OF_ATAMS_ERRORS
 };
@@ -570,7 +573,7 @@ constexpr const char *ERROR_STRINGS[NUMBER_OF_ATAMS_ERRORS]
   /* [Atams::ERROR_PLATFORM                    ] = */ "Platform Error",
   /* [Atams::ERROR_BUS_FULL                    ] = */ "Bus Full Error",
   /* [Atams::ERROR_BUS_EMPTY                   ] = */ "Bus Empty Error",
-  /* [Atams::ERROR_UPDATE_CYCLE_IN_PROGRESS    ] = */ "Update Cycle In Progress",
+  /* [Atams::ERROR_PROCESS_IN_PROGRESS         ] = */ "Process In Progress",
   /* [Atams::ERROR_NEW_DATA_NOT_READY          ] = */ "New Data Not Ready",
   /* [Atams::ERROR_ACK_NOT_RECEIVED            ] = */ "Acknowledgement Not Received",
   /* [Atams::ERROR_RESPONSE_TIMEOUT            ] = */ "Response Timeout",
@@ -598,7 +601,8 @@ constexpr const char *ERROR_STRINGS[NUMBER_OF_ATAMS_ERRORS]
   /* [Atams::ERROR_NVM_ENTRY_CORRUPT           ] = */ "NVM Entry Corrupt",
   /* [Atams::ERROR_NODE_PACKET_SIZE            ] = */ "Node Packet Size Below Protocol Minimum",
   /* [Atams::ERROR_NODE_RESET_FAILED           ] = */ "Node Reset Failed",
-  /* [Atams::ERROR_UPDATE_CYCLE_TYPE           ] = */ "Update Cycle Type Mismatch"
+  /* [Atams::ERROR_UPDATE_CYCLE_TYPE           ] = */ "Update Cycle Type Mismatch",
+  /* [Atams::ERROR_NODE_ID_INVALID             ] = */ "Node ID Invalid"
 };
 
 constexpr const char *MESSAGE_TYPE_STRINGS[NUMBER_OF_MESSAGE_TYPES]

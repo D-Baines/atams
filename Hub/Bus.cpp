@@ -151,7 +151,7 @@ circularBuffer_(Atams::EOL_BYTE)
  * @param node Reference to the @c Node instance to add to the Bus.
  *
  * @retval @c ERROR_NONE                     Node successfully added to the Bus.
- * @retval @c ERROR_UPDATE_CYCLE_IN_PROGRESS A Bus update cycle or related process is currently in progress; try again when the Bus is idle.
+ * @retval @c ERROR_PROCESS_IN_PROGRESS      A Bus update cycle or related process is currently in progress; try again when the Bus is idle.
  * @retval @c ERROR_BUS_FULL                 The Bus has reached the maximum number of Nodes allowed.
  * @retval @c ERROR_NODE_ALREADY_ON_BUS      The specified Node is already registered on this Bus.
  *
@@ -164,7 +164,7 @@ Atams::Error_t Bus::addNodeToBus(Atams::Node &node)
 {
   if (isAnyProcessInProgress())
   {
-    return (Atams::ERROR_UPDATE_CYCLE_IN_PROGRESS); /* Early Return */
+    return (Atams::ERROR_PROCESS_IN_PROGRESS); /* Early Return */
   }
 
   if (noOfNodesOnBus_ >= HubPlatform::NUMBER_OF_NODES_PER_BUS)
@@ -198,7 +198,7 @@ Atams::Error_t Bus::addNodeToBus(Atams::Node &node)
  *
  * @retval @c ERROR_NONE                     Node successfully removed from the Bus.
  * @retval @c ERROR_NODE_NOT_ON_BUS          The specified Node is not registered on this Bus.
- * @retval @c ERROR_UPDATE_CYCLE_IN_PROGRESS A Bus update cycle or related process is currently in progress; try again when the Bus is idle.
+ * @retval @c ERROR_PROCESS_IN_PROGRESS      A Bus update cycle or related process is currently in progress; try again when the Bus is idle.
  *
  * @note Ensure that @c removeNodeFromBus returns @c Atams::ERROR_NONE before destroying or removing the Node object.
  *       It is not safe to remove a Node while any Bus update cycle or related process is active.
@@ -208,7 +208,7 @@ Atams::Error_t Bus::removeNodeFromBus(Node &node)
 {
   if (safeToRemoveNode() == false)
   {
-    return (Atams::ERROR_UPDATE_CYCLE_IN_PROGRESS); /* Early Return */
+    return (Atams::ERROR_PROCESS_IN_PROGRESS); /* Early Return */
   }
 
   bool nodeFound {false};
@@ -258,7 +258,7 @@ Atams::Error_t Bus::removeNodeFromBus(Node &node)
  * should be performed when Nodes are added to the Bus one by one.
  *
  * @retval @c ERROR_NONE                     Bus initialisation process successfully started.
- * @retval @c ERROR_UPDATE_CYCLE_IN_PROGRESS A Bus process (initialisation, configuration or update cycle) is currently in progress; try again when the Bus is idle.
+ * @retval @c ERROR_PROCESS_IN_PROGRESS      A Bus process (initialisation, configuration or update cycle) is currently in progress; try again when the Bus is idle.
  * @retval @c ERROR_BUS_EMPTY                No Nodes are registered on the Bus.
  * @retval @c ERROR_NULLPTR                  A registered Node pointer is null.
  * @retval @c ERROR_MEMORY_MAP               A registered Node has not been initialised with a valid Memory Map.
@@ -268,7 +268,7 @@ Atams::Error_t Bus::beginBusInitProcess(void)
 {
   if (isAnyProcessInProgress())
   {
-    return (Atams::ERROR_UPDATE_CYCLE_IN_PROGRESS); /* Early Return */
+    return (Atams::ERROR_PROCESS_IN_PROGRESS); /* Early Return */
   }
 
   if (noOfNodesOnBus_ == 0U)
@@ -445,7 +445,7 @@ Atams::ProcessState_t Bus::getBusInitState(Atams::Error_t &error)
  * @retval @c ERROR_NONE                     Update cycle started successfully.
  * @retval @c ERROR_INIT_ORDER               The Bus has not been initialised, or a Node's Memory Map or Node ID changed since it was; call
  *                                           @ref Bus::beginBusInitProcess and complete the initialisation before starting an update cycle.
- * @retval @c ERROR_UPDATE_CYCLE_IN_PROGRESS A Bus process (initialisation, configuration or update cycle) is currently in progress; try again when the Bus is idle.
+ * @retval @c ERROR_PROCESS_IN_PROGRESS      A Bus process (initialisation, configuration or update cycle) is currently in progress; try again when the Bus is idle.
  * @retval @c ERROR_PLATFORM                 Failed to start data reception on the platform bus peripheral.
  */
 Atams::Error_t Bus::beginUpdateCycle(void)
@@ -457,7 +457,7 @@ Atams::Error_t Bus::beginUpdateCycle(void)
 
   if (isAnyProcessInProgress())
   {
-    return (Atams::ERROR_UPDATE_CYCLE_IN_PROGRESS); /* Early Return */
+    return (Atams::ERROR_PROCESS_IN_PROGRESS); /* Early Return */
   }
 
   if (anyBusInitInvalid())
@@ -495,7 +495,7 @@ Atams::Error_t Bus::beginUpdateCycle(void)
  * @retval @c ERROR_NONE       Update cycle started successfully.
  * @retval @c ERROR_INIT_ORDER The Bus has not been initialised, or a Node's Memory Map or Node ID changed since it was; call @ref Bus::beginBusInitProcess and complete the initialisation before starting an update cycle.
  * @retval @c ERROR_NODE_NOT_ON_BUS The specified Node is not registered on this Bus.
- * @retval @c ERROR_UPDATE_CYCLE_IN_PROGRESS A Bus process (initialisation, configuration or update cycle) is currently in progress; try again when the Bus is idle.
+ * @retval @c ERROR_PROCESS_IN_PROGRESS      A Bus process (initialisation, configuration or update cycle) is currently in progress; try again when the Bus is idle.
  * @retval @c ERROR_PLATFORM   Failed to start data reception on the platform bus peripheral.
  */
 Atams::Error_t Bus::beginSingleNodeUpdateCycle(Atams::Node &node)
@@ -512,7 +512,7 @@ Atams::Error_t Bus::beginSingleNodeUpdateCycle(Atams::Node &node)
 
   if (isAnyProcessInProgress())
   {
-    return (Atams::ERROR_UPDATE_CYCLE_IN_PROGRESS); /* Early Return */
+    return (Atams::ERROR_PROCESS_IN_PROGRESS); /* Early Return */
   }
 
   if (anyBusInitInvalid())
@@ -717,13 +717,13 @@ Atams::ProcessState_t Bus::runSingleNodeUpdateCycleBlocking(Atams::Error_t &erro
  *
  * @return An @c Atams::Error_t code:
  *         - @c ERROR_NONE                     If all response buffers were processed successfully and no bus errors occurred.
- *         - @c ERROR_UPDATE_CYCLE_IN_PROGRESS If the synchronous update cycle is still in progress (not related to a Node).
+ *         - @c ERROR_PROCESS_IN_PROGRESS If the synchronous update cycle is still in progress (not related to a Node).
  *         - Otherwise, the first error code encountered while processing a Node's response buffer (other Nodes may also have errors).
  *
  * @note This function must be called after every synchronous and asynchronous update cycle. Single Node update cycles process
  *       their Node's response themselves, so this function does not need to be called after them.
  *
- * @attention If this function returns an error other than @c Atams::ERROR_UPDATE_CYCLE_IN_PROGRESS, it corresponds to the first Node 
+ * @attention If this function returns an error other than @c Atams::ERROR_PROCESS_IN_PROGRESS, it corresponds to the first Node 
  *            on the Bus that experienced a bus error during the update cycle. Other Nodes may also have experienced errors. To check 
  *            for errors on individual Nodes, call @ref Node::getBusError on each Node after calling this function.
  */
@@ -731,7 +731,7 @@ Atams::Error_t Bus::processResponseBuffers(void)
 {
   if (updateProcessHandler_.getProcessState() == Atams::PROCESS_IN_PROGRESS) 
   {
-    return (Atams::ERROR_UPDATE_CYCLE_IN_PROGRESS); /* Early Return */
+    return (Atams::ERROR_PROCESS_IN_PROGRESS); /* Early Return */
   }
 
   Atams::Error_t firstError {Atams::ERROR_NONE};
@@ -773,20 +773,27 @@ uint32_t Bus::getRxOverflowCount(void)
  * process itself is progressed through repeated calls to @ref Bus::updateSetNodeConfigProcess.
  *
  * The user must provide the current Node ID and the new Node ID to set, along with other configuration parameters, in the 
- * @c NodeConfig_t structure. Atams Nodes default to a Node ID of 0 if configuration has never been set, allowing new Nodes to be 
- * added to the bus one at a time and reconfigured before adding the next Node.
+ * @c NodeConfig_t structure. Atams Nodes default to @c NODE_ID_UNCONFIGURED if configuration has never been set, allowing new Nodes
+ * to be added to the bus one at a time and reconfigured before adding the next Node.
  *
  * @param userConfig Structure containing the current Node ID, desired Node ID, and other configuration parameters.
  *
  * @retval @c ERROR_NONE                     Configuration process started successfully.
- * @retval @c ERROR_UPDATE_CYCLE_IN_PROGRESS A Bus process (initialisation, configuration or update cycle) is currently in progress; try again when the Bus is idle.
+ * @retval @c ERROR_PROCESS_IN_PROGRESS      A Bus process (initialisation, configuration or update cycle) is currently in progress; try again when the Bus is idle.
+ * @retval @c ERROR_NODE_ID_INVALID          The current or new Node ID is @c NODE_ID_HUB, which a Node can never use.
  * @retval @c ERROR_PLATFORM                 Failed to start data reception on the platform bus peripheral.
  */
 Atams::Error_t Bus::beginSetNodeConfigProcess(const Atams::NodeConfig_t &userConfig)
 {
   if (isAnyProcessInProgress())
   {
-    return (Atams::ERROR_UPDATE_CYCLE_IN_PROGRESS); /* Early Return */
+    return (Atams::ERROR_PROCESS_IN_PROGRESS); /* Early Return */
+  }
+
+  if ((userConfig.currentNodeID == Atams::NODE_ID_HUB) ||
+      (userConfig.newNodeID     == Atams::NODE_ID_HUB) )
+  {
+    return (Atams::ERROR_NODE_ID_INVALID); /* Early Return */
   }
 
   if (BusPeripheral::startComms() == false)
@@ -827,7 +834,7 @@ Atams::Error_t Bus::beginSetNodeConfigProcess(const Atams::NodeConfig_t &userCon
  *         - @c PROCESS_ERROR:       An error has occurred; check @p error for details.
  *
  * @note The configuration process must be started by calling @ref Bus::beginSetNodeConfigProcess before calling this function.
- *       New Nodes default to a Node ID of 0 if configuration has never been set, allowing them to be added and reconfigured one at a time.
+ *       New Nodes default to @c NODE_ID_UNCONFIGURED if configuration has never been set, allowing them to be added and reconfigured one at a time.
  */
 Atams::ProcessState_t Bus::updateSetNodeConfigProcess(Atams::Error_t &error)
 {
@@ -1168,7 +1175,7 @@ Atams::Error_t Bus::beginUpdateCyclePrivate(void)
   if ((updateProcessHandler_.getProcessState()           == Atams::PROCESS_IN_PROGRESS) ||
       (singleNodeUpdateProcessHandler_.getProcessState() == Atams::PROCESS_IN_PROGRESS) )
   {
-    return (Atams::ERROR_UPDATE_CYCLE_IN_PROGRESS); /* Early Return */
+    return (Atams::ERROR_PROCESS_IN_PROGRESS); /* Early Return */
   }
 
   Atams::Error_t error {Atams::ERROR_NONE};
@@ -1202,7 +1209,7 @@ Atams::Error_t Bus::beginSingleNodeUpdateCyclePrivate(Atams::Node &node)
   if ((updateProcessHandler_.getProcessState()           == Atams::PROCESS_IN_PROGRESS) ||
       (singleNodeUpdateProcessHandler_.getProcessState() == Atams::PROCESS_IN_PROGRESS) )
   {
-    return (Atams::ERROR_UPDATE_CYCLE_IN_PROGRESS); /* Early Return */
+    return (Atams::ERROR_PROCESS_IN_PROGRESS); /* Early Return */
   }
 
   Atams::Error_t error {Atams::ERROR_NONE};
@@ -1287,7 +1294,7 @@ Bus::TransmitResult Bus::pollForSyncTransmit(Bus::ProcessHandlerBase &process, c
   if (!awaitTxReady(process, blocking)) return (Bus::TransmitResult::WAITING); /* Early Return */
   if (process.getError())               return (Bus::TransmitResult::FAILED);  /* Early Return */
 
-  syncBuffer_[HEADER_INDEX_NODE_ID]  = NODE_ID_NULL;
+  syncBuffer_[HEADER_INDEX_NODE_ID]  = NODE_ID_HUB;
   syncBuffer_[HEADER_INDEX_MSG_TYPE] = Atams::MESSAGE_SYNC;
   syncBuffer_[HEADER_INDEX_SYNC]     = activeSyncCount_;
 
@@ -1580,7 +1587,9 @@ void Bus::beginSetConfigValidateVersion(void)
 void Bus::beginSetConfigWrite(void)
 {
   configUpdateProcessHandler_.specificState = Bus::ConfigUpdateState::WRITE_CONFIG;
-  nodeProcessHandler_.beginSetNodeConfig(dummyNode_, userConfigToSet_);
+
+  /* Result discarded - an error also fails the process, so updateSetNodeConfig() reports it */
+  static_cast<void>(nodeProcessHandler_.beginSetNodeConfig(dummyNode_, userConfigToSet_));
 }
 
 void Bus::beginSetConfigStore(void)

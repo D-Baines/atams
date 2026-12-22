@@ -78,6 +78,8 @@ void testHubBusInitRefused(const AtamsTestHarness::Mode_t mode);
 void testHubBusBeforeInit(const AtamsTestHarness::Mode_t mode);
 void testHubBusInitInProgress(const AtamsTestHarness::Mode_t mode);
 void testHubBusConfigInProgress(const AtamsTestHarness::Mode_t mode);
+void testHubBusConfigHubID(const AtamsTestHarness::Mode_t mode);
+void testHubNodeActionsHubID(const AtamsTestHarness::Mode_t mode);
 
 /* NodeLibraryTests.cpp */
 void testNodeInit(const AtamsTestHarness::Mode_t mode);
@@ -119,6 +121,9 @@ void testConfigVersionMismatch(const AtamsTestHarness::Mode_t mode);
 void testConfigNodeResetAfterApply(const AtamsTestHarness::Mode_t mode);
 void testConfigNodeResetAfterStore(const AtamsTestHarness::Mode_t mode);
 void testConfigWriteOutsideConfigState(const AtamsTestHarness::Mode_t mode);
+void testConfigNodeIDLimits(const AtamsTestHarness::Mode_t mode);
+void testConfigWriteHubID(const AtamsTestHarness::Mode_t mode);
+void testConfigStoredHubID(const AtamsTestHarness::Mode_t mode);
 
 /* WatchdogTests.cpp */
 void testWatchdogDisabled(const AtamsTestHarness::Mode_t mode);
@@ -194,6 +199,8 @@ static int32_t runTests(void)
   runTest("HubBusBeforeInit",       &testHubBusBeforeInit,       MODE_POLLING);
   runTest("HubBusInitInProgress",   &testHubBusInitInProgress,   MODE_POLLING);
   runTest("HubBusConfigInProgress", &testHubBusConfigInProgress, MODE_POLLING);
+  runTest("HubBusConfigHubID",      &testHubBusConfigHubID,      MODE_POLLING);
+  runTest("HubNodeActionsHubID",    &testHubNodeActionsHubID,    MODE_POLLING);
 
   /* Node library, no bus traffic */
   runTest("NodeInit",          &testNodeInit,          MODE_POLLING);
@@ -235,6 +242,9 @@ static int32_t runTests(void)
   runTest("ConfigNodeResetAfterApply",     &testConfigNodeResetAfterApply,     MODE_POLLING);
   runTest("ConfigNodeResetAfterStore",     &testConfigNodeResetAfterStore,     MODE_POLLING);
   runTest("ConfigWriteOutsideConfigState", &testConfigWriteOutsideConfigState, MODE_POLLING);
+  runTest("ConfigNodeIDLimits",            &testConfigNodeIDLimits,            MODE_POLLING);
+  runTest("ConfigWriteHubID",              &testConfigWriteHubID,              MODE_POLLING);
+  runTest("ConfigStoredHubID",             &testConfigStoredHubID,             MODE_POLLING);
 
   /* Node watchdog, one Node */
   runTest("WatchdogDisabled",                &testWatchdogDisabled,                MODE_POLLING);

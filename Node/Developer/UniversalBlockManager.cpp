@@ -143,6 +143,12 @@ Atams::Error_t UniversalBlockManager::applyUniversalConfiguration(void)
   error |= static_cast<uint16_t>(Atams::getVar(BlockUniversal::VAR_BITRATE,         bitrateOption_));
   error |= static_cast<uint16_t>(Atams::getVar(BlockUniversal::VAR_WATCHDOG_PERIOD, watchdogPeriod));
 
+  if (localNodeID_ == Atams::NODE_ID_HUB)
+  {
+    localNodeID_ = Atams::NODE_ID_UNCONFIGURED;
+    error |= static_cast<uint16_t>(Atams::setVar(BlockUniversal::VAR_NODE_ID, localNodeID_));
+  }
+
   NodePlatform::setBitrate(static_cast<Atams::BitrateOption_t>(bitrateOption_));
 
   watchdogHandler_.setWatchdogPeriod(watchdogPeriod);
@@ -174,8 +180,15 @@ void UniversalBlockManager::setUpdateRequired(void)
   updateRequired_ = true;
 }
 
-bool UniversalBlockManager::checkWriteAccess(const Atams::VarID_t varID)
+bool UniversalBlockManager::checkWriteAccess(const Atams::VarID_t varID, const uint8_t * const datagramPayload)
 {
+  /* A Node can never use the Hub's ID. VAR_NODE_ID is a single byte */
+  if ((varID               == BlockUniversal::VAR_NODE_ID) &&
+      (datagramPayload[0U] == Atams::NODE_ID_HUB         ) )
+  {
+    return (false); /* Early Return */
+  }
+
   return ((configurationState_ == CONFIGURATION_STATUS_ACTIVE              ) ||
           (varID               == BlockUniversal::VAR_CONFIGURATION_PASSKEY) ||
           (varID               == BlockUniversal::VAR_WATCHDOG_RESET       ) );
@@ -215,7 +228,7 @@ void UniversalBlockManager::reset(void)
   pendingProcessID_   = PROCESS_ID_UNKNOWN;
   prevConfigPasskey_  = 0U;
 
-  localNodeID_   = 0U;
+  localNodeID_   = Atams::NODE_ID_UNCONFIGURED;
   bitrateOption_ = static_cast<uint8_t>(Atams::BITRATE_OPTION_0);
 }
 

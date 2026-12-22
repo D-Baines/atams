@@ -183,16 +183,16 @@ void testUpdateCycleBeginInProgress(const AtamsTestHarness::Mode_t mode)
 
   HARNESS_REQUIRE_EQ(bus.beginUpdateCycle(), Atams::ERROR_NONE);
 
-  HARNESS_CHECK_EQ(bus.beginUpdateCycle(),                  Atams::ERROR_UPDATE_CYCLE_IN_PROGRESS);
-  HARNESS_CHECK_EQ(bus.beginSingleNodeUpdateCycle(hubNode), Atams::ERROR_UPDATE_CYCLE_IN_PROGRESS);
+  HARNESS_CHECK_EQ(bus.beginUpdateCycle(),                  Atams::ERROR_PROCESS_IN_PROGRESS);
+  HARNESS_CHECK_EQ(bus.beginSingleNodeUpdateCycle(hubNode), Atams::ERROR_PROCESS_IN_PROGRESS);
 
   HARNESS_CHECK_EQ(finishProcess(bus, loop, BUS_PROCESS_SYNC_CYCLE, error), Atams::PROCESS_COMPLETE);
   HARNESS_CHECK_EQ(error, Atams::ERROR_NONE);
 
   HARNESS_REQUIRE_EQ(bus.beginSingleNodeUpdateCycle(hubNode), Atams::ERROR_NONE);
 
-  HARNESS_CHECK_EQ(bus.beginUpdateCycle(),                  Atams::ERROR_UPDATE_CYCLE_IN_PROGRESS);
-  HARNESS_CHECK_EQ(bus.beginSingleNodeUpdateCycle(hubNode), Atams::ERROR_UPDATE_CYCLE_IN_PROGRESS);
+  HARNESS_CHECK_EQ(bus.beginUpdateCycle(),                  Atams::ERROR_PROCESS_IN_PROGRESS);
+  HARNESS_CHECK_EQ(bus.beginSingleNodeUpdateCycle(hubNode), Atams::ERROR_PROCESS_IN_PROGRESS);
 
   HARNESS_CHECK_EQ(finishProcess(bus, loop, BUS_PROCESS_SINGLE_NODE_CYCLE, error), Atams::PROCESS_COMPLETE);
   HARNESS_CHECK_EQ(error, Atams::ERROR_NONE);

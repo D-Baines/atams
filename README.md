@@ -65,6 +65,7 @@ Atams primarily targets multi-drop buses (such as RS485, CAN FD, CAN XL, 10Base-
 
 - **Self-reception:** Atams safely handles cases where a device receives its own messages.
 - **Bus arbitration:** The [Synchronous Bus Update Cycle](#synchronous-bus-update-cycle) requires hardware that resolves simultaneous transmissions without losing packets (for example CAN FD / CAN XL arbitration, or switched Ethernet), as all Nodes respond at once. The [Asynchronous Bus Update Cycle](#asynchronous-bus-update-cycle) and single Node cycles only let one device transmit at a time, so they work without hardware arbitration (for example RS485).
+- **CAN IDs:** It is recommended that each Node uses its Node ID as its CAN ID, and the Hub uses 0 (`NODE_ID_HUB`). A fixed offset can be added to all of them to avoid other CAN IDs in use on the bus. The [Synchronous Bus Update Cycle](#synchronous-bus-update-cycle) also needs automatic retransmission to be enabled on the Nodes.
 - **Packet size:** Atams is not compatible with hardware that has a small maximum packet size (such as classic CAN). A minimum *maximum* packet size of 64 bytes or greater is recommended.
 
 # Bus Interoperability
@@ -561,6 +562,9 @@ The Node library is written to maximise compatibility with different user applic
 - **Platform Byte Pre-Processing:**
 
   No pre-processing of incoming bytes is required at the platform level. All incoming bytes can be passed directly to Atams using the provided receive callback functions. The incoming bytes must be passed to Atams in order, and the same bytes should not be passed to Atams more than once.
+- **Node ID When Transmitting:**
+
+  `transmitBuffer()` in `CommsPlatform.cpp` is given the Node's current ID, for use as the CAN ID on CAN FD / CAN XL (see [Communications Hardware Requirements](#communications-hardware-requirements)). Other hardware can ignore it, as the packet already contains the Node ID.
 - **Platform Reception Methods:**
 
   Atams packets are compatible with polling, character delimited, or idle line reception methods. If a user wants to use character delimited reception methods - the delimiter should be set to hex `0x00`.
@@ -842,7 +846,7 @@ struct NodeConfig_t
 
 - **Node ID:**
 
-The Node configuration includes the unique Node ID used for Node addressing during the Bus update cycle. Each physical Node on an Atams Bus must be configured with it's own unique ID ranging from 1-254. All unconfigured Nodes will start with a Node ID of 0.
+The Node configuration includes the unique Node ID used for Node addressing during the Bus update cycle. Each physical Node on an Atams Bus must be configured with it's own unique ID ranging from 1-254. All unconfigured Nodes will start with a Node ID of 255 (`NODE_ID_UNCONFIGURED`), and a Node can be set back to unconfigured by giving it this ID. A Node ID of 0 is reserved for the Hub (`NODE_ID_HUB`), so `beginSetNodeConfigProcess` returns `ERROR_NODE_ID_INVALID` if it is used as the current or new Node ID.
 
 - **Bitrate Option:**
 
@@ -873,10 +877,10 @@ void userFunc(void)
 {
   Atams::NodeConfig_t nodeConfig 
   { 
-    0U,                      // Current Node ID 
-    NODE_ONE_ID,             // New Node ID
-    Atams::BITRATE_OPTION_0, // Bitrate option
-    0U                       // Disable watchdog
+    Atams::NODE_ID_UNCONFIGURED, // Current Node ID
+    NODE_ONE_ID,                 // New Node ID
+    Atams::BITRATE_OPTION_0,     // Bitrate option
+    0U                           // Disable watchdog
   };
 
   Atams::Error_t error {Atams::ERROR_NONE};
@@ -1602,6 +1606,8 @@ Include the following header to use `NodeActions`:
   | Change Node ID         | `beginSetNodeID(node, newID)`            | `updateSetNodeID(error)`         |
   | Change Bitrate         | `beginSetBitrate(node, bitrateOption)`   | `updateSetBitrate(error)`        |
   | Change Watchdog Period | `beginSetWatchdogPeriod(node, periodMs)` | `updateSetWatchdogPeriod(error)` |
+
+  `beginSetNodeID` returns `ERROR_NODE_ID_INVALID` if the new ID is 0 (`NODE_ID_HUB`), and `ERROR_PROCESS_IN_PROGRESS` if a previous change has not finished.
 
 > [!NOTE]
 > Configuration changes are written to non-volatile memory on the Node and persist between power cycles. If the Node ID is changed, the Node class instance must be updated to match using `Node::setNodeID`, and the Bus Initialisation Process should be re-run.

@@ -163,7 +163,7 @@ static constexpr uint32_t TOTAL_CYCLE_COUNT {UPDATE_CYCLE_COUNT + FAULT_CYCLE_CO
  * random sequences or thread timings hit. An endless run skips the fault free cycles, which
  * the normal runs cover. The random sequence carries on, so every cycle is new. ENDLESS_OFF
  * for normal test runs. */
-static constexpr EndlessMode_t ENDLESS_MODE {ENDLESS_THREADED};
+static constexpr EndlessMode_t ENDLESS_MODE {ENDLESS_OFF};
 
 /* How often an endless run prints its progress, so a hang can be seen */
 static constexpr uint32_t ENDLESS_PROGRESS_PERIOD_CYCLES {100U};

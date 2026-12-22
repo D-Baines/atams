@@ -213,6 +213,8 @@ bool transmitReady(const CommsPeripheralID_t peripheralID)
  *          comms, the function must ensure that all bytes are transmitted before returning true.
  *
  * @param   peripheralID The ID of the communications peripheral to use for transmission.
+ * @param   nodeID       This Node's ID. It is recommended to use this as the CAN ID when using CAN FD or
+ *                       CAN XL. Other hardware can ignore it, as the packet already contains the Node ID.
  * @param   buffer       Pointer to the buffer holding the bytes to be transmitted.
  * @param   length       Number of bytes to be transmitted.
  *
@@ -222,9 +224,10 @@ bool transmitReady(const CommsPeripheralID_t peripheralID)
  *
  * @note    ATAMS PLATFORM REQUIREMENT - ALL
  */
-bool transmitBuffer(const CommsPeripheralID_t peripheralID, uint8_t * buffer, const uint16_t length)
+bool transmitBuffer(const CommsPeripheralID_t peripheralID, const uint8_t nodeID, uint8_t * buffer, const uint16_t length)
 {
   static_cast<void>(peripheralID);
+  static_cast<void>(nodeID);
   static_cast<void>(buffer);
   static_cast<void>(length);
 

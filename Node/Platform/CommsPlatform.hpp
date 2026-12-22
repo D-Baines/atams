@@ -149,7 +149,7 @@ void update(void);
 
 bool transmitReady(const CommsPeripheralID_t peripheralID);
 
-bool transmitBuffer(const CommsPeripheralID_t peripheralID, uint8_t * bufferPtr, const uint16_t length);
+bool transmitBuffer(const CommsPeripheralID_t peripheralID, const uint8_t nodeID, uint8_t * bufferPtr, const uint16_t length);
 
 void acquireCommsBufferLock(const CommsPeripheralID_t peripheralToLock);
 
