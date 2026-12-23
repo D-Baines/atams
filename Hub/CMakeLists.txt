@@ -79,11 +79,14 @@ target_include_directories(${PROJECT_NAME} PUBLIC
 #   ATAMS_HUB_USER_LIBS     - libraries or CMake targets the Platform files depend on
 #                             (a target's include directories come with it)
 #   ATAMS_HUB_USER_SOURCES  - additional Platform source files
+# The includes and libraries are private, so application code that links Atams doesn't gain
+# access to them (a HAL, for example). If HubPlatform.hpp includes one of these
+# dependencies, the application must also add it to its own targets.
 if(ATAMS_HUB_USER_INCLUDES)
-    target_include_directories(${PROJECT_NAME} PUBLIC "${ATAMS_HUB_USER_INCLUDES}")
+    target_include_directories(${PROJECT_NAME} PRIVATE "${ATAMS_HUB_USER_INCLUDES}")
 endif()
 if(ATAMS_HUB_USER_LIBS)
-    target_link_libraries(${PROJECT_NAME} PUBLIC ${ATAMS_HUB_USER_LIBS})
+    target_link_libraries(${PROJECT_NAME} PRIVATE ${ATAMS_HUB_USER_LIBS})
 endif()
 if(ATAMS_HUB_USER_SOURCES)
     target_sources(${PROJECT_NAME} PRIVATE ${ATAMS_HUB_USER_SOURCES})

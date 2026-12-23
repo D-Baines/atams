@@ -144,6 +144,9 @@ endif()
 #   ATAMS_NODE_USER_LIBS     - libraries or CMake targets the Platform files depend on
 #                              (a target's include directories come with it)
 #   ATAMS_NODE_USER_SOURCES  - additional Platform source files
+# The includes and libraries are private, so application code that links Atams doesn't gain
+# access to them (a HAL, for example). If SharedPlatform.hpp includes one of these
+# dependencies, the application must also add it to its own targets.
 foreach(ATAMS_NODE_TARGET ${ATAMS_NODE_TARGETS})
     target_compile_features(${ATAMS_NODE_TARGET} PUBLIC cxx_std_17)
 
@@ -155,10 +158,10 @@ foreach(ATAMS_NODE_TARGET ${ATAMS_NODE_TARGETS})
     )
 
     if(ATAMS_NODE_USER_INCLUDES)
-        target_include_directories(${ATAMS_NODE_TARGET} PUBLIC "${ATAMS_NODE_USER_INCLUDES}")
+        target_include_directories(${ATAMS_NODE_TARGET} PRIVATE "${ATAMS_NODE_USER_INCLUDES}")
     endif()
     if(ATAMS_NODE_USER_LIBS)
-        target_link_libraries(${ATAMS_NODE_TARGET} PUBLIC ${ATAMS_NODE_USER_LIBS})
+        target_link_libraries(${ATAMS_NODE_TARGET} PRIVATE ${ATAMS_NODE_USER_LIBS})
     endif()
     if(ATAMS_NODE_USER_SOURCES)
         target_sources(${ATAMS_NODE_TARGET} PRIVATE ${ATAMS_NODE_USER_SOURCES})
