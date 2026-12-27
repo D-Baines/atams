@@ -1676,4 +1676,4 @@ Atams is licensed under the [Mozilla Public License 2.0](https://mozilla.org/MPL
 
 You are free to use Atams in both commercial and non-commercial projects. The license applies a file-level copyleft: if you modify any of the Atams source files, those modified files must be made available under the same license. Your own application code that uses Atams — but does not modify its source files — is not subject to this requirement and may remain proprietary.
 
-A copy of the license is provided in the `LICENSE` file at the root of this repository.
+A copy of the license is provided in the `LICENSE` file at the root of this repository. The license applies to all versions of Atams, including commits made before the `LICENSE` file was added.
