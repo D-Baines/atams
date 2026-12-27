@@ -37,12 +37,13 @@ COLUMNS = [
   Column(VariableField.DESCRIPTION, "Description",     260),
   Column(VariableField.WIDGET,      "Widget",          100),
   Column(VariableField.OPTIONS,     "Widget Options",  220),
+  Column(VariableField.OPTION_MASK, "Option Mask",     85),
 ]
 
 # Fields edited in a separate text box, because they can hold long text
 TEXT_BOX_FIELDS = [VariableField.DESCRIPTION, VariableField.OPTIONS]
 
-NUMBER_FIELDS = [VariableField.MIN_LIMIT, VariableField.MAX_LIMIT, VariableField.DEFAULT]
+NUMBER_FIELDS = [VariableField.MIN_LIMIT, VariableField.MAX_LIMIT, VariableField.DEFAULT, VariableField.OPTION_MASK]
 
 DROPDOWN_CHOICES: dict[VariableField, list[str]] = {
   VariableField.DATA_TYPE: list(DATA_TYPES),
@@ -65,6 +66,8 @@ def formatCellText(field: VariableField, value: FieldValue) -> str:
     return NVM_YES if value else NVM_NO
   if field == VariableField.OPTIONS:
     return "\n".join(f"{option.value} = {option.label}" for option in value)
+  if (field == VariableField.OPTION_MASK) and isinstance(value, int) and (value >= 0):
+    return f"0x{value:02X}"
   return str(value)
 
 def parseCellText(field: VariableField, text: str) -> FieldValue:
@@ -85,9 +88,11 @@ def parseCellText(field: VariableField, text: str) -> FieldValue:
   return trimmedText
 
 def parseNumber(text: str) -> Number:
-  """Converts text to a number, or raises a CellTextError."""
+  """Converts text such as 111, 0x6F or 1.5 to a number, or raises a CellTextError."""
   if re.fullmatch(r"[+-]?[0-9]+", text) is not None:
     return int(text)
+  if re.fullmatch(r"[+-]?0[xX][0-9a-fA-F]+", text) is not None:
+    return int(text, 16)
   if re.fullmatch(r"[+-]?([0-9]+\.?[0-9]*|\.[0-9]+)([eE][+-]?[0-9]+)?", text) is not None:
     return float(text)
   raise CellTextError(f"'{text}' isn't a number")

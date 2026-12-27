@@ -18,7 +18,8 @@ class MapFileTests(unittest.TestCase):
                              isNvm       = True,
                              description = 'Yes: "quoted" # text, 100 µm\\n\nsecond line ' + ("long " * 60),
                              widget      = "Dropdown",
-                             options     = (VariableOption(0, "Off"), VariableOption(-1.5, "No"), VariableOption(1, "123")))
+                             options     = (VariableOption(0, "Off"), VariableOption(-1.5, "No"), VariableOption(1, "123")),
+                             optionMask  = 0x6F)
     textLikeNames = [Variable(text, "uint8_t", "RO", units=text) for text in ["Off", "null", "true", "1.5", "~", "- a"]]
     memoryMap     = MemoryMap("No", "../Releases/On", (DataBlock("Yes", (fullVariable, *textLikeNames)),
                                                        DataBlock("Empty"),

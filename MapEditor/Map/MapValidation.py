@@ -3,8 +3,8 @@ from enum                import Enum
 from Map.CppNames        import (UNIVERSAL_BLOCK_NAME, UNIVERSAL_VARIABLE_NAMES, buildNvmName, calculateNvmHash,
                                  convertToPascalName, convertToVariableName, isValidName)
 from Map.MemoryMap       import MemoryMap, Number, Variable, VariableField
-from Map.VariableOptions import (ACCESS_LEVELS, ACCESS_READ_ONLY, DATA_TYPES, OPTION_WIDGETS, WIDGETS, WRITABLE_WIDGETS,
-                                 DataType, fitsDataType)
+from Map.VariableOptions import (ACCESS_LEVELS, ACCESS_READ_ONLY, DATA_TYPES, FLOAT_TYPE_NAME, OPTION_WIDGETS, WIDGETS,
+                                 WRITABLE_WIDGETS, DataType, fitsDataType)
 
 NAME_RULE = "must start with a letter and only use letters, numbers, spaces and underscores"
 
@@ -148,6 +148,7 @@ def findVariableProblems(variable: Variable) -> list[VariableProblem]:
     problems.append((Severity.ERROR, VariableField.DATA_TYPE, f"'{variable.dataType}' is not an Atams data type"))
   else:
     problems += findValueProblems(variable, DATA_TYPES[variable.dataType])
+    problems += findOptionMaskProblems(variable, DATA_TYPES[variable.dataType])
 
   return problems
 
@@ -204,6 +205,27 @@ def findValueProblems(variable: Variable, dataType: DataType) -> list[VariablePr
   if (len(optionValues) > 0) and (variable.default is not None) and (variable.default not in optionValues):
     problems.append((Severity.WARNING, VariableField.DEFAULT, f"default {variable.default} isn't one of the options"))
 
+  return problems
+
+def findOptionMaskProblems(variable: Variable, dataType: DataType) -> list[VariableProblem]:
+  """Finds an option mask that doesn't suit the variable, and options that could never match a masked value."""
+  if variable.optionMask is None:
+    return []
+  if dataType.typeName == FLOAT_TYPE_NAME:
+    return [(Severity.ERROR, VariableField.OPTION_MASK, "a float can't have an option mask")]
+  if (variable.optionMask <= 0) or (not fitsDataType(variable.optionMask, dataType)):
+    message = f"the option mask must be a whole number above 0 that fits in {dataType.typeName}"
+    return [(Severity.ERROR, VariableField.OPTION_MASK, message)]
+  if len(variable.options) == 0:
+    return [(Severity.ERROR, VariableField.OPTION_MASK, "the option mask needs options")]
+
+  problems:   list[VariableProblem] = []
+  optionMask: int                   = int(variable.optionMask)
+  for option in variable.options:
+    # An option that isn't a whole number is already reported as not fitting the data type
+    if float(option.value).is_integer() and ((int(option.value) & optionMask) != option.value):
+      message = f"option {option.value} uses bits outside the option mask 0x{optionMask:02X}"
+      problems.append((Severity.ERROR, VariableField.OPTIONS, message))
   return problems
 
 def describeLimitBroken(value: Number, minLimit: Number | None, maxLimit: Number | None) -> str:

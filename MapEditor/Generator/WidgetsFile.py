@@ -1,6 +1,7 @@
 import json
 from   Generator.CppFiles  import (ATAMS_VERSION_MAJOR, ATAMS_VERSION_MINOR, NUMBER_OF_UNIVERSAL_VARIABLES, GenerationInfo,
                                    buildTypeEnumName)
+from   Map.AtamsCRC32      import CRC32
 from   Map.CppNames        import convertToPascalName, convertToVariableName
 from   Map.MemoryMap       import DataBlock, MemoryMap, Variable
 from   Map.VariableOptions import ACCESS_READ_WRITE, WIDGET_INPUT, WIDGET_VALUE, convertToDataType
@@ -12,7 +13,15 @@ def buildWidgetsFile(memoryMap: MemoryMap, generationInfo: GenerationInfo) -> di
     "genInfo":   buildGenInfo(generationInfo),
     "variables": buildVariableList(memoryMap),
   }
-  return {fileName: json.dumps(fileContent, indent=2)}
+  return {fileName: addFileChecksum(json.dumps(fileContent, indent=2))}
+
+def addFileChecksum(fileText: str) -> str:
+  """Adds a first line with the CRC32 of the rest of the text. The Atams GUI refuses a file that doesn't match it.
+
+  The line must match validateFileChecksum in the Atams GUI (AtamsWidgetMap.cpp).
+  """
+  fileChecksum = CRC32().calculateCrc(fileText.encode("utf-8"))
+  return fileText.replace("{\n", f'{{\n  "fileChecksum": {fileChecksum},\n', 1)
 
 def buildGenInfo(generationInfo: GenerationInfo) -> dict[str, int]:
   """Returns the same values as s_genInfo in the generated C++."""
@@ -58,6 +67,8 @@ def buildVariableEntry(block: DataBlock, variable: Variable, varId: int) -> dict
   if len(variable.options) > 0:
     entry["options"] = [{"value": convertToDataType(option.value, variable.dataType), "label": option.label}
                         for option in variable.options]
+  if variable.optionMask is not None:
+    entry["optionMask"] = convertToDataType(variable.optionMask, variable.dataType)
   if variable.minLimit is not None:
     entry["minLimit"] = convertToDataType(variable.minLimit, variable.dataType)
   if variable.maxLimit is not None:

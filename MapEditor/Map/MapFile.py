@@ -23,7 +23,8 @@ RELEASE_FIELDS  = ["version", "savedAt", "mapChecksum", "nvmChecksum", "fileHash
 # The line in a release that holds the SHA-256 of the rest of its text
 FILE_HASH_LINE = re.compile(r'^  fileHash: "([0-9a-f]{64})"\n', re.MULTILINE)
 BLOCK_FIELDS    = ["name", "variables"]
-VARIABLE_FIELDS = ["name", "type", "access", "units", "min", "max", "default", "nvm", "description", "widget", "options"]
+VARIABLE_FIELDS = ["name", "type", "access", "units", "min", "max", "default", "nvm", "description", "widget", "options",
+                   "optionMask"]
 
 class MapFileError(Exception):
   """A map file can't be read. The message says why."""
@@ -150,6 +151,7 @@ def buildVariableData(variable: Variable) -> dict[str, object]:
     "description": quoteText(variable.description),
     "widget":      variable.widget,
     "options":     {option.value: quoteText(option.label) for option in variable.options},
+    "optionMask":  variable.optionMask,
   }
 
   variableData: dict[str, object] = {}
@@ -236,7 +238,8 @@ def readVariable(variableData: CommentedMap) -> Variable:
                   isNvm       = readBool(variableData,    "nvm"),
                   description = readText(variableData,    "description"),
                   widget      = readText(variableData,    "widget"),
-                  options     = readOptions(variableData, "options"))
+                  options     = readOptions(variableData, "options"),
+                  optionMask  = readNumber(variableData,  "optionMask"))
 
 def checkFieldNames(data: CommentedMap, allowedNames: list[str]) -> None:
   """Refuses unknown fields, because they would be lost when the map is saved."""

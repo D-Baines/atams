@@ -16,6 +16,7 @@ class VariableField(StrEnum):
   DESCRIPTION = "description"
   WIDGET      = "widget"
   OPTIONS     = "options"
+  OPTION_MASK = "optionMask"
 
 @dataclass(frozen=True)
 class VariableOption:
@@ -40,6 +41,7 @@ class Variable:
   description: str                        = ""
   widget:      str                        = ""
   options:     tuple[VariableOption, ...] = ()
+  optionMask:  Number | None              = None  # The bits of a read value that are compared with the options
 
 @dataclass(frozen=True)
 class DataBlock:

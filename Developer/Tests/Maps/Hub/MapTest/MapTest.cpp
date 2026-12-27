@@ -41,12 +41,12 @@ static constexpr GenInfo_t s_genInfo
 {
   /* .atamsVersionMajor = */ 0U,
   /* .atamsVersionMinor = */ 1U,
-  /* .genDay            = */ 19U,
+  /* .genDay            = */ 27U,
   /* .genMonth          = */ 12U,
   /* .genYear           = */ 2026U,
   /* .genHour           = */ 15U,
-  /* .genMinute         = */ 53U,
-  /* .genSecond         = */ 23U,
+  /* .genMinute         = */ 30U,
+  /* .genSecond         = */ 40U,
   /* .genChecksum       = */ 450051322U,
   /* .noOfVars          = */ 137U
 };

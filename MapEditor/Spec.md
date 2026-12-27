@@ -47,6 +47,7 @@ blocks:
 - `type`: `uint8_t`, `int8_t`, `uint16_t`, `int16_t`, `uint32_t`, `int32_t`, `float`.
 - `access`: `RO`, `RW`.
 - `widget`: `Input`, `Checkbox`, `Dropdown` (writable), `Value`, `BoolState`, `ReadOption` (read-only). If unset, the generator uses `Input` for `RW` and `Value` for `RO`, as Autogen does.
+- `optionMask`: the bits of a read value that the Atams GUI's Status card compares with the options. If unset, it compares the whole value. Written after `options`, and shown in hex in the table.
 - Required: `name`, `type`, `access`. Other variable fields are left out when unset. A missing `nvm` means false.
 - Fields are always written in the order shown, with all free text quoted.
 - `releaseFolder` is relative to the map file, and is left out when unset.
@@ -69,6 +70,8 @@ Errors block generation and releases, but the map can still be saved.
 - An option outside the limits. Duplicated option values are refused when entered, pasted or opened.
 - A writable widget on an `RO` variable.
 - `Dropdown` or `ReadOption` without options.
+- An option mask on a `float`, without options, not above 0, or that doesn't fit the type.
+- An option that uses bits outside the option mask, because it could never match.
 
 **Warnings**
 - The default isn't one of the options.
@@ -97,7 +100,8 @@ The check runs after every edit and before generation. It reads every release in
 
 ## Generation
 
-- Output must match the current Autogen tool for the same map, apart from timestamps.
+- Output must match the current Autogen tool for the same map, apart from timestamps, option masks and `fileChecksum`.
+- `fileChecksum` is the first line of the `.widgets.json`, and is the Atams CRC32 of the rest of its text, with Windows line endings treated as `\n`. The Atams GUI refuses a file without it, or that doesn't match it. This catches accidental edits only: anyone can recalculate it on purpose.
 - Files go in `Map<Name>` inside the Node maps folder and the Hub maps folder. One run always generates both, with the same timestamp: bus initialisation fails if they differ.
 - The maps folders can have any name and location, matching `ATAMS_NODE_MAPS_DIR` and `ATAMS_HUB_MAPS_DIR`. Both must exist, and neither may be the same as, or inside, the other.
 - The app saves the map first, and asks before overwriting an existing `Map<Name>` folder, every time.
