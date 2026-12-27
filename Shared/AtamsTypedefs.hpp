@@ -124,6 +124,7 @@ enum MessageType_t: uint8_t
   MESSAGE_SYNC                  = 5U,
   NUMBER_OF_MESSAGE_TYPES
 };
+
 static_assert(sizeof(Atams::MessageType_t) == 1U, "Atams::MessageType_t size invalid");
 
 enum HeaderSize_t: uint8_t
@@ -253,9 +254,12 @@ enum Error_t: uint8_t
   ERROR_NODE_RESET_FAILED            = 48U,
   ERROR_UPDATE_CYCLE_TYPE            = 49U,
   ERROR_NODE_ID_INVALID              = 50U,
+  ERROR_BITRATE_OPTION_INVALID       = 51U,
+  ERROR_NACK_RECEIVED                = 52U,
 
   NUMBER_OF_ATAMS_ERRORS
 };
+
 static_assert(sizeof(Atams::Error_t) == 1U, "Atams::Error_t size invalid");
 
 enum Access_t: uint8_t
@@ -264,6 +268,7 @@ enum Access_t: uint8_t
   ACCESS_READ  = 1U,
   ACCESS_WRITE = 2U,
 };
+
 static_assert(sizeof(Atams::Access_t) == 1U, "Atams::Access_t size invalid");
 
 enum Bool_t: uint8_t
@@ -271,6 +276,7 @@ enum Bool_t: uint8_t
   ATAMS_FALSE = 0U,
   ATAMS_TRUE  = 1U
 };
+
 static_assert(sizeof(Atams::Bool_t) == 1U, "Atams::Bool_t size invalid");
 
 enum ConfigurationStatus_t: uint8_t
@@ -280,6 +286,7 @@ enum ConfigurationStatus_t: uint8_t
   CONFIGURATION_STATUS_DENIED   = 2U,
   CONFIGURATION_STATUS_APPLIED  = 3U,
 };
+
 static_assert(sizeof(Atams::ConfigurationStatus_t) == 1U, "Atams::ConfigurationStatus_t size invalid");
 
 enum AccessResponse_t: uint8_t
@@ -288,6 +295,7 @@ enum AccessResponse_t: uint8_t
   RESPONSE_ACK_READ  = 1U,
   RESPONSE_ACK_WRITE = 2U
 };
+
 static_assert(sizeof(Atams::AccessResponse_t) == 1U, "Atams::AccessResponse_t size invalid");
 
 enum VarType_t: uint8_t
@@ -302,6 +310,7 @@ enum VarType_t: uint8_t
   TYPE_FLOAT  = 7U,
   NUMBER_OF_VAR_TYPES
 };
+
 static_assert(sizeof(Atams::VarType_t) == 1U, "Atams::VarType_t size invalid");
 
 enum RequestPattern_t: uint8_t
@@ -311,6 +320,7 @@ enum RequestPattern_t: uint8_t
   REQUEST_UNTIL_ACK          = 2U,
   NUMBER_OF_REQUEST_PATTERNS = 3U
 };
+
 static_assert(sizeof(Atams::RequestPattern_t) == 1U, "Atams::RequestPattern_t size invalid");
 
 enum BitrateOption_t: uint8_t
@@ -326,6 +336,7 @@ enum BitrateOption_t: uint8_t
   BITRATE_OPTION_8 = 8U,
   BITRATE_OPTION_9 = 9U,
 };
+
 static_assert(sizeof(Atams::BitrateOption_t) == 1U, "Atams::BitrateOption_t size invalid");
 
 enum CoreID_t: uint8_t
@@ -602,7 +613,9 @@ constexpr const char *ERROR_STRINGS[NUMBER_OF_ATAMS_ERRORS]
   /* [Atams::ERROR_NODE_PACKET_SIZE            ] = */ "Node Packet Size Below Protocol Minimum",
   /* [Atams::ERROR_NODE_RESET_FAILED           ] = */ "Node Reset Failed",
   /* [Atams::ERROR_UPDATE_CYCLE_TYPE           ] = */ "Update Cycle Type Mismatch",
-  /* [Atams::ERROR_NODE_ID_INVALID             ] = */ "Node ID Invalid"
+  /* [Atams::ERROR_NODE_ID_INVALID             ] = */ "Node ID Invalid",
+  /* [Atams::ERROR_BITRATE_OPTION_INVALID      ] = */ "Bitrate Option Invalid",
+  /* [Atams::ERROR_NACK_RECEIVED               ] = */ "Write Refused by Node"
 };
 
 constexpr const char *MESSAGE_TYPE_STRINGS[NUMBER_OF_MESSAGE_TYPES]

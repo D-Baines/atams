@@ -29,6 +29,7 @@
 /*************************************************************************************/
 
 #include <stdint.h>
+#include <optional>
 #include <vector>
 
 #include "CommsPlatform.hpp"
@@ -38,6 +39,7 @@
 #include "Harness/HarnessUtilities.hpp"
 #include "Hub/Bus.hpp"
 #include "Hub/Node.hpp"
+#include "Hub/NodeActions.hpp"
 #include "Maps/Hub/MapTest/MapTest.hpp"
 #include "Node/CommsCore/CommsCore.hpp"
 #include "NodeTestMap.hpp"
@@ -67,7 +69,7 @@ static constexpr uint8_t UNUSED_NODE_ID  {7U};
 static constexpr uint32_t NEW_WATCHDOG_PERIOD_MS {10000U};
 
 /* Every value differs from the Node's defaults, so a value that is not applied is seen */
-static constexpr Atams::NodeConfig_t NEW_CONFIG
+static constexpr Atams::NodeConfig_t s_newConfig
 {
   BlockUniversal::DEFAULT_NODE_ID,
   NEW_NODE_ID,
@@ -75,9 +77,9 @@ static constexpr Atams::NodeConfig_t NEW_CONFIG
   NEW_WATCHDOG_PERIOD_MS
 };
 
-static_assert(NEW_CONFIG.newNodeID      != BlockUniversal::DEFAULT_NODE_ID,         "NEW_CONFIG must change the Node ID");
-static_assert(NEW_CONFIG.bitrateOption  != BlockUniversal::DEFAULT_BITRATE,         "NEW_CONFIG must change the bitrate");
-static_assert(NEW_CONFIG.watchdogPeriod != BlockUniversal::DEFAULT_WATCHDOG_PERIOD, "NEW_CONFIG must change the watchdog period");
+static_assert(s_newConfig.newNodeID      != BlockUniversal::DEFAULT_NODE_ID,         "s_newConfig must change the Node ID");
+static_assert(s_newConfig.bitrateOption  != BlockUniversal::DEFAULT_BITRATE,         "s_newConfig must change the bitrate");
+static_assert(s_newConfig.watchdogPeriod != BlockUniversal::DEFAULT_WATCHDOG_PERIOD, "s_newConfig must change the watchdog period");
 
 /*************************************************************************************/
 /* PRIVATE FUNCTION DEFINITIONS                                                      */
@@ -102,13 +104,13 @@ static void checkNodeConfigVars(const uint8_t nodeID, const uint8_t bitrate, con
 }
 
 /**
- * @brief Check the Node's config variables hold NEW_CONFIG.
+ * @brief Check the Node's config variables hold s_newConfig.
  */
 static void checkNewConfigVars(void)
 {
-  checkNodeConfigVars(NEW_CONFIG.newNodeID,
-                      static_cast<uint8_t>(NEW_CONFIG.bitrateOption),
-                      NEW_CONFIG.watchdogPeriod);
+  checkNodeConfigVars(s_newConfig.newNodeID,
+                      static_cast<uint8_t>(s_newConfig.bitrateOption),
+                      s_newConfig.watchdogPeriod);
 }
 
 /**
@@ -161,7 +163,7 @@ void testConfigApplied(const AtamsTestHarness::Mode_t mode)
 
   loop.start();
 
-  HARNESS_CHECK_EQ(runNodeConfig(bus, loop, NEW_CONFIG, error), Atams::PROCESS_COMPLETE);
+  HARNESS_CHECK_EQ(runNodeConfig(bus, loop, s_newConfig, error), Atams::PROCESS_COMPLETE);
   HARNESS_CHECK_EQ(error, Atams::ERROR_NONE);
 
   checkNewConfigVars();
@@ -186,7 +188,7 @@ void testConfigStoredInNVM(const AtamsTestHarness::Mode_t mode)
 
   loop.start();
 
-  HARNESS_REQUIRE_EQ(runNodeConfig(bus, loop, NEW_CONFIG, error), Atams::PROCESS_COMPLETE);
+  HARNESS_REQUIRE_EQ(runNodeConfig(bus, loop, s_newConfig, error), Atams::PROCESS_COMPLETE);
 
   HARNESS_CHECK_EQ(powerCycleNode(), Atams::ERROR_NONE);
 
@@ -208,7 +210,7 @@ void testConfigWrongCurrentID(const AtamsTestHarness::Mode_t mode)
   AtamsTestHarness::StepLoop loop(router, mode);
   Atams::Error_t             error {Atams::ERROR_NONE};
 
-  Atams::NodeConfig_t config {NEW_CONFIG};
+  Atams::NodeConfig_t config {s_newConfig};
   config.currentNodeID = UNUSED_NODE_ID;
 
   addConnectedTestNode(router, loop);
@@ -240,14 +242,14 @@ void testConfigDenied(const AtamsTestHarness::Mode_t mode)
 
   loop.start();
 
-  HARNESS_CHECK_EQ(runNodeConfig(bus, loop, NEW_CONFIG, error), Atams::PROCESS_ERROR);
+  HARNESS_CHECK_EQ(runNodeConfig(bus, loop, s_newConfig, error), Atams::PROCESS_ERROR);
   HARNESS_CHECK_EQ(error, Atams::ERROR_CONFIGURATION_STATE_DENIED);
 
   checkDefaultConfigVars();
 
   Atams::NodePlatform::setConfigurationAllowed(true);
 
-  HARNESS_CHECK_EQ(runNodeConfig(bus, loop, NEW_CONFIG, error), Atams::PROCESS_COMPLETE);
+  HARNESS_CHECK_EQ(runNodeConfig(bus, loop, s_newConfig, error), Atams::PROCESS_COMPLETE);
   HARNESS_CHECK_EQ(error, Atams::ERROR_NONE);
 
   checkNewConfigVars();
@@ -286,7 +288,7 @@ void testConfigVersionMismatch(const AtamsTestHarness::Mode_t mode)
   {
     HARNESS_REQUIRE(router.setReadValueOverride(nodeDevice, versionVarID, flipFirstValueBit(nodeVarBits[versionVarID])));
 
-    HARNESS_CHECK_EQ(runNodeConfig(bus, loop, NEW_CONFIG, error), Atams::PROCESS_ERROR);
+    HARNESS_CHECK_EQ(runNodeConfig(bus, loop, s_newConfig, error), Atams::PROCESS_ERROR);
     HARNESS_CHECK_EQ(error, Atams::ERROR_ATAMS_VERSION_MISMATCH);
 
     HARNESS_CHECK_EQ(Atams::NodePlatform::getConfigurationEntryCount(), configurationEntryCount);
@@ -295,7 +297,7 @@ void testConfigVersionMismatch(const AtamsTestHarness::Mode_t mode)
     router.clearReadValueOverrides();
   }
 
-  HARNESS_CHECK_EQ(runNodeConfig(bus, loop, NEW_CONFIG, error), Atams::PROCESS_COMPLETE);
+  HARNESS_CHECK_EQ(runNodeConfig(bus, loop, s_newConfig, error), Atams::PROCESS_COMPLETE);
   HARNESS_CHECK_EQ(error, Atams::ERROR_NONE);
 
   checkNewConfigVars();
@@ -364,7 +366,7 @@ static void checkConfigWithNodeReset(const AtamsTestHarness::Mode_t mode, const 
 
   loop.start();
 
-  HARNESS_REQUIRE_EQ(bus.beginSetNodeConfigProcess(NEW_CONFIG), Atams::ERROR_NONE);
+  HARNESS_REQUIRE_EQ(bus.beginSetNodeConfigProcess(s_newConfig), Atams::ERROR_NONE);
 
   const AtamsTestHarness::Deadline deadline(HANG_TIMEOUT_MS);
   Atams::ProcessState_t            state {Atams::PROCESS_IN_PROGRESS};
@@ -438,8 +440,8 @@ void testConfigNodeResetAfterStore(const AtamsTestHarness::Mode_t mode)
 
 /**
  * @brief A write to a config variable outside the configuration state is NACKed: the
- *        update cycle fails with ERROR_CONFIGURATION_STATE_INACTIVE, the write is not
- *        acknowledged, and the Node keeps its config.
+ *        update cycle fails with ERROR_NACK_RECEIVED, the write is not acknowledged, and the
+ *        Node keeps its config.
  */
 void testConfigWriteOutsideConfigState(const AtamsTestHarness::Mode_t mode)
 {
@@ -459,7 +461,7 @@ void testConfigWriteOutsideConfigState(const AtamsTestHarness::Mode_t mode)
   HARNESS_REQUIRE_EQ(hubNode.setWriteUntilAck(BlockUniversal::VAR_NODE_ID, NEW_NODE_ID), Atams::ERROR_NONE);
 
   HARNESS_CHECK_EQ(beginAndFinishUpdateCycle(bus, loop, hubNode, UPDATE_CYCLE_SINGLE_NODE, error), Atams::PROCESS_ERROR);
-  HARNESS_CHECK_EQ(error, Atams::ERROR_CONFIGURATION_STATE_INACTIVE);
+  HARNESS_CHECK_EQ(error, Atams::ERROR_NACK_RECEIVED);
 
   HARNESS_CHECK_EQ(hubNode.isWriteAcked(BlockUniversal::VAR_NODE_ID, ackReceived), Atams::ERROR_NONE);
   HARNESS_CHECK(!ackReceived);
@@ -482,7 +484,7 @@ void testConfigNodeIDLimits(const AtamsTestHarness::Mode_t mode)
   Atams::Node                hubNode;
   AtamsTestHarness::StepLoop loop(router, mode);
   Atams::Error_t             error  {Atams::ERROR_NONE};
-  Atams::NodeConfig_t        config {NEW_CONFIG};
+  Atams::NodeConfig_t        config {s_newConfig};
 
   addConnectedTestNode(router, loop);
 
@@ -534,6 +536,7 @@ void testConfigWriteHubID(const AtamsTestHarness::Mode_t mode)
   HARNESS_REQUIRE_EQ(hubNode.setWriteUntilAck(BlockUniversal::VAR_NODE_ID, Atams::NODE_ID_HUB), Atams::ERROR_NONE);
 
   HARNESS_CHECK_EQ(beginAndFinishUpdateCycle(bus, loop, hubNode, UPDATE_CYCLE_SINGLE_NODE, error), Atams::PROCESS_ERROR);
+  HARNESS_CHECK_EQ(error, Atams::ERROR_NACK_RECEIVED);
   HARNESS_CHECK_EQ(hubNode.isWriteAcked(BlockUniversal::VAR_NODE_ID, ackReceived), Atams::ERROR_NONE);
   HARNESS_CHECK(!ackReceived);
 
@@ -573,6 +576,225 @@ void testConfigStoredHubID(const AtamsTestHarness::Mode_t mode)
   loop.start();
 
   checkBusInitAtNodeID(bus, loop, hubNode, Atams::NODE_ID_UNCONFIGURED);
+
+  loop.stop();
+}
+
+/**
+ * @brief A new bitrate is stored by the config process, but comms keep the old one, including
+ *        when the store restarts them. The Node only uses the new bitrate after a power cycle.
+ */
+void testConfigBitrateAppliedOnInit(const AtamsTestHarness::Mode_t mode)
+{
+  AtamsTestHarness::Router   router;
+  Atams::Bus                 bus(addHubDevice(router));
+  AtamsTestHarness::StepLoop loop(router, mode);
+  Atams::Error_t             error {Atams::ERROR_NONE};
+
+  addConnectedTestNode(router, loop);
+
+  HARNESS_CHECK_EQ(Atams::NodePlatform::getCommsBitrateOption(), Atams::BITRATE_OPTION_0);
+
+  const uint32_t commsStartCount {Atams::NodePlatform::getCommsStartCount()};
+
+  loop.start();
+
+  HARNESS_REQUIRE_EQ(runNodeConfig(bus, loop, s_newConfig, error), Atams::PROCESS_COMPLETE);
+
+  checkNewConfigVars();
+
+  /* The store must have restarted comms, or this would not show the restart kept the old bitrate */
+  HARNESS_CHECK(Atams::NodePlatform::getCommsStartCount() > commsStartCount);
+  HARNESS_CHECK_EQ(Atams::NodePlatform::getCommsBitrateOption(), Atams::BITRATE_OPTION_0);
+
+  HARNESS_CHECK_EQ(powerCycleNode(), Atams::ERROR_NONE);
+
+  HARNESS_CHECK_EQ(Atams::NodePlatform::getCommsBitrateOption(), s_newConfig.bitrateOption);
+
+  loop.stop();
+}
+
+/**
+ * @brief In the configuration state, a write of a bitrate option above the highest is NACKed
+ *        and the Node keeps its config. A write of the highest option is then acknowledged.
+ */
+void testConfigWriteInvalidBitrate(const AtamsTestHarness::Mode_t mode)
+{
+  static constexpr uint8_t HIGHEST_OPTION {static_cast<uint8_t>(Atams::BITRATE_OPTION_9)};
+  static constexpr uint8_t INVALID_OPTION {HIGHEST_OPTION + 1U};
+
+  AtamsTestHarness::Router   router;
+  Atams::Bus                 bus(addHubDevice(router));
+  Atams::Node                hubNode;
+  AtamsTestHarness::StepLoop loop(router, mode);
+  Atams::Error_t             error        {Atams::ERROR_NONE};
+  bool                       ackReceived  {true};
+  uint8_t                    configStatus {Atams::CONFIGURATION_STATUS_INACTIVE};
+
+  addConnectedTestNode(router, loop);
+
+  loop.start();
+
+  checkBusInitAtNodeID(bus, loop, hubNode, BlockUniversal::DEFAULT_NODE_ID);
+
+  HARNESS_REQUIRE_EQ(hubNode.setWriteUntilAck(BlockUniversal::VAR_CONFIGURATION_PASSKEY, Atams::CONFIGURATION_PASSKEY_ACCESS), Atams::ERROR_NONE);
+  HARNESS_REQUIRE_EQ(beginAndFinishUpdateCycle(bus, loop, hubNode, UPDATE_CYCLE_SINGLE_NODE, error), Atams::PROCESS_COMPLETE);
+  HARNESS_REQUIRE_EQ(Atams::getVar(BlockUniversal::VAR_CONFIGURATION_STATUS, configStatus), Atams::ERROR_NONE);
+  HARNESS_REQUIRE_EQ(configStatus, static_cast<uint8_t>(Atams::CONFIGURATION_STATUS_ACTIVE));
+
+  HARNESS_REQUIRE_EQ(hubNode.setWriteUntilAck(BlockUniversal::VAR_BITRATE, INVALID_OPTION), Atams::ERROR_NONE);
+
+  HARNESS_CHECK_EQ(beginAndFinishUpdateCycle(bus, loop, hubNode, UPDATE_CYCLE_SINGLE_NODE, error), Atams::PROCESS_ERROR);
+  HARNESS_CHECK_EQ(error, Atams::ERROR_NACK_RECEIVED);
+  HARNESS_CHECK_EQ(hubNode.isWriteAcked(BlockUniversal::VAR_BITRATE, ackReceived), Atams::ERROR_NONE);
+  HARNESS_CHECK(!ackReceived);
+
+  checkDefaultConfigVars();
+
+  HARNESS_REQUIRE_EQ(hubNode.setWriteUntilAck(BlockUniversal::VAR_BITRATE, HIGHEST_OPTION), Atams::ERROR_NONE);
+
+  HARNESS_CHECK_EQ(beginAndFinishUpdateCycle(bus, loop, hubNode, UPDATE_CYCLE_SINGLE_NODE, error), Atams::PROCESS_COMPLETE);
+  HARNESS_CHECK_EQ(hubNode.isWriteAcked(BlockUniversal::VAR_BITRATE, ackReceived), Atams::ERROR_NONE);
+  HARNESS_CHECK(ackReceived);
+
+  loop.stop();
+}
+
+/**
+ * @brief Cancelling the configuration state puts back a Node ID, bitrate and watchdog period
+ *        that were written but not applied.
+ */
+void testConfigCancelRestoresVars(const AtamsTestHarness::Mode_t mode)
+{
+  AtamsTestHarness::Router   router;
+  Atams::Bus                 bus(addHubDevice(router));
+  Atams::Node                hubNode;
+  Atams::NodeActions         nodeActions;
+  AtamsTestHarness::StepLoop loop(router, mode);
+  Atams::Error_t             error        {Atams::ERROR_NONE};
+  uint8_t                    configStatus {Atams::CONFIGURATION_STATUS_ACTIVE};
+
+  addConnectedTestNode(router, loop);
+
+  loop.start();
+
+  checkBusInitAtNodeID(bus, loop, hubNode, BlockUniversal::DEFAULT_NODE_ID);
+
+  nodeActions.beginConfigStateEntry(hubNode);
+  HARNESS_REQUIRE_EQ(runNodeActionsProcess(bus, loop, hubNode, nodeActions, &Atams::NodeActions::updateConfigStateEntry, error),
+                     Atams::PROCESS_COMPLETE);
+
+  HARNESS_REQUIRE_EQ(hubNode.setWriteUntilAck(BlockUniversal::VAR_NODE_ID,         s_newConfig.newNodeID),                           Atams::ERROR_NONE);
+  HARNESS_REQUIRE_EQ(hubNode.setWriteUntilAck(BlockUniversal::VAR_BITRATE,         static_cast<uint8_t>(s_newConfig.bitrateOption)), Atams::ERROR_NONE);
+  HARNESS_REQUIRE_EQ(hubNode.setWriteUntilAck(BlockUniversal::VAR_WATCHDOG_PERIOD, s_newConfig.watchdogPeriod),                      Atams::ERROR_NONE);
+  HARNESS_REQUIRE_EQ(beginAndFinishUpdateCycle(bus, loop, hubNode, UPDATE_CYCLE_SINGLE_NODE, error), Atams::PROCESS_COMPLETE);
+
+  checkNewConfigVars();
+
+  nodeActions.beginConfigStateExit(hubNode, false, std::nullopt);
+  HARNESS_CHECK_EQ(runNodeActionsProcess(bus, loop, hubNode, nodeActions, &Atams::NodeActions::updateConfigStateExit, error),
+                   Atams::PROCESS_COMPLETE);
+  HARNESS_CHECK_EQ(error, Atams::ERROR_NONE);
+
+  checkDefaultConfigVars();
+
+  HARNESS_CHECK_EQ(Atams::getVar(BlockUniversal::VAR_CONFIGURATION_STATUS, configStatus), Atams::ERROR_NONE);
+  HARNESS_CHECK_EQ(configStatus, static_cast<uint8_t>(Atams::CONFIGURATION_STATUS_INACTIVE));
+
+  loop.stop();
+}
+
+/**
+ * @brief The NodeActions setters each change only their own config variable, and the Hub Node
+ *        follows a new Node ID. After a store and a power cycle the Node keeps all three
+ *        values, uses the new bitrate and answers at its new ID.
+ */
+void testConfigIndividualSetters(const AtamsTestHarness::Mode_t mode)
+{
+  AtamsTestHarness::Router   router;
+  Atams::Bus                 bus(addHubDevice(router));
+  Atams::Node                hubNode;
+  Atams::NodeActions         nodeActions;
+  AtamsTestHarness::StepLoop loop(router, mode);
+  Atams::Error_t             error {Atams::ERROR_NONE};
+
+  addConnectedTestNode(router, loop);
+
+  loop.start();
+
+  checkBusInitAtNodeID(bus, loop, hubNode, BlockUniversal::DEFAULT_NODE_ID);
+
+  nodeActions.beginSetWatchdogPeriod(hubNode, s_newConfig.watchdogPeriod);
+  HARNESS_REQUIRE_EQ(runNodeActionsProcess(bus, loop, hubNode, nodeActions, &Atams::NodeActions::updateSetWatchdogPeriod, error),
+                     Atams::PROCESS_COMPLETE);
+  HARNESS_CHECK_EQ(error, Atams::ERROR_NONE);
+  checkNodeConfigVars(BlockUniversal::DEFAULT_NODE_ID, BlockUniversal::DEFAULT_BITRATE, s_newConfig.watchdogPeriod);
+
+  HARNESS_REQUIRE_EQ(nodeActions.beginSetNodeID(hubNode, s_newConfig.newNodeID), Atams::ERROR_NONE);
+  HARNESS_REQUIRE_EQ(runNodeActionsProcess(bus, loop, hubNode, nodeActions, &Atams::NodeActions::updateSetNodeID, error),
+                     Atams::PROCESS_COMPLETE);
+  HARNESS_CHECK_EQ(error, Atams::ERROR_NONE);
+  HARNESS_CHECK_EQ(hubNode.getNodeID(), s_newConfig.newNodeID);
+  checkNodeConfigVars(s_newConfig.newNodeID, BlockUniversal::DEFAULT_BITRATE, s_newConfig.watchdogPeriod);
+
+  HARNESS_REQUIRE_EQ(nodeActions.beginSetBitrate(hubNode, s_newConfig.bitrateOption), Atams::ERROR_NONE);
+  HARNESS_REQUIRE_EQ(runNodeActionsProcess(bus, loop, hubNode, nodeActions, &Atams::NodeActions::updateSetBitrate, error),
+                     Atams::PROCESS_COMPLETE);
+  HARNESS_CHECK_EQ(error, Atams::ERROR_NONE);
+  HARNESS_CHECK_EQ(hubNode.getNodeID(), s_newConfig.newNodeID);
+  checkNewConfigVars();
+
+  nodeActions.beginStorageProcess(hubNode);
+  HARNESS_REQUIRE_EQ(runNodeActionsProcess(bus, loop, hubNode, nodeActions, &Atams::NodeActions::updateStoreAll, error),
+                     Atams::PROCESS_COMPLETE);
+  HARNESS_CHECK_EQ(error, Atams::ERROR_NONE);
+
+  HARNESS_CHECK_EQ(Atams::NodePlatform::getCommsBitrateOption(), Atams::BITRATE_OPTION_0);
+
+  HARNESS_CHECK_EQ(powerCycleNode(), Atams::ERROR_NONE);
+
+  checkNewConfigVars();
+  HARNESS_CHECK_EQ(Atams::NodePlatform::getCommsBitrateOption(), s_newConfig.bitrateOption);
+
+  HARNESS_CHECK_EQ(runBusInit(bus, loop, error), Atams::PROCESS_COMPLETE);
+  HARNESS_CHECK_EQ(error, Atams::ERROR_NONE);
+
+  loop.stop();
+}
+
+/**
+ * @brief A NodeActions setter fails when the Node refuses the configuration state, the Node
+ *        keeps its config, and a later setter succeeds once the Node allows it.
+ */
+void testConfigIndividualSetterDenied(const AtamsTestHarness::Mode_t mode)
+{
+  AtamsTestHarness::Router   router;
+  Atams::Bus                 bus(addHubDevice(router));
+  Atams::Node                hubNode;
+  Atams::NodeActions         nodeActions;
+  AtamsTestHarness::StepLoop loop(router, mode);
+  Atams::Error_t             error {Atams::ERROR_NONE};
+
+  addConnectedTestNode(router, loop);
+
+  loop.start();
+
+  checkBusInitAtNodeID(bus, loop, hubNode, BlockUniversal::DEFAULT_NODE_ID);
+
+  Atams::NodePlatform::setConfigurationAllowed(false);
+
+  HARNESS_REQUIRE_EQ(nodeActions.beginSetBitrate(hubNode, s_newConfig.bitrateOption), Atams::ERROR_NONE);
+  HARNESS_CHECK_EQ(runNodeActionsProcess(bus, loop, hubNode, nodeActions, &Atams::NodeActions::updateSetBitrate, error),
+                   Atams::PROCESS_ERROR);
+  HARNESS_CHECK_EQ(error, Atams::ERROR_CONFIGURATION_STATE_DENIED);
+  checkDefaultConfigVars();
+
+  Atams::NodePlatform::setConfigurationAllowed(true);
+
+  HARNESS_REQUIRE_EQ(nodeActions.beginSetBitrate(hubNode, s_newConfig.bitrateOption), Atams::ERROR_NONE);
+  HARNESS_CHECK_EQ(runNodeActionsProcess(bus, loop, hubNode, nodeActions, &Atams::NodeActions::updateSetBitrate, error),
+                   Atams::PROCESS_COMPLETE);
+  HARNESS_CHECK_EQ(error, Atams::ERROR_NONE);
 
   loop.stop();
 }

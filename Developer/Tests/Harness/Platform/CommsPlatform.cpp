@@ -153,6 +153,10 @@ static std::atomic<bool>                 s_configurationAllowed {true};
 /* Every allowed entry to the configuration state in this test, so tests can check none happened */
 static std::atomic<uint32_t>             s_configurationEntryCount {0U};
 
+/* The router has no bitrates, so the option comms were last started with is only recorded */
+static std::atomic<Atams::BitrateOption_t> s_commsBitrateOption {Atams::BITRATE_OPTION_0};
+static std::atomic<uint32_t>               s_commsStartCount    {0U};
+
 static std::atomic<ResetBehaviour_t>     s_resetBehaviour {RESET_REBOOTS};
 static std::atomic<uint32_t>             s_resetCount     {0U};
 static std::atomic<bool>                 s_resetRequested {false};
@@ -343,8 +347,11 @@ void releaseVarStorageLock(void)
   s_varStorageMutex.unlock();
 }
 
-bool startComms(CommsReceiveCallback_t receiveCallback)
+bool startComms(CommsReceiveCallback_t receiveCallback, const Atams::BitrateOption_t bitrateOption)
 {
+  s_commsBitrateOption.store(bitrateOption);
+  s_commsStartCount++;
+
   return (s_commsPeripheral.startComms(receiveCallback));
 }
 
@@ -514,14 +521,6 @@ void exitConfigurationState(void)
 }
 
 /**
- * @brief The router has no bitrates yet, so there is nothing to change.
- */
-void setBitrate(const Atams::BitrateOption_t bitrateOption)
-{
-  static_cast<void>(bitrateOption);
-}
-
-/**
  * @brief Acts as set by setResetBehaviour(). A hardware reset stops reception and any
  *        transmission part way, so bytes not yet on the bus are never sent. NVM and the
  *        router attachment are kept.
@@ -572,6 +571,22 @@ void setConfigurationAllowed(const bool allowed)
 uint32_t getConfigurationEntryCount(void)
 {
   return (s_configurationEntryCount.load());
+}
+
+/**
+ * @return The bitrate option passed to the last startComms() call.
+ */
+Atams::BitrateOption_t getCommsBitrateOption(void)
+{
+  return (s_commsBitrateOption.load());
+}
+
+/**
+ * @return The number of times startComms() has been called in this test.
+ */
+uint32_t getCommsStartCount(void)
+{
+  return (s_commsStartCount.load());
 }
 
 /**
@@ -643,6 +658,9 @@ void resetForNextTest(void)
 
   s_configurationAllowed.store(true);
   s_configurationEntryCount.store(0U);
+
+  s_commsBitrateOption.store(Atams::BITRATE_OPTION_0);
+  s_commsStartCount.store(0U);
 
   s_resetBehaviour.store(RESET_REBOOTS);
   s_resetCount.store(0U);

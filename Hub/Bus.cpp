@@ -781,6 +781,7 @@ uint32_t Bus::getRxOverflowCount(void)
  * @retval @c ERROR_NONE                     Configuration process started successfully.
  * @retval @c ERROR_PROCESS_IN_PROGRESS      A Bus process (initialisation, configuration or update cycle) is currently in progress; try again when the Bus is idle.
  * @retval @c ERROR_NODE_ID_INVALID          The current or new Node ID is @c NODE_ID_HUB, which a Node can never use.
+ * @retval @c ERROR_BITRATE_OPTION_INVALID   The bitrate option is above @c BITRATE_OPTION_9.
  * @retval @c ERROR_PLATFORM                 Failed to start data reception on the platform bus peripheral.
  */
 Atams::Error_t Bus::beginSetNodeConfigProcess(const Atams::NodeConfig_t &userConfig)
@@ -794,6 +795,11 @@ Atams::Error_t Bus::beginSetNodeConfigProcess(const Atams::NodeConfig_t &userCon
       (userConfig.newNodeID     == Atams::NODE_ID_HUB) )
   {
     return (Atams::ERROR_NODE_ID_INVALID); /* Early Return */
+  }
+
+  if (userConfig.bitrateOption > Atams::BITRATE_OPTION_9)
+  {
+    return (Atams::ERROR_BITRATE_OPTION_INVALID); /* Early Return */
   }
 
   if (BusPeripheral::startComms() == false)

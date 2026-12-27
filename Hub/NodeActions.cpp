@@ -91,15 +91,25 @@ Atams::Error_t NodeActions::beginSetNodeID(Node &node, const uint8_t nodeID)
   return (Atams::ERROR_NONE);
 }
 
-void NodeActions::beginSetBitrate(Node &node, const Atams::BitrateOption_t bitrateOption)
+Atams::Error_t NodeActions::beginSetBitrate(Node &node, const Atams::BitrateOption_t bitrateOption)
 {
   if (setConfigVarProcess_.getProcessState() == Atams::PROCESS_IN_PROGRESS)
   {
-    return; /* Early Return */
+    return (Atams::ERROR_PROCESS_IN_PROGRESS); /* Early Return */
+  }
+
+  setConfigVarProcess_.resetAndAssignNode(node);
+
+  if (bitrateOption > Atams::BITRATE_OPTION_9)
+  {
+    /* Also fails the process, so updateSetBitrate() can't report the previous process's result */
+    setConfigVarProcess_.terminate(Atams::ERROR_BITRATE_OPTION_INVALID);
+    return (Atams::ERROR_BITRATE_OPTION_INVALID); /* Early Return */
   }
 
   bitrateOptionToSet_ = bitrateOption;
-  setConfigVarProcess_.resetAndAssignNode(node);
+
+  return (Atams::ERROR_NONE);
 }
 
 void NodeActions::beginSetWatchdogPeriod(Node &node, const uint32_t watchdogPeriod)
@@ -128,6 +138,12 @@ Atams::Error_t NodeActions::beginSetNodeConfig(Node &node, const Atams::NodeConf
     /* Also fails the process, so updateSetNodeConfig() can't report the previous process's result */
     setMultiConfigProcess_.terminate(Atams::ERROR_NODE_ID_INVALID);
     return (Atams::ERROR_NODE_ID_INVALID); /* Early Return */
+  }
+
+  if (userConfig.bitrateOption > Atams::BITRATE_OPTION_9)
+  {
+    setMultiConfigProcess_.terminate(Atams::ERROR_BITRATE_OPTION_INVALID);
+    return (Atams::ERROR_BITRATE_OPTION_INVALID); /* Early Return */
   }
 
   nodeConfigToSet_  = userConfig;

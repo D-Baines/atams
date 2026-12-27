@@ -9,8 +9,9 @@
   * @details Defines the UniversalBlockManager class, which manages the Atams Node
   *          Universal Data Block. Handles configuration state entry and exit,
   *          validates passcodes for processes such as store, restore, and reset, and
-  *          applies universal configuration variables (node ID, bitrate, watchdog
-  *          period) when the configuration state is exited with changes applied.
+  *          applies universal configuration variables (node ID, watchdog period) when
+  *          the configuration state is exited with changes applied. A new bitrate is
+  *          only used once the Comms Core is next initialised.
   *
   * @version v1.0
   ******************************************************************************
@@ -104,6 +105,8 @@ class UniversalBlockManager
   void processRead(const Atams::VarID_t varID);
 
   uint8_t getLocalNodeID(void);
+
+  Atams::BitrateOption_t getBitrateOption(void);
 
   void notifyStorageProcessComplete(const Atams::Error_t processStatus);
 

@@ -141,7 +141,7 @@ void acquireVarStorageLock(void);
 
 void releaseVarStorageLock(void);
 
-bool startComms(CommsReceiveCallback_t receiveCallback);
+bool startComms(CommsReceiveCallback_t receiveCallback, const Atams::BitrateOption_t bitrateOption);
 
 void stopComms(void);
 
@@ -168,8 +168,6 @@ bool writeToNVM(const uint32_t writeIndex, const uint8_t (&nvmUnit)[NodePlatform
 bool enterConfigurationState(void);
 
 void exitConfigurationState(void);
-
-void setBitrate(const Atams::BitrateOption_t bitrateOption);
 
 void resetNode(void);
 

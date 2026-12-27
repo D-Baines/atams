@@ -417,6 +417,41 @@ Atams::ProcessState_t beginAndFinishUpdateCycle(Atams::Bus                  &bus
 }
 
 /**
+ * @brief  Run a NodeActions process, already begun, as the GUI does: one update per
+ *         completed update cycle, until it is no longer in progress. Cycle errors are left
+ *         to the process, which expects missed responses (e.g. during a store). The process
+ *         clears the Hub Node's Universal var requests when it ends.
+ *
+ * @param[out] error The process error, as the update function reports it.
+ *
+ * @return The final process state.
+ */
+Atams::ProcessState_t runNodeActionsProcess(Atams::Bus                 &bus,
+                                            AtamsTestHarness::StepLoop &loop,
+                                            Atams::Node                &hubNode,
+                                            Atams::NodeActions         &nodeActions,
+                                            const NodeActionsUpdate_t   updateFunction,
+                                            Atams::Error_t             &error)
+{
+  const AtamsTestHarness::Deadline deadline(HANG_TIMEOUT_MS);
+
+  for (;;)
+  {
+    const Atams::ProcessState_t state {(nodeActions.*updateFunction)(error)};
+
+    if (state != Atams::PROCESS_IN_PROGRESS) return (state); /* Early Return */
+
+    if (deadline.expired()) HARNESS_FAIL("runNodeActionsProcess() timed out");
+
+    Atams::Error_t cycleError {Atams::ERROR_NONE};
+
+    HARNESS_REQUIRE_EQ(beginAndFinishUpdateCycle(bus, loop, hubNode, UPDATE_CYCLE_ASYNC, cycleError), Atams::PROCESS_COMPLETE);
+
+    static_cast<void>(bus.processResponseBuffers());
+  }
+}
+
+/**
  * @brief Name of an update cycle function, for failure messages.
  */
 const char * getUpdateCycleFunctionName(const UpdateCycleFunction_t cycleFunction)

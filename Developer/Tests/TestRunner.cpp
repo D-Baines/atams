@@ -80,6 +80,7 @@ void testHubBusInitInProgress(const AtamsTestHarness::Mode_t mode);
 void testHubBusConfigInProgress(const AtamsTestHarness::Mode_t mode);
 void testHubBusConfigHubID(const AtamsTestHarness::Mode_t mode);
 void testHubNodeActionsHubID(const AtamsTestHarness::Mode_t mode);
+void testHubInvalidBitrate(const AtamsTestHarness::Mode_t mode);
 
 /* NodeLibraryTests.cpp */
 void testNodeInit(const AtamsTestHarness::Mode_t mode);
@@ -124,6 +125,11 @@ void testConfigWriteOutsideConfigState(const AtamsTestHarness::Mode_t mode);
 void testConfigNodeIDLimits(const AtamsTestHarness::Mode_t mode);
 void testConfigWriteHubID(const AtamsTestHarness::Mode_t mode);
 void testConfigStoredHubID(const AtamsTestHarness::Mode_t mode);
+void testConfigBitrateAppliedOnInit(const AtamsTestHarness::Mode_t mode);
+void testConfigWriteInvalidBitrate(const AtamsTestHarness::Mode_t mode);
+void testConfigCancelRestoresVars(const AtamsTestHarness::Mode_t mode);
+void testConfigIndividualSetters(const AtamsTestHarness::Mode_t mode);
+void testConfigIndividualSetterDenied(const AtamsTestHarness::Mode_t mode);
 
 /* WatchdogTests.cpp */
 void testWatchdogDisabled(const AtamsTestHarness::Mode_t mode);
@@ -201,6 +207,7 @@ static int32_t runTests(void)
   runTest("HubBusConfigInProgress", &testHubBusConfigInProgress, MODE_POLLING);
   runTest("HubBusConfigHubID",      &testHubBusConfigHubID,      MODE_POLLING);
   runTest("HubNodeActionsHubID",    &testHubNodeActionsHubID,    MODE_POLLING);
+  runTest("HubInvalidBitrate",      &testHubInvalidBitrate,      MODE_POLLING);
 
   /* Node library, no bus traffic */
   runTest("NodeInit",          &testNodeInit,          MODE_POLLING);
@@ -245,6 +252,11 @@ static int32_t runTests(void)
   runTest("ConfigNodeIDLimits",            &testConfigNodeIDLimits,            MODE_POLLING);
   runTest("ConfigWriteHubID",              &testConfigWriteHubID,              MODE_POLLING);
   runTest("ConfigStoredHubID",             &testConfigStoredHubID,             MODE_POLLING);
+  runTest("ConfigBitrateAppliedOnInit",    &testConfigBitrateAppliedOnInit,    MODE_POLLING);
+  runTest("ConfigWriteInvalidBitrate",     &testConfigWriteInvalidBitrate,     MODE_POLLING);
+  runTest("ConfigCancelRestoresVars",      &testConfigCancelRestoresVars,      MODE_POLLING);
+  runTest("ConfigIndividualSetters",       &testConfigIndividualSetters,       MODE_POLLING);
+  runTest("ConfigIndividualSetterDenied",  &testConfigIndividualSetterDenied,  MODE_POLLING);
 
   /* Node watchdog, one Node */
   runTest("WatchdogDisabled",                &testWatchdogDisabled,                MODE_POLLING);

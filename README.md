@@ -565,6 +565,9 @@ The Node library is written to maximise compatibility with different user applic
 - **Node ID When Transmitting:**
 
   `transmitBuffer()` in `CommsPlatform.cpp` is given the Node's current ID, for use as the CAN ID on CAN FD / CAN XL (see [Communications Hardware Requirements](#communications-hardware-requirements)). Other hardware can ignore it, as the packet already contains the Node ID.
+- **Bitrate Options:**
+
+  `startComms()` in `CommsPlatform.cpp` is given the Bitrate Option to start the comms peripherals with. The option is only read from the Node's variables during initialisation, so a new option set by the Hub is used after the next reset. Every option must give a valid bitrate, so unused options should use the same bitrate as `BITRATE_OPTION_0`, the default. The library NACKs any write above `BITRATE_OPTION_9`.
 - **Platform Reception Methods:**
 
   Atams packets are compatible with polling, character delimited, or idle line reception methods. If a user wants to use character delimited reception methods - the delimiter should be set to hex `0x00`.
@@ -851,6 +854,8 @@ The Node configuration includes the unique Node ID used for Node addressing duri
 - **Bitrate Option:**
 
 How the Bitrate Option affects the Node's hardware peripheral bitrate is defined by the developer of the Node device in the Node library platform setup. All Node's on the same bus must have the same hardware peripheral bitrate as a result of setting each of the Node's Bitrate Options.
+
+A new Bitrate Option is stored by the configuration process, but the Node keeps using its current bitrate until it is next reset. To change the bitrate of a whole bus, configure every Node at the current bitrate, power cycle all of the Nodes together, then change the Hub to the new bitrate. Avoid resetting Nodes one at a time, as Nodes at different bitrates can disrupt each other on the same bus.
 
 - **Watchdog Period:**
 
@@ -1607,10 +1612,10 @@ Include the following header to use `NodeActions`:
   | Change Bitrate         | `beginSetBitrate(node, bitrateOption)`   | `updateSetBitrate(error)`        |
   | Change Watchdog Period | `beginSetWatchdogPeriod(node, periodMs)` | `updateSetWatchdogPeriod(error)` |
 
-  `beginSetNodeID` returns `ERROR_NODE_ID_INVALID` if the new ID is 0 (`NODE_ID_HUB`), and `ERROR_PROCESS_IN_PROGRESS` if a previous change has not finished.
+  `beginSetNodeID` returns `ERROR_NODE_ID_INVALID` if the new ID is 0 (`NODE_ID_HUB`), and `beginSetBitrate` returns `ERROR_BITRATE_OPTION_INVALID` if the option is above `BITRATE_OPTION_9`. Both return `ERROR_PROCESS_IN_PROGRESS` if a previous change has not finished.
 
 > [!NOTE]
-> Configuration changes are written to non-volatile memory on the Node and persist between power cycles. If the Node ID is changed, the Node class instance must be updated to match using `Node::setNodeID`, and the Bus Initialisation Process should be re-run.
+> These setters do not write to non-volatile memory, so run `updateStoreAll` afterwards to keep a change between power cycles. A new Node ID or watchdog period is used straight away, and `updateSetNodeID` also updates the Node class instance to match. A new bitrate is only used after the Node is next reset, so it has no effect unless it is stored first.
 
 ### Platform Setup
 

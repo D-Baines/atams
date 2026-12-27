@@ -35,6 +35,7 @@
 #include "Harness/StepLoop.hpp"
 #include "Hub/Bus.hpp"
 #include "Hub/Node.hpp"
+#include "Hub/NodeActions.hpp"
 
 /*************************************************************************************/
 /* NAMESPACE                                                                         */
@@ -48,6 +49,9 @@ namespace AtamsTests {
 
 /** @brief Router device of each Node added by addTestNodes(), by Node index */
 typedef std::vector<AtamsTestHarness::DeviceID_t> TestNodeDevices_t;
+
+/** @brief A NodeActions update function, run once per completed update cycle */
+typedef Atams::ProcessState_t (Atams::NodeActions::*NodeActionsUpdate_t)(Atams::Error_t &error);
 
 /** @brief Hub update cycle run functions. The blocking versions need threaded mode, as in
  *         polling mode nothing would update the Nodes while the Hub blocks */
@@ -115,6 +119,13 @@ Atams::ProcessState_t beginAndFinishUpdateCycle(Atams::Bus                  &bus
                                                 Atams::Node                 &hubNode,
                                                 const UpdateCycleFunction_t  cycleFunction,
                                                 Atams::Error_t              &error);
+
+Atams::ProcessState_t runNodeActionsProcess(Atams::Bus                 &bus,
+                                            AtamsTestHarness::StepLoop &loop,
+                                            Atams::Node                &hubNode,
+                                            Atams::NodeActions         &nodeActions,
+                                            const NodeActionsUpdate_t   updateFunction,
+                                            Atams::Error_t             &error);
 
 const char * getUpdateCycleFunctionName(const UpdateCycleFunction_t cycleFunction);
 

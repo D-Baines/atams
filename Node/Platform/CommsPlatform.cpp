@@ -136,14 +136,19 @@ void releaseVarStorageLock(void)
  *
  * @param   receiveCallback Function pointer to the function to be called when new bytes
  *                          are ready to be passed to Atams.
+ * @param   bitrateOption   User defined bitrate option to start all peripherals with. Every option must
+ *                          give a valid bitrate, so unused options should use the same bitrate as
+ *                          @c BITRATE_OPTION_0, the default. A new option set by a Hub is only passed
+ *                          here once the Node is next initialised.
  *
  * @see     CommsPlatform.hpp -> PUBLIC TYPEDEFS -> CommsReceiveCallback_t
  *
  * @note    ATAMS PLATFORM REQUIREMENT - ALL
  */
-bool startComms(CommsReceiveCallback_t receiveCallback)
+bool startComms(CommsReceiveCallback_t receiveCallback, const Atams::BitrateOption_t bitrateOption)
 {
   static_cast<void>(receiveCallback);
+  static_cast<void>(bitrateOption);
 
   return (false);
 }
@@ -419,21 +424,6 @@ bool enterConfigurationState(void)
 void exitConfigurationState(void)
 {
 
-}
-
-/**
- * @brief   Set the bitrate for all communications peripherals.
- *
- * @details Function will be called when an Atams Hub device requests a bitrate change
- *          through the configuration state.
- *
- * @param   bitrateOption User defined bitrate option to be asserted.
- *
- * @note    ATAMS PLATFORM REQUIREMENT - ALL
- */
-void setBitrate(const Atams::BitrateOption_t bitrateOption)
-{
-  static_cast<void>(bitrateOption);
 }
 
 /**

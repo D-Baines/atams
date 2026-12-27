@@ -329,6 +329,47 @@ void testHubNodeActionsHubID(const AtamsTestHarness::Mode_t mode)
   HARNESS_CHECK_EQ(nodeActions.beginSetNodeConfig(node, config), Atams::ERROR_PROCESS_IN_PROGRESS);
 }
 
+/**
+ * @brief The Node config process and NodeActions refuse a bitrate option above the highest,
+ *        and the NodeActions update functions then report the same error. The highest option
+ *        can still be set afterwards.
+ */
+void testHubInvalidBitrate(const AtamsTestHarness::Mode_t mode)
+{
+  static constexpr Atams::BitrateOption_t invalidOption {static_cast<Atams::BitrateOption_t>(Atams::BITRATE_OPTION_9 + 1U)};
+
+  static_cast<void>(mode);
+
+  AtamsTestHarness::Router router;
+  Atams::Bus               bus(addHubDevice(router));
+  Atams::NodeActions       nodeActions;
+  Atams::Node              node(1U);
+  Atams::NodeConfig_t      config {s_nodeConfig};
+  Atams::Error_t           error  {Atams::ERROR_NONE};
+
+  HARNESS_REQUIRE_EQ(node.init(Atams::MapTest::hubMemoryMap), Atams::ERROR_NONE);
+
+  config.bitrateOption = invalidOption;
+  HARNESS_CHECK_EQ(bus.beginSetNodeConfigProcess(config), Atams::ERROR_BITRATE_OPTION_INVALID);
+
+  HARNESS_CHECK_EQ(nodeActions.beginSetNodeConfig(node, config), Atams::ERROR_BITRATE_OPTION_INVALID);
+  HARNESS_CHECK_EQ(nodeActions.updateSetNodeConfig(error),       Atams::PROCESS_ERROR);
+  HARNESS_CHECK_EQ(error,                                        Atams::ERROR_BITRATE_OPTION_INVALID);
+
+  HARNESS_CHECK_EQ(nodeActions.beginSetBitrate(node, invalidOption), Atams::ERROR_BITRATE_OPTION_INVALID);
+  HARNESS_CHECK_EQ(nodeActions.updateSetBitrate(error),              Atams::PROCESS_ERROR);
+  HARNESS_CHECK_EQ(error,                                            Atams::ERROR_BITRATE_OPTION_INVALID);
+
+  HARNESS_CHECK_EQ(nodeActions.beginSetBitrate(node, Atams::BITRATE_OPTION_9), Atams::ERROR_NONE);
+  HARNESS_CHECK_EQ(nodeActions.beginSetBitrate(node, Atams::BITRATE_OPTION_9), Atams::ERROR_PROCESS_IN_PROGRESS);
+
+  nodeActions.abort(Atams::ERROR_PLATFORM);
+
+  config.bitrateOption = Atams::BITRATE_OPTION_9;
+  HARNESS_CHECK_EQ(nodeActions.beginSetNodeConfig(node, config), Atams::ERROR_NONE);
+  HARNESS_CHECK_EQ(bus.beginSetNodeConfigProcess(config),        Atams::ERROR_NONE);
+}
+
 } /* End Namespace - AtamsTests */
 
 /**

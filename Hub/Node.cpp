@@ -1392,7 +1392,7 @@ bool Node::processDatagramNack(const DatagramHeader_t datagramHeader, uint16_t &
   if (datagramHeader.varID < BlockUniversal::NUMBER_OF_VARS)
   {
     /* A NACK means the Node was not in the configuration state while it handled the packet that was sent, or the packet *
-     * set VAR_NODE_ID to NODE_ID_HUB. The Hub's own processes refuse that ID, so the first cause is reported. It holds  *
+     * set VAR_NODE_ID to NODE_ID_HUB or VAR_BITRATE above BITRATE_OPTION_9. It doesn't say which. The write was refused *
      * whether or not the request has changed since, so the error is reported even when the response is stale.           */
     bool responseCurrent {true};
 
@@ -1400,7 +1400,7 @@ bool Node::processDatagramNack(const DatagramHeader_t datagramHeader, uint16_t &
 
     if (error == Atams::ERROR_NONE)
     {
-      error               = Atams::ERROR_CONFIGURATION_STATE_INACTIVE;
+      error               = Atams::ERROR_NACK_RECEIVED;
       datagramStartIndex += DATAGRAM_SIZE_HEADER;
     }
   }

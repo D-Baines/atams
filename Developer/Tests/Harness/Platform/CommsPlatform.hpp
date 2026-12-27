@@ -116,7 +116,7 @@ void acquireVarStorageLock(void);
 
 void releaseVarStorageLock(void);
 
-bool startComms(CommsReceiveCallback_t receiveCallback);
+bool startComms(CommsReceiveCallback_t receiveCallback, const Atams::BitrateOption_t bitrateOption);
 
 void stopComms(void);
 
@@ -144,8 +144,6 @@ bool enterConfigurationState(void);
 
 void exitConfigurationState(void);
 
-void setBitrate(const Atams::BitrateOption_t bitrateOption);
-
 void resetNode(void);
 
 /*************************************************************************************/
@@ -157,6 +155,10 @@ void attachToRouter(AtamsTestHarness::Router &router, const AtamsTestHarness::De
 void setConfigurationAllowed(const bool allowed);
 
 uint32_t getConfigurationEntryCount(void);
+
+Atams::BitrateOption_t getCommsBitrateOption(void);
+
+uint32_t getCommsStartCount(void);
 
 void setResetBehaviour(const ResetBehaviour_t behaviour);
 

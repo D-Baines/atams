@@ -56,18 +56,8 @@ namespace AtamsTests {
 namespace BlockUniversal = Atams::BlockUniversal;
 
 /*************************************************************************************/
-/* PRIVATE TYPEDEFS                                                                  */
-/*************************************************************************************/
-
-/** @brief A NodeActions update function, run once per completed update cycle */
-typedef Atams::ProcessState_t (Atams::NodeActions::*NodeActionsUpdate_t)(Atams::Error_t &error);
-
-/*************************************************************************************/
 /* PRIVATE CONSTANTS                                                                 */
 /*************************************************************************************/
-
-/* Only stops a hung NodeActions process */
-static constexpr uint32_t HANG_TIMEOUT_MS {10000U};
 
 static constexpr uint8_t WATCHDOG_NODE_ID {FIRST_TEST_NODE_ID};
 
@@ -214,40 +204,6 @@ static void checkFaultTripsAfterPeriod(Atams::Bus                 &bus,
 }
 
 /**
- * @brief  Run a NodeActions process, already begun, as the GUI does: one update per
- *         completed update cycle, until it is no longer in progress. Cycle errors are left
- *         to the process, which expects missed responses (e.g. during a store).
- *
- * @param[out] error The process error, as the update function reports it.
- *
- * @return The final process state.
- */
-static Atams::ProcessState_t runNodeActionsProcess(Atams::Bus                 &bus,
-                                                   AtamsTestHarness::StepLoop &loop,
-                                                   Atams::Node                &hubNode,
-                                                   Atams::NodeActions         &nodeActions,
-                                                   const NodeActionsUpdate_t   updateFunction,
-                                                   Atams::Error_t             &error)
-{
-  const AtamsTestHarness::Deadline deadline(HANG_TIMEOUT_MS);
-
-  for (;;)
-  {
-    const Atams::ProcessState_t state {(nodeActions.*updateFunction)(error)};
-
-    if (state != Atams::PROCESS_IN_PROGRESS)
-    {
-      startFaultReadStream(hubNode);
-      return (state); /* Early Return */
-    }
-
-    if (deadline.expired()) HARNESS_FAIL("runNodeActionsProcess() timed out");
-
-    static_cast<void>(runCycle(bus, loop, hubNode));
-  }
-}
-
-/**
  * @brief Clear the watchdog fault with the NodeActions process, and check the process
  *        completes and the Node's fault is inactive.
  */
@@ -263,6 +219,8 @@ static void checkClearWatchdogFault(Atams::Bus                 &bus,
   HARNESS_CHECK_EQ(runNodeActionsProcess(bus, loop, hubNode, nodeActions, &Atams::NodeActions::updateClearWatchdogFault, error),
                    Atams::PROCESS_COMPLETE);
   HARNESS_CHECK_EQ(error, Atams::ERROR_NONE);
+
+  startFaultReadStream(hubNode);
 
   HARNESS_CHECK(!Atams::getWatchdogFault());
 }
@@ -466,6 +424,8 @@ void testWatchdogStoreDoesNotTrip(const AtamsTestHarness::Mode_t mode)
   HARNESS_CHECK_EQ(runNodeActionsProcess(bus, loop, hubNode, nodeActions, &Atams::NodeActions::updateStoreAll, error),
                    Atams::PROCESS_COMPLETE);
   HARNESS_CHECK_EQ(error, Atams::ERROR_NONE);
+
+  startFaultReadStream(hubNode);
 
   HARNESS_CHECK(!Atams::getWatchdogFault());
   HARNESS_CHECK_EQ(runFeedingCycle(bus, loop, hubNode), FAULT_INACTIVE);

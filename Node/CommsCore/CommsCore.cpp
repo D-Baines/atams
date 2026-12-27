@@ -127,6 +127,7 @@ static uint16_t         s_validVarCount         {0U};
 static NodeCommsState_t s_nodeCommsState        {NODE_STATE_UNINITIALISED};
 static bool             s_appCoreInitRequired   {true};
 static bool             s_packetTakenLastUpdate {false}; /* updateCommsBlocking() skips its wait after taking a packet */
+static BitrateOption_t  s_activeBitrateOption   {BITRATE_OPTION_0};
 
 static ChannelSyncPacket s_commsChannelSyncPackets[NodePlatform::NUMBER_OF_COMMS_PERIPHERALS];
 static ChannelResponse   s_commsChannelResponses[NodePlatform::NUMBER_OF_COMMS_PERIPHERALS];
@@ -161,6 +162,7 @@ static void resetCommsState(void)
 {
   s_nodeCommsState        = Atams::NODE_STATE_UNINITIALISED;
   s_packetTakenLastUpdate = false;
+  s_activeBitrateOption   = Atams::BITRATE_OPTION_0;
 
   for (CircularBuffer &circularBuffer : s_circularBuffers)
   {
@@ -1240,9 +1242,11 @@ Atams::Error_t initCommsCore(const MemoryMap_t &memoryMap, Atams::Error_t &nvmEr
   {
     initCommsBuffers();
 
-    error = (NodePlatform::startComms(receiveCallback) == false) ?
-            Atams::ERROR_PLATFORM                              :
-            Atams::ERROR_NONE                                  ;
+    s_activeBitrateOption = s_uniBlockManager.getBitrateOption();
+
+    error = (NodePlatform::startComms(receiveCallback, s_activeBitrateOption) == false) ?
+            Atams::ERROR_PLATFORM                                                     :
+            Atams::ERROR_NONE                                                         ;
   }
 
   if (!error)
@@ -1359,7 +1363,7 @@ void updateCommsPolling(void)
       break;
 
     case Atams::NODE_STATE_RESTART_COMMS:
-      if (NodePlatform::startComms(receiveCallback))
+      if (NodePlatform::startComms(receiveCallback, s_activeBitrateOption))
       {
         s_watchdogHandler.feed();
         s_nodeCommsState = Atams::NODE_STATE_ACTIVE;
@@ -1426,7 +1430,7 @@ void updateCommsBlocking(void)
       break;
 
     case Atams::NODE_STATE_RESTART_COMMS:
-      if (NodePlatform::startComms(receiveCallback))
+      if (NodePlatform::startComms(receiveCallback, s_activeBitrateOption))
       {
         s_watchdogHandler.feed();
         s_nodeCommsState = Atams::NODE_STATE_ACTIVE;

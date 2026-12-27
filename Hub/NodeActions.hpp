@@ -81,7 +81,7 @@ class NodeActions
 
   Atams::Error_t beginSetNodeID(Node &node, const uint8_t nodeID);
 
-  void beginSetBitrate(Node &node, const Atams::BitrateOption_t bitrateOption);
+  Atams::Error_t beginSetBitrate(Node &node, const Atams::BitrateOption_t bitrateOption);
 
   void beginSetWatchdogPeriod(Node &node, const uint32_t watchdogPeriod);
 

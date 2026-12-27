@@ -149,8 +149,6 @@ Atams::Error_t UniversalBlockManager::applyUniversalConfiguration(void)
     error |= static_cast<uint16_t>(Atams::setVar(BlockUniversal::VAR_NODE_ID, localNodeID_));
   }
 
-  NodePlatform::setBitrate(static_cast<Atams::BitrateOption_t>(bitrateOption_));
-
   watchdogHandler_.setWatchdogPeriod(watchdogPeriod);
 
   return (error == Atams::ERROR_NONE ?
@@ -189,6 +187,13 @@ bool UniversalBlockManager::checkWriteAccess(const Atams::VarID_t varID, const u
     return (false); /* Early Return */
   }
 
+  /* VAR_BITRATE is a single byte */
+  if ((varID               == BlockUniversal::VAR_BITRATE) &&
+      (datagramPayload[0U] >  Atams::BITRATE_OPTION_9    ) )
+  {
+    return (false); /* Early Return */
+  }
+
   return ((configurationState_ == CONFIGURATION_STATUS_ACTIVE              ) ||
           (varID               == BlockUniversal::VAR_CONFIGURATION_PASSKEY) ||
           (varID               == BlockUniversal::VAR_WATCHDOG_RESET       ) );
@@ -211,6 +216,11 @@ void UniversalBlockManager::processRead(const Atams::VarID_t varID)
 uint8_t UniversalBlockManager::getLocalNodeID(void)
 {
   return (localNodeID_);
+}
+
+Atams::BitrateOption_t UniversalBlockManager::getBitrateOption(void)
+{
+  return (static_cast<Atams::BitrateOption_t>(bitrateOption_));
 }
 
 void UniversalBlockManager::reset(void)
