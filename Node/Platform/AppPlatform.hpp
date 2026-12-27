@@ -23,6 +23,9 @@
   * in the root directory of this software component.
   * If no LICENSE file comes with this software, it is provided AS-IS.
   *
+  * Exception: this file is not subject to that license. You may use, modify and
+  * distribute it, including in proprietary projects, without publishing it.
+  *
   ******************************************************************************
   */
 

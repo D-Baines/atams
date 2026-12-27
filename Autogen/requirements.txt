@@ -1,5 +1,0 @@
-customtkinter
-appdirs
-CTkToolTip
-pillow
-pandas
