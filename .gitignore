@@ -14,8 +14,11 @@ __pycache__/
 #Eclipse Workspace
 .metadata/
 
-#VS Code workspace settings
-.vscode/
+#VS Code workspace settings, except the shared host test tasks, debug config and project settings
+.vscode/*
+!.vscode/tasks.json
+!.vscode/launch.json
+!.vscode/settings.json
 
 #Local build folders
 build/

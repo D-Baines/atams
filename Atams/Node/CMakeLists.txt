@@ -74,8 +74,10 @@ foreach(ATAMS_NODE_PLATFORM_FILE ${ATAMS_NODE_REQUIRED_PLATFORM_FILES})
     endif()
 endforeach()
 
-# Atams root folder, which library and Memory Map headers include from
-get_filename_component(ATAMS_ROOT_DIR "${CMAKE_CURRENT_SOURCE_DIR}/.." ABSOLUTE)
+# Repo root, which holds the Atams folder. Applications, Platform files and Memory Maps
+# include library headers from here with the Atams/ prefix, e.g. "Atams/Shared/AtamsTypedefs.hpp".
+# Library files include each other by relative path.
+get_filename_component(ATAMS_ROOT_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../.." ABSOLUTE)
 
 # Shared utilities used by both targets
 set(ATAMS_NODE_SHARED_SOURCES

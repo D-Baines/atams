@@ -1,0 +1,21 @@
+{
+    // project settings only, personal preferences belong in your VS Code user settings
+    "cmake.sourceDirectory": "${workspaceFolder}/Developer/Tests",
+
+    // CMake Tools' debug button, needs the CodeLLDB extension
+    "cmake.debugConfig": {
+        "type": "lldb",
+        "cwd": "${workspaceFolder}",
+        "terminal": "integrated",
+        "stopOnEntry": false,
+        "internalConsoleOptions": "neverOpen"
+    },
+
+    // only used if the clangd extension is installed
+    "clangd.arguments": [
+        "-pretty",
+        "--background-index",
+        "--compile-commands-dir=build/default",
+        "--header-insertion=never"
+    ]
+}

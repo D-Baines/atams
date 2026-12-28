@@ -31,7 +31,7 @@
 /* INCLUDES                                                                          */
 /*************************************************************************************/
 
-#include "Node/Developer/NodeTypedefs.hpp"
+#include "Atams/Node/Developer/NodeTypedefs.hpp"
 
 /*************************************************************************************/
 /* NAMESPACE                                                                         */

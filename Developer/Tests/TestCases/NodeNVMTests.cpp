@@ -42,9 +42,9 @@
 #include "Maps/Hub/MapTest/MapTest.hpp"
 #include "Maps/Node/MapTestMigrated/MapTestMigrated.hpp"
 #include "Maps/Node/MapTestNvmTooLarge/MapTestNvmTooLarge.hpp"
-#include "Node/CommsCore/CommsCore.hpp"
-#include "Node/Developer/NodeTypedefs.hpp"
-#include "Shared/Utilities/AtamsUtilities.hpp"
+#include "Atams/Node/CommsCore/CommsCore.hpp"
+#include "Atams/Node/Developer/NodeTypedefs.hpp"
+#include "Atams/Shared/Utilities/AtamsUtilities.hpp"
 #include "TestHelpers.hpp"
 
 /*************************************************************************************/

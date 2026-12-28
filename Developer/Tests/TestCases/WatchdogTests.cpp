@@ -39,12 +39,12 @@
 #include "Harness/Router.hpp"
 #include "Harness/StepLoop.hpp"
 #include "Harness/HarnessUtilities.hpp"
-#include "Hub/Bus.hpp"
-#include "Hub/Node.hpp"
-#include "Hub/NodeActions.hpp"
+#include "Atams/Hub/Bus.hpp"
+#include "Atams/Hub/Node.hpp"
+#include "Atams/Hub/NodeActions.hpp"
 #include "Maps/Hub/MapTest/MapTest.hpp"
-#include "Node/CommsCore/CommsCore.hpp"
-#include "Shared/Maps/BlockUniversal.hpp"
+#include "Atams/Node/CommsCore/CommsCore.hpp"
+#include "Atams/Shared/Maps/BlockUniversal.hpp"
 #include "TestHelpers.hpp"
 
 /*************************************************************************************/

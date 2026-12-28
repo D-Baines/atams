@@ -35,7 +35,7 @@
 #include "Harness/Router.hpp"
 #include "Harness/StepLoop.hpp"
 #include "Maps/Hub/MapTest/MapTest.hpp"
-#include "Node/CommsCore/CommsCore.hpp"
+#include "Atams/Node/CommsCore/CommsCore.hpp"
 #include "NodeTestMap.hpp"
 #include "TestHelpers.hpp"
 

@@ -18,6 +18,9 @@
   * in the root directory of this software component.
   * If no LICENSE file comes with this software, it is provided AS-IS.
   *
+  * Exception: this file is not subject to that license. You may use, modify and
+  * distribute it, including in proprietary projects, without publishing it.
+  *
   ******************************************************************************
   */
 
@@ -41,12 +44,12 @@ static constexpr GenInfo_t s_genInfo
 {
   /* .atamsVersionMajor = */ 0U,
   /* .atamsVersionMinor = */ 1U,
-  /* .genDay            = */ 27U,
+  /* .genDay            = */ 28U,
   /* .genMonth          = */ 12U,
   /* .genYear           = */ 2026U,
-  /* .genHour           = */ 15U,
-  /* .genMinute         = */ 30U,
-  /* .genSecond         = */ 40U,
+  /* .genHour           = */ 10U,
+  /* .genMinute         = */ 55U,
+  /* .genSecond         = */ 30U,
   /* .genChecksum       = */ 450051322U,
   /* .noOfVars          = */ 137U
 };

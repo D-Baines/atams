@@ -29,7 +29,7 @@
 
 #include "Harness/Assertions.hpp"
 #include "Harness/StepLoop.hpp"
-#include "Hub/Node.hpp"
+#include "Atams/Hub/Node.hpp"
 #include "Maps/Hub/MapTest/MapTest.hpp"
 
 /*************************************************************************************/

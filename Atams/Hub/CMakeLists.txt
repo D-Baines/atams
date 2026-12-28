@@ -19,8 +19,10 @@ if(NOT DEFINED ATAMS_HUB_MAPS_DIR)
     set(ATAMS_HUB_MAPS_DIR "${CMAKE_CURRENT_SOURCE_DIR}/Maps")
 endif()
 
-# Atams root folder, which library and Memory Map headers include from
-get_filename_component(ATAMS_ROOT_DIR "${CMAKE_CURRENT_SOURCE_DIR}/.." ABSOLUTE)
+# Repo root, which holds the Atams folder. Applications, Platform files and Memory Maps
+# include library headers from here with the Atams/ prefix, e.g. "Atams/Shared/AtamsTypedefs.hpp".
+# Library files include each other by relative path.
+get_filename_component(ATAMS_ROOT_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../.." ABSOLUTE)
 
 # Explicitly list all source and header files for the Hub implementation
 set(ATAMS_HUB_LIB_SOURCES

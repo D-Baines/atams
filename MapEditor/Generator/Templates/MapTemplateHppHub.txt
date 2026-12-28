@@ -32,8 +32,8 @@
 /*************************************************************************************/
 
 #include <stdint.h>
-#include "Hub/Node.hpp"
-#include "Shared/Maps/BlockUniversal.hpp"
+#include "Atams/Hub/Node.hpp"
+#include "Atams/Shared/Maps/BlockUniversal.hpp"
 $$$AUTOGEN$$$DATA_BLOCK_FILE_INCLUDES$$$AUTOGEN$$$
 
 /*************************************************************************************/

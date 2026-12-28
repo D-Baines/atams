@@ -34,9 +34,9 @@
 #include <utility>
 
 #include "HarnessUtilities.hpp"
-#include "Shared/AtamsTypedefs.hpp"
-#include "Shared/Utilities/COBS.hpp"
-#include "Shared/Utilities/AtamsUtilities.hpp"
+#include "Atams/Shared/AtamsTypedefs.hpp"
+#include "Atams/Shared/Utilities/COBS.hpp"
+#include "Atams/Shared/Utilities/AtamsUtilities.hpp"
 
 /*************************************************************************************/
 /* NAMESPACE                                                                         */

@@ -33,9 +33,9 @@
 #include "SharedPlatform.hpp"
 
 #ifdef ATAMS_NODE_APP_CORE
-#include "Node/AppCore/AppCore.hpp"
+#include "Atams/Node/AppCore/AppCore.hpp"
 #else
-#include "Node/CommsCore/CommsCore.hpp"
+#include "Atams/Node/CommsCore/CommsCore.hpp"
 #endif
 
 /*************************************************************************************/

@@ -32,11 +32,11 @@
 
 #include "Harness/Assertions.hpp"
 #include "Harness/HarnessUtilities.hpp"
-#include "Node/CommsCore/CommsCore.hpp"
+#include "Atams/Node/CommsCore/CommsCore.hpp"
 #include "CommsPlatform.hpp"
 #include "Maps/Hub/MapTest/MapTest.hpp"
 #include "NodeTestMap.hpp"
-#include "Shared/Maps/BlockUniversal.hpp"
+#include "Atams/Shared/Maps/BlockUniversal.hpp"
 #include "TestNodeList.hpp"
 
 /*************************************************************************************/

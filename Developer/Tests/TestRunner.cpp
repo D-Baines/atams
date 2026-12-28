@@ -10,6 +10,8 @@
   *          listed twice, once per mode. To add a test, declare its function below
   *          and add a runTest() line to runTests().
   *
+  *          An optional argument picks what to run, see USAGE_TEXT.
+  *
   * @version v1.0
   ******************************************************************************
   * @attention
@@ -29,6 +31,8 @@
 /*************************************************************************************/
 
 #include <stdint.h>
+#include <cstdio>
+#include <string>
 
 #include "Harness/RunTest.hpp"
 #include "Harness/StepLoop.hpp"
@@ -156,12 +160,37 @@ void testResetNodeHangs(const AtamsTestHarness::Mode_t mode);
 
 /* UpdateCycleRandomTests.cpp */
 void testUpdateCycleRandom(const AtamsTestHarness::Mode_t mode);
+void testUpdateCycleRandomEndless(const AtamsTestHarness::Mode_t mode);
+
+/*************************************************************************************/
+/* PRIVATE CONSTANTS                                                                 */
+/*************************************************************************************/
+
+static constexpr int32_t EXIT_CODE_BAD_ARGUMENT {2};
+
+static constexpr const char *USAGE_TEXT
+{
+  "Usage: AtamsHostTests [run]\n"
+  "  all               Every test (default)\n"
+  "  quick             Every test except the slow UpdateCycleRandom runs\n"
+  "  endless-polling   Only UpdateCycleRandom's faulted cycles, polling, until a check fails\n"
+  "  endless-threaded  Only UpdateCycleRandom's faulted cycles, threaded, until a check fails\n"
+};
 
 /*************************************************************************************/
 /* PRIVATE FUNCTION DEFINITIONS                                                      */
 /*************************************************************************************/
 
-static int32_t runTests(void)
+static int32_t runEndlessTest(const AtamsTestHarness::Mode_t mode)
+{
+  AtamsTestHarness::startTests();
+
+  AtamsTestHarness::runTest("UpdateCycleRandomEndless", &testUpdateCycleRandomEndless, mode);
+
+  return (AtamsTestHarness::finishTests());
+}
+
+static int32_t runTests(const bool quick)
 {
   using AtamsTestHarness::runTest;
   using AtamsTestHarness::MODE_POLLING;
@@ -285,10 +314,36 @@ static int32_t runTests(void)
   runTest("BusInitAllTestNodes",            &testBusInitAllTestNodes,            MODE_POLLING);
   runTest("BusInitAllTestNodes",            &testBusInitAllTestNodes,            MODE_THREADED);
   runTest("BusInitGenInfoMismatchLastNode", &testBusInitGenInfoMismatchLastNode, MODE_POLLING);
-  runTest("UpdateCycleRandom",              &testUpdateCycleRandom,              MODE_POLLING);
-  runTest("UpdateCycleRandom",              &testUpdateCycleRandom,              MODE_THREADED);
+
+  if (quick)
+  {
+    std::printf("Quick run: UpdateCycleRandom skipped\n");
+  }
+  else
+  {
+    runTest("UpdateCycleRandom", &testUpdateCycleRandom, MODE_POLLING);
+    runTest("UpdateCycleRandom", &testUpdateCycleRandom, MODE_THREADED);
+  }
 
   return (AtamsTestHarness::finishTests());
+}
+
+static int32_t runFromArguments(const int argumentCount, const char *const arguments[])
+{
+  /* arguments[0] is the program name */
+  const std::string run {(argumentCount > 1) ? arguments[1] : "all"};
+
+  if (argumentCount <= 2)
+  {
+    if (run == "all")              return (runTests(false));
+    if (run == "quick")            return (runTests(true));
+    if (run == "endless-polling")  return (runEndlessTest(AtamsTestHarness::MODE_POLLING));
+    if (run == "endless-threaded") return (runEndlessTest(AtamsTestHarness::MODE_THREADED));
+  }
+
+  static_cast<void>(std::fputs(USAGE_TEXT, stderr));
+
+  return (EXIT_CODE_BAD_ARGUMENT);
 }
 
 } /* End Namespace - AtamsTests */
@@ -298,9 +353,9 @@ static int32_t runTests(void)
 /*************************************************************************************/
 
 /* main() must return int */
-int main(void)
+int main(int argc, char *argv[])
 {
-  return (AtamsTests::runTests());
+  return (AtamsTests::runFromArguments(argc, argv));
 }
 
 /**

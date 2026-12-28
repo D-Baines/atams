@@ -37,10 +37,10 @@
 #include "Harness/Router.hpp"
 #include "Harness/StepLoop.hpp"
 #include "Harness/HarnessUtilities.hpp"
-#include "Hub/Bus.hpp"
-#include "Hub/Node.hpp"
+#include "Atams/Hub/Bus.hpp"
+#include "Atams/Hub/Node.hpp"
 #include "Maps/Hub/MapTest/MapTest.hpp"
-#include "Shared/Maps/BlockUniversal.hpp"
+#include "Atams/Shared/Maps/BlockUniversal.hpp"
 #include "TestHelpers.hpp"
 
 /*************************************************************************************/

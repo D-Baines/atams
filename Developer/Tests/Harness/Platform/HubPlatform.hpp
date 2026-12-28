@@ -33,7 +33,7 @@
 
 #include <stdint.h>
 
-#include "Shared/AtamsTypedefs.hpp"
+#include "Atams/Shared/AtamsTypedefs.hpp"
 
 /*************************************************************************************/
 /* USER INCLUDES                                                                     */

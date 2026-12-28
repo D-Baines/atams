@@ -1,0 +1,29 @@
+{
+    "version": "0.2.0",
+    "configurations": [
+        {
+            // builds and debugs the preset selected in CMake Tools
+            // needs the CMake Tools and CodeLLDB extensions
+            "name": "(CodeLLDB) Debug host tests",
+            "type": "lldb",
+            "request": "launch",
+            "program": "${command:cmake.launchTargetPath}",
+            "args": ["${input:run}"],
+            "cwd": "${workspaceFolder}",
+            "env": { "TSAN_OPTIONS": "halt_on_error=1", "UBSAN_OPTIONS": "print_stacktrace=1" },
+            "terminal": "integrated",
+            "stopOnEntry": false,
+            "internalConsoleOptions": "neverOpen"
+        }
+    ],
+    "inputs": [
+        {
+            // arguments listed in Developer/Tests/TestRunner.cpp
+            "id": "run",
+            "type": "pickString",
+            "description": "Tests to run",
+            "options": ["all", "quick", "endless-polling", "endless-threaded"],
+            "default": "all"
+        }
+    ]
+}

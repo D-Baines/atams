@@ -59,10 +59,10 @@
 #include "Harness/Router.hpp"
 #include "Harness/StepLoop.hpp"
 #include "Harness/HarnessUtilities.hpp"
-#include "Hub/Bus.hpp"
-#include "Hub/Node.hpp"
+#include "Atams/Hub/Bus.hpp"
+#include "Atams/Hub/Node.hpp"
 #include "Maps/Hub/MapTest/MapTest.hpp"
-#include "Shared/Maps/BlockUniversal.hpp"
+#include "Atams/Shared/Maps/BlockUniversal.hpp"
 #include "TestHelpers.hpp"
 #include "TestNodeList.hpp"
 
@@ -78,14 +78,6 @@ static constexpr uint16_t NUMBER_OF_TEST_VARS {14U};
 /*************************************************************************************/
 /* PRIVATE TYPEDEFS                                                                  */
 /*************************************************************************************/
-
-/** @brief Which run of the test keeps running faulted cycles until a check fails */
-enum EndlessMode_t : uint8_t
-{
-  ENDLESS_OFF      = 0U, /* Both runs stop after TOTAL_CYCLE_COUNT cycles */
-  ENDLESS_POLLING  = 1U, /* The polling run never stops, so the threaded run never starts */
-  ENDLESS_THREADED = 2U  /* The polling run stops as normal, then the threaded run never stops */
-};
 
 /** @brief A variable the test writes and reads back */
 struct TestVarInfo_t
@@ -158,12 +150,6 @@ static constexpr uint32_t UPDATE_CYCLE_COUNT {5000U};
 
 static constexpr uint32_t FAULT_CYCLE_COUNT {500U};
 static constexpr uint32_t TOTAL_CYCLE_COUNT {UPDATE_CYCLE_COUNT + FAULT_CYCLE_COUNT};
-
-/* Set to run one mode's faulted cycles until a check fails, to find faults that only some
- * random sequences or thread timings hit. An endless run skips the fault free cycles, which
- * the normal runs cover. The random sequence carries on, so every cycle is new. ENDLESS_OFF
- * for normal test runs. */
-static constexpr EndlessMode_t ENDLESS_MODE {ENDLESS_OFF};
 
 /* How often an endless run prints its progress, so a hang can be seen */
 static constexpr uint32_t ENDLESS_PROGRESS_PERIOD_CYCLES {100U};
@@ -1159,17 +1145,7 @@ static void updateTestNode(Atams::Node                &hubNode,
   }
 }
 
-/*************************************************************************************/
-/* PUBLIC FUNCTION DEFINITIONS                                                       */
-/*************************************************************************************/
-
-/**
- * @brief Random writes and read-backs on every test Node, across the update cycle run
- *        functions in turn, with random injected faults. Every cycle completes, each
- *        Node reports exactly the bus error its faults cause, failed Nodes retry their
- *        requests, and each Node's CRC error count rises by the corrupt packets only.
- */
-void testUpdateCycleRandom(const AtamsTestHarness::Mode_t mode)
+static void runRandomUpdateCycles(const AtamsTestHarness::Mode_t mode, const bool endless)
 {
   AtamsTestHarness::Router     router;
   Atams::Bus                   bus(addHubDevice(router));
@@ -1217,9 +1193,6 @@ void testUpdateCycleRandom(const AtamsTestHarness::Mode_t mode)
     HARNESS_REQUIRE_EQ(testNode.getVarUint32(Atams::BlockUniversal::VAR_COBS_ERROR_COUNT, nodeState.expectedCobsErrorCount),
                        Atams::ERROR_NONE);
   }
-
-  const bool endless {((ENDLESS_MODE == ENDLESS_POLLING ) && !threaded) ||
-                      ((ENDLESS_MODE == ENDLESS_THREADED) &&  threaded) };
 
   const char *logName {threaded ? "UpdateCycleRandomThreaded" : "UpdateCycleRandomPolling"};
 
@@ -1338,6 +1311,31 @@ void testUpdateCycleRandom(const AtamsTestHarness::Mode_t mode)
 
   /* Every fault type hit every packet type, so the run tested each error path */
   checkFaultCoverage(faultCounts);
+}
+
+/*************************************************************************************/
+/* PUBLIC FUNCTION DEFINITIONS                                                       */
+/*************************************************************************************/
+
+/**
+ * @brief Random writes and read-backs on every test Node, across the update cycle run
+ *        functions in turn, with random injected faults. Every cycle completes, each
+ *        Node reports exactly the bus error its faults cause, failed Nodes retry their
+ *        requests, and each Node's CRC error count rises by the corrupt packets only.
+ */
+void testUpdateCycleRandom(const AtamsTestHarness::Mode_t mode)
+{
+  runRandomUpdateCycles(mode, false);
+}
+
+/**
+ * @brief testUpdateCycleRandom()'s faulted cycles, run until a check fails, to find faults
+ *        that only some random sequences or thread timings hit. Skips the fault free cycles,
+ *        which the normal runs cover. The random sequence carries on, so every cycle is new.
+ */
+void testUpdateCycleRandomEndless(const AtamsTestHarness::Mode_t mode)
+{
+  runRandomUpdateCycles(mode, true);
 }
 
 } /* End Namespace - AtamsTests */

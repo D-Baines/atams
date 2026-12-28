@@ -33,8 +33,8 @@
 
 #include <stdint.h>
 
-#include "Node/Developer/NodeTypedefs.hpp"
-#include "Shared/Maps/BlockUniversal.hpp"
+#include "Atams/Node/Developer/NodeTypedefs.hpp"
+#include "Atams/Shared/Maps/BlockUniversal.hpp"
 $$$AUTOGEN$$$DATA_BLOCK_FILE_INCLUDES$$$AUTOGEN$$$
 
 /*************************************************************************************/

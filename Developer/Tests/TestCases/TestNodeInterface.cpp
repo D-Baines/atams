@@ -38,8 +38,8 @@
 #include "Harness/Assertions.hpp"
 #include "Harness/HarnessUtilities.hpp"
 #include "Maps/Node/MapTest/MapTest.hpp"
-#include "Node/CommsCore/CommsCore.hpp"
-#include "Node/Developer/FramingConstants.hpp"
+#include "Atams/Node/CommsCore/CommsCore.hpp"
+#include "Atams/Node/Developer/FramingConstants.hpp"
 
 /*************************************************************************************/
 /* NAMESPACE                                                                         */

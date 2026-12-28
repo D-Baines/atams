@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.14)
 
 # Atams host tests. A separate top-level project: configure this folder on its own to
-# build the tests. Projects that use Atams add Hub/ or Node/ and never build these.
+# build the tests. Projects that use Atams add Atams/Hub or Atams/Node and never build these.
 project(AtamsHostTests
         LANGUAGES C CXX)
 
@@ -44,7 +44,7 @@ else()
     message(FATAL_ERROR "ATAMS_TESTS_SANITIZER must be empty, address or thread, not '${ATAMS_TESTS_SANITIZER}'")
 endif()
 
-# Atams root folder, which library headers include from
+# Repo root, which holds the Atams folder
 get_filename_component(ATAMS_ROOT_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../.." ABSOLUTE)
 
 # Atams libraries, built with the harness Platform files and the tracked test maps.
@@ -53,7 +53,7 @@ get_filename_component(ATAMS_ROOT_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../.." ABSOLU
 set(ATAMS_HUB_PLATFORM_DIR  "${CMAKE_CURRENT_SOURCE_DIR}/Harness/Platform")
 set(ATAMS_HUB_MAPS_DIR      "${CMAKE_CURRENT_SOURCE_DIR}/Maps/Hub")
 set(ATAMS_HUB_USER_INCLUDES "${CMAKE_CURRENT_SOURCE_DIR}")
-add_subdirectory("${ATAMS_ROOT_DIR}/Hub" AtamsHub)
+add_subdirectory("${ATAMS_ROOT_DIR}/Atams/Hub" AtamsHub)
 
 # Node library copies, one per test Node. Each is the whole Node library built again,
 # because the library keeps its state in file-scope statics. Renamed copies are compiled
@@ -72,7 +72,7 @@ set(ATAMS_TESTS_NODE_TARGETS "")
 # CommsPlatform.hpp default, which the test executable also sees)
 function(atams_tests_add_node SUFFIX NAMESPACE MAX_BUS_PACKET_SIZE)
     set(ATAMS_NODE_TARGET_SUFFIX "${SUFFIX}")
-    add_subdirectory("${ATAMS_ROOT_DIR}/Node" "AtamsNode${SUFFIX}")
+    add_subdirectory("${ATAMS_ROOT_DIR}/Atams/Node" "AtamsNode${SUFFIX}")
 
     if(NOT SUFFIX STREQUAL "")
         target_compile_definitions(AtamsNodeComms${SUFFIX} PRIVATE
@@ -116,10 +116,10 @@ add_executable(AtamsHostTests
     TestCases/TestHelpers.cpp
     TestCases/TestNodeList.cpp
     # The router decodes logged packets with the Shared COBS utilities
-    "${ATAMS_ROOT_DIR}/Shared/Utilities/COBS.cpp"
+    "${ATAMS_ROOT_DIR}/Atams/Shared/Utilities/COBS.cpp"
 )
 
-# Test code includes harness headers as "Harness/..." and library headers as "Shared/..."
+# Test code includes harness headers as "Harness/..." and library headers as "Atams/..."
 target_include_directories(AtamsHostTests PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}"
     "${ATAMS_ROOT_DIR}"

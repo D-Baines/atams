@@ -18,6 +18,9 @@
   * in the root directory of this software component.
   * If no LICENSE file comes with this software, it is provided AS-IS.
   *
+  * Exception: this file is not subject to that license. You may use, modify and
+  * distribute it, including in proprietary projects, without publishing it.
+  *
   ******************************************************************************
   */
 
@@ -30,9 +33,9 @@
 #include "SharedPlatform.hpp"
 
 #ifdef ATAMS_NODE_APP_CORE
-#include "Node/AppCore/AppCore.hpp"
+#include "Atams/Node/AppCore/AppCore.hpp"
 #else
-#include "Node/CommsCore/CommsCore.hpp"
+#include "Atams/Node/CommsCore/CommsCore.hpp"
 #endif
 
 /*************************************************************************************/
@@ -49,12 +52,12 @@ static constexpr GenInfo_t s_genInfo
 {
   /* .atamsVersionMajor = */ 0U,
   /* .atamsVersionMinor = */ 1U,
-  /* .genDay            = */ 19U,
+  /* .genDay            = */ 28U,
   /* .genMonth          = */ 12U,
   /* .genYear           = */ 2026U,
-  /* .genHour           = */ 15U,
-  /* .genMinute         = */ 53U,
-  /* .genSecond         = */ 23U,
+  /* .genHour           = */ 10U,
+  /* .genMinute         = */ 55U,
+  /* .genSecond         = */ 31U,
   /* .genChecksum       = */ 3152310059U,
   /* .noOfVars          = */ 148U
 };

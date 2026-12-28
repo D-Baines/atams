@@ -29,7 +29,7 @@
 
 #include "Harness/Assertions.hpp"
 #include "Harness/StepLoop.hpp"
-#include "Shared/Utilities/CircularBuffer.hpp"
+#include "Atams/Shared/Utilities/CircularBuffer.hpp"
 
 /*************************************************************************************/
 /* NAMESPACE                                                                         */

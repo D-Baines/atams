@@ -1,0 +1,47 @@
+{
+    "version": "2.0.0",
+    "tasks": [
+        {
+            // asks for the build and the run, then configures, builds and runs
+            // default test task: Tasks: Run Test Task
+            "label": "Run host tests",
+            "type": "shell",
+            "command": "cmake --preset ${input:build} && cmake --build --preset ${input:build} --parallel 6 && ../../build/${input:build}/AtamsHostTests ${input:run}",
+            "options": {
+                "cwd": "${workspaceFolder}/Developer/Tests",
+                "env": { "TSAN_OPTIONS": "halt_on_error=1", "UBSAN_OPTIONS": "print_stacktrace=1" }
+            },
+            "group": { "kind": "test", "isDefault": true },
+            "presentation": { "clear": true },
+            "problemMatcher": "$gcc"
+        },
+        {
+            // no questions: default build, without the slow random runs
+            "label": "Quick tests",
+            "type": "shell",
+            "command": "cmake --preset default && cmake --build --preset default --parallel 6 && ../../build/default/AtamsHostTests quick",
+            "options": { "cwd": "${workspaceFolder}/Developer/Tests" },
+            "group": "test",
+            "presentation": { "clear": true },
+            "problemMatcher": "$gcc"
+        }
+    ],
+    "inputs": [
+        {
+            // presets in Developer/Tests/CMakePresets.json
+            "id": "build",
+            "type": "pickString",
+            "description": "Build",
+            "options": ["default", "asan", "tsan"],
+            "default": "default"
+        },
+        {
+            // arguments listed in Developer/Tests/TestRunner.cpp
+            "id": "run",
+            "type": "pickString",
+            "description": "Tests to run",
+            "options": ["all", "quick", "endless-polling", "endless-threaded"],
+            "default": "all"
+        }
+    ]
+}
