@@ -82,6 +82,7 @@ get_filename_component(ATAMS_ROOT_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../.." ABSOLU
 # Shared utilities used by both targets
 set(ATAMS_NODE_SHARED_SOURCES
     ../Shared/AtamsTypedefs.hpp
+    ../Shared/AtamsStrings.cpp
     ../Shared/Maps/BlockUniversal.hpp
     ../Shared/Utilities/CircularBuffer.hpp
     ../Shared/Utilities/AtamsUtilities.hpp

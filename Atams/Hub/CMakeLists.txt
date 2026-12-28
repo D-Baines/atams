@@ -38,6 +38,7 @@ set(ATAMS_HUB_LIB_SOURCES
     Developer/WriteList.hpp
     Developer/WriteList.cpp
     ../Shared/AtamsTypedefs.hpp
+    ../Shared/AtamsStrings.cpp
     ../Shared/Maps/BlockUniversal.hpp
     ../Shared/Utilities/CircularBuffer.hpp
     ../Shared/Utilities/AtamsUtilities.hpp
