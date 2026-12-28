@@ -81,6 +81,12 @@ template <> Atams::Error_t getVar<uint32_t>(const Atams::VarID_t varID, uint32_t
 template <> Atams::Error_t getVar<int32_t >(const Atams::VarID_t varID, int32_t  &outputRef);
 template <> Atams::Error_t getVar<float   >(const Atams::VarID_t varID, float    &outputRef);
 
+template <typename T>
+void voidSetVar(const Atams::VarID_t varID, const T writeValue) { static_cast<void>(Atams::setVar(varID, writeValue)); }
+
+template <typename T>
+void voidGetVar(const Atams::VarID_t varID, T &outputRef) { static_cast<void>(Atams::getVar(varID, outputRef)); }
+
 bool getWatchdogFault(void);
 
 
