@@ -35,7 +35,7 @@ COLUMNS = [
   Column(VariableField.DEFAULT,     "Default",         85),
   Column(VariableField.IS_NVM,      "NVM Storage",     65),
   Column(VariableField.DESCRIPTION, "Description",     260),
-  Column(VariableField.WIDGET,      "Widget",          100),
+  Column(VariableField.WIDGET,      "Config Widget",   100),
   Column(VariableField.OPTIONS,     "Widget Options",  220),
   Column(VariableField.OPTION_MASK, "Option Mask",     85),
 ]

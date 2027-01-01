@@ -105,6 +105,32 @@ static bool validateGenNvmChecksum(const MemoryMap_t &memoryMap)
   return (memoryMap.genNvmChecksum == Atams::getRollingCRC(rollingCRC));
 }
 
+/* Warning - relies on validateSharedMemoryMap() passing first (non-null list, noOfVars in range) */
+static bool validateNvmHashesUnique(const NodeSharedMemoryMap_t &memoryMap)
+{
+  const uint16_t noOfVars {memoryMap.genInfo.noOfVars};
+
+  for (uint16_t varID {0U}; varID < noOfVars; varID++)
+  {
+    const NodeVarInfo_t &varInfo {memoryMap.varInfoList[varID]};
+
+    if (varInfo.NVMStorage == Atams::ATAMS_FALSE) continue;
+
+    for (uint16_t laterVarID {static_cast<uint16_t>(varID + 1U)}; laterVarID < noOfVars; laterVarID++)
+    {
+      const NodeVarInfo_t &laterVarInfo {memoryMap.varInfoList[laterVarID]};
+
+      if ((laterVarInfo.NVMStorage != Atams::ATAMS_FALSE) &&
+          (laterVarInfo.nvmHash    == varInfo.nvmHash   ) )
+      {
+        return (false); /* Early Return */
+      }
+    }
+  }
+
+  return (true);
+}
+
 /*************************************************************************************/
 /* PUBLIC FUNCTION DEFINITIONS                                                       */
 /*************************************************************************************/
@@ -113,7 +139,8 @@ static bool validateGenNvmChecksum(const MemoryMap_t &memoryMap)
  * @brief Validates a Node Memory Map before it is used to initialise a Node core.
  *
  * Runs the checks shared with the Hub against this Node's var storage length, then the
- * Node-only checks: the Universal Block's NVM fields and the generated NVM field checksum.
+ * Node-only checks: the Universal Block's NVM fields, the generated NVM field checksum, and that
+ * no two variables stored in NVM share an nvmHash.
  *
  * @param memoryMap Reference to the Node Memory Map to validate.
  *
@@ -131,7 +158,8 @@ Atams::Error_t validateMemoryMap(const MemoryMap_t &memoryMap)
   }
 
   if ((validateUniversalBlockNVM(memoryMap.sharedMap) == false) ||
-      (validateGenNvmChecksum(memoryMap)              == false) )
+      (validateGenNvmChecksum(memoryMap)              == false) ||
+      (validateNvmHashesUnique(memoryMap.sharedMap)   == false) )
   {
     error = Atams::ERROR_MEMORY_MAP;
   }

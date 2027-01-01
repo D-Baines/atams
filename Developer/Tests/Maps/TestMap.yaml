@@ -374,11 +374,11 @@ blocks:
           -1: "Error"
           0: "Off"
           1: "On"
-      - name: "Flag"
+      - name: "Bool"
         type: uint8_t
         access: RO
         default: 1
-        description: "Flag indicator"
+        description: "Bool State indicator"
       - name: "A Very Long Variable Name For Testing Title Clipping"
         type: uint8_t
         access: RO
@@ -457,6 +457,17 @@ blocks:
         access: RO
         default: 1
         description: "Cosine wave, for checking XY plots"
+      - name: "Flags"
+        type: uint32_t
+        access: RW
+        default: 0
+        description: "Flags card, writable so an Input card can set the flags"
+        options:
+          0: "None"
+          1: "Bit 0"
+          2: "Bit 1"
+          4: "Bit 2"
+          2147483648: "Top Bit"
   - name: "NvmTest"
     variables:
       - name: "NVM Var Constant"

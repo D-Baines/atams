@@ -52,17 +52,17 @@ static constexpr GenInfo_t s_genInfo
 {
   /* .atamsVersionMajor = */ 0U,
   /* .atamsVersionMinor = */ 1U,
-  /* .genDay            = */ 28U,
-  /* .genMonth          = */ 12U,
-  /* .genYear           = */ 2026U,
-  /* .genHour           = */ 10U,
-  /* .genMinute         = */ 55U,
-  /* .genSecond         = */ 30U,
-  /* .genChecksum       = */ 450051322U,
-  /* .noOfVars          = */ 137U
+  /* .genDay            = */ 1U,
+  /* .genMonth          = */ 1U,
+  /* .genYear           = */ 2027U,
+  /* .genHour           = */ 19U,
+  /* .genMinute         = */ 53U,
+  /* .genSecond         = */ 6U,
+  /* .genChecksum       = */ 3307185394U,
+  /* .noOfVars          = */ 138U
 };
 
-static constexpr uint32_t GEN_NVM_CHECKSUM {1017591324U};
+static constexpr uint32_t GEN_NVM_CHECKSUM {1872582512U};
 
 static_assert(0U == Atams::ATAMS_VERSION_MAJOR, "Autogen VERSION_MAJOR out of sync with Atams::ATAMS_VERSION_MAJOR");
 static_assert(1U == Atams::ATAMS_VERSION_MINOR, "Autogen VERSION_MINOR out of sync with Atams::ATAMS_VERSION_MINOR");
@@ -466,12 +466,12 @@ static constexpr NodeVarInfo_t s_varInfoList[]
     /* .NVMStorage     = */ Atams::ATAMS_FALSE,
     /* .nvmHash        = */ 0x222D90CBU,
   },
-  /* [BlockControls::VAR_FLAG] = */
+  /* [BlockControls::VAR_BOOL] = */
   {
     /* .type           = */ Atams::TYPE_UINT8,
     /* .externalAccess = */ Atams::ACCESS_READ,
     /* .NVMStorage     = */ Atams::ATAMS_FALSE,
-    /* .nvmHash        = */ 0x8E2D03D8U,
+    /* .nvmHash        = */ 0x7273CBE9U,
   },
   /* [BlockControls::VAR_A_VERY_LONG_VARIABLE_NAME_FOR_TESTING_TITLE_CLIPPING] = */
   {
@@ -556,6 +556,13 @@ static constexpr NodeVarInfo_t s_varInfoList[]
     /* .externalAccess = */ Atams::ACCESS_READ,
     /* .NVMStorage     = */ Atams::ATAMS_FALSE,
     /* .nvmHash        = */ 0x58A3528CU,
+  },
+  /* [BlockControls::VAR_FLAGS] = */
+  {
+    /* .type           = */ Atams::TYPE_UINT32,
+    /* .externalAccess = */ Atams::ACCESS_WRITE,
+    /* .NVMStorage     = */ Atams::ATAMS_FALSE,
+    /* .nvmHash        = */ 0x498CEE11U,
   },
   /* [BlockNvmTest::VAR_NVM_VAR_CONSTANT] = */
   {
@@ -947,7 +954,7 @@ Atams::Error_t initUserDefaults(void)
   if (!error) error = Atams::setVar(BlockControls::VAR_BAR_NO_LIMITS, BlockControls::DEFAULT_BAR_NO_LIMITS);
   if (!error) error = Atams::setVar(BlockControls::VAR_STATUS_UINT8, BlockControls::DEFAULT_STATUS_UINT8);
   if (!error) error = Atams::setVar(BlockControls::VAR_STATUS_INT8, BlockControls::DEFAULT_STATUS_INT8);
-  if (!error) error = Atams::setVar(BlockControls::VAR_FLAG, BlockControls::DEFAULT_FLAG);
+  if (!error) error = Atams::setVar(BlockControls::VAR_BOOL, BlockControls::DEFAULT_BOOL);
   if (!error) error = Atams::setVar(BlockControls::VAR_A_VERY_LONG_VARIABLE_NAME_FOR_TESTING_TITLE_CLIPPING, BlockControls::DEFAULT_A_VERY_LONG_VARIABLE_NAME_FOR_TESTING_TITLE_CLIPPING);
   if (!error) error = Atams::setVar(BlockControls::VAR_INPUT_LIMITS, BlockControls::DEFAULT_INPUT_LIMITS);
   if (!error) error = Atams::setVar(BlockControls::VAR_DROPDOWN_MODE, BlockControls::DEFAULT_DROPDOWN_MODE);
@@ -960,6 +967,7 @@ Atams::Error_t initUserDefaults(void)
   if (!error) error = Atams::setVar(BlockControls::VAR_TEST_SAWTOOTH, BlockControls::DEFAULT_TEST_SAWTOOTH);
   if (!error) error = Atams::setVar(BlockControls::VAR_TEST_SINE, BlockControls::DEFAULT_TEST_SINE);
   if (!error) error = Atams::setVar(BlockControls::VAR_TEST_COSINE, BlockControls::DEFAULT_TEST_COSINE);
+  if (!error) error = Atams::setVar(BlockControls::VAR_FLAGS, BlockControls::DEFAULT_FLAGS);
   if (!error) error = Atams::setVar(BlockNvmTest::VAR_NVM_VAR_CONSTANT, BlockNvmTest::DEFAULT_NVM_VAR_CONSTANT);
   if (!error) error = Atams::setVar(BlockNvmTest::VAR_NVM_VAR_NAME_CHANGE_1, BlockNvmTest::DEFAULT_NVM_VAR_NAME_CHANGE_1);
   if (!error) error = Atams::setVar(BlockNvmTest::VAR_NVM_VAR_TYPE_CHANGE, BlockNvmTest::DEFAULT_NVM_VAR_TYPE_CHANGE);

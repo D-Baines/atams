@@ -36,6 +36,7 @@
 #include "Harness/StepLoop.hpp"
 #include "Maps/Hub/MapTest/MapTest.hpp"
 #include "Atams/Node/CommsCore/CommsCore.hpp"
+#include "Atams/Shared/Utilities/AtamsUtilities.hpp"
 #include "NodeTestMap.hpp"
 #include "TestHelpers.hpp"
 
@@ -82,6 +83,46 @@ static Atams::MemoryMap_t makeMemoryMap(const Atams::NodeSharedMemoryMap_t &shar
   const Atams::MemoryMap_t &goodMap {getNodeTestMap()};
 
   return (Atams::MemoryMap_t(sharedMap, goodMap.genNvmChecksum, goodMap.genInfoInitFn, goodMap.userDefaultsInitFn));
+}
+
+/**
+ * @brief Calculate the genNvmChecksum that MapEditor would generate for varInfoList.
+ */
+static uint32_t calculateNvmChecksum(const std::vector<Atams::NodeVarInfo_t> &varInfoList)
+{
+  uint32_t rollingCRC;
+
+  Atams::beginRollingCRC(rollingCRC);
+
+  for (uint16_t varID {Atams::BlockUniversal::NUMBER_OF_VARS}; varID < varInfoList.size(); varID++)
+  {
+    const Atams::NodeVarInfo_t &varInfo {varInfoList[varID]};
+    uint8_t                     nvmHashBytes[sizeof(varInfo.nvmHash)];
+
+    Atams::uint32ToBuffer(varInfo.nvmHash, nvmHashBytes);
+
+    Atams::updateRollingCRC(rollingCRC, varInfo.NVMStorage);
+
+    for (const uint8_t nvmHashByte : nvmHashBytes)
+    {
+      Atams::updateRollingCRC(rollingCRC, nvmHashByte);
+    }
+  }
+
+  return (Atams::getRollingCRC(rollingCRC));
+}
+
+/**
+ * @brief Build a copy of the test map that uses varInfoList, with a genNvmChecksum that matches it.
+ */
+static Atams::MemoryMap_t makeMemoryMapWithNvmChecksum(const std::vector<Atams::NodeVarInfo_t> &varInfoList)
+{
+  const Atams::MemoryMap_t     &goodMap {getNodeTestMap()};
+  Atams::NodeSharedMemoryMap_t  sharedMap(goodMap.sharedMap);
+
+  sharedMap.varInfoList = varInfoList.data();
+
+  return (Atams::MemoryMap_t(sharedMap, calculateNvmChecksum(varInfoList), goodMap.genInfoInitFn, goodMap.userDefaultsInitFn));
 }
 
 /**
@@ -244,6 +285,19 @@ void testNodeInit(const AtamsTestHarness::Mode_t mode)
   const Atams::MemoryMap_t &goodMap {getNodeTestMap()};
   const Atams::MemoryMap_t  wrongNVMChecksum(goodSharedMap, goodMap.genNvmChecksum + 1U, goodMap.genInfoInitFn, goodMap.userDefaultsInitFn);
   checkMapRefused(wrongNVMChecksum, Atams::ERROR_MEMORY_MAP);
+
+  /* A user variable has the same NVM hash as VAR_NODE_ID. The map is only refused if the user variable is
+   * stored in NVM. The NVM checksum matches both maps, so it cannot refuse them instead. */
+  const uint32_t nodeIDHash {goodSharedMap.varInfoList[Atams::BlockUniversal::VAR_NODE_ID].nvmHash};
+
+  std::vector<Atams::NodeVarInfo_t> unstoredHashRepeated {copyVarInfoList()};
+  unstoredHashRepeated[BlockTypes::VAR_WRITE_UINT8].nvmHash = nodeIDHash;
+  const Atams::MemoryMap_t unstoredHashRepeatedMap {makeMemoryMapWithNvmChecksum(unstoredHashRepeated)};
+  HARNESS_CHECK_EQ(Atams::initSingleCore(unstoredHashRepeatedMap, nvmError), Atams::ERROR_NONE);
+
+  std::vector<Atams::NodeVarInfo_t> storedHashRepeated {copyVarInfoList()};
+  storedHashRepeated[Atams::MapTest::BlockNvmTest::VAR_NVM_VAR_CONSTANT].nvmHash = nodeIDHash;
+  checkMapRefused(makeMemoryMapWithNvmChecksum(storedHashRepeated), Atams::ERROR_MEMORY_MAP);
 }
 
 /**

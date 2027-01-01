@@ -48,7 +48,7 @@ namespace Atams { namespace MapTest { namespace BlockControls {
 
 /*------------------------ Data Block Info -------------------------*/
 
-inline constexpr uint16_t NUMBER_OF_VARS {20U};
+inline constexpr uint16_t NUMBER_OF_VARS {21U};
 
 /*-------------------------- Var ID List ---------------------------*/
 
@@ -59,7 +59,7 @@ inline constexpr VarID_t VAR_BAR_MIN_ONLY                                       
 inline constexpr VarID_t VAR_BAR_NO_LIMITS                                        {77U};
 inline constexpr VarID_t VAR_STATUS_UINT8                                         {78U};
 inline constexpr VarID_t VAR_STATUS_INT8                                          {79U};
-inline constexpr VarID_t VAR_FLAG                                                 {80U};
+inline constexpr VarID_t VAR_BOOL                                                 {80U};
 inline constexpr VarID_t VAR_A_VERY_LONG_VARIABLE_NAME_FOR_TESTING_TITLE_CLIPPING {81U};
 inline constexpr VarID_t VAR_INPUT_LIMITS                                         {82U};
 inline constexpr VarID_t VAR_DROPDOWN_MODE                                        {83U};
@@ -72,6 +72,7 @@ inline constexpr VarID_t VAR_DEVICE_TICK                                        
 inline constexpr VarID_t VAR_TEST_SAWTOOTH                                        {90U};
 inline constexpr VarID_t VAR_TEST_SINE                                            {91U};
 inline constexpr VarID_t VAR_TEST_COSINE                                          {92U};
+inline constexpr VarID_t VAR_FLAGS                                                {93U};
 
 /*------------------------- Defaults List --------------------------*/
 
@@ -82,7 +83,7 @@ inline constexpr uint16_t DEFAULT_BAR_MIN_ONLY                                  
 inline constexpr uint32_t DEFAULT_BAR_NO_LIMITS                                        {1000U};
 inline constexpr uint8_t  DEFAULT_STATUS_UINT8                                         {1U};
 inline constexpr int8_t   DEFAULT_STATUS_INT8                                          {0};
-inline constexpr uint8_t  DEFAULT_FLAG                                                 {1U};
+inline constexpr uint8_t  DEFAULT_BOOL                                                 {1U};
 inline constexpr uint8_t  DEFAULT_A_VERY_LONG_VARIABLE_NAME_FOR_TESTING_TITLE_CLIPPING {0U};
 inline constexpr int32_t  DEFAULT_INPUT_LIMITS                                         {0};
 inline constexpr uint8_t  DEFAULT_DROPDOWN_MODE                                        {0U};
@@ -95,6 +96,7 @@ inline constexpr uint32_t DEFAULT_DEVICE_TICK                                   
 inline constexpr uint8_t  DEFAULT_TEST_SAWTOOTH                                        {0U};
 inline constexpr float    DEFAULT_TEST_SINE                                            {0.0F};
 inline constexpr float    DEFAULT_TEST_COSINE                                          {1.0F};
+inline constexpr uint32_t DEFAULT_FLAGS                                                {0U};
 
 
 } } } /* End Namespace - Atams::MapTest::BlockControls */

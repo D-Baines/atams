@@ -1,16 +1,16 @@
 {
-  "fileChecksum": 4270828032,
+  "fileChecksum": 4152195866,
   "genInfo": {
     "atamsVersionMajor": 0,
     "atamsVersionMinor": 1,
-    "genDay": 28,
-    "genMonth": 12,
-    "genYear": 2026,
-    "genHour": 10,
-    "genMinute": 55,
-    "genSecond": 30,
-    "genChecksum": 450051322,
-    "noOfVars": 137
+    "genDay": 1,
+    "genMonth": 1,
+    "genYear": 2027,
+    "genHour": 19,
+    "genMinute": 53,
+    "genSecond": 6,
+    "genChecksum": 3307185394,
+    "noOfVars": 138
   },
   "variables": [
     {
@@ -843,14 +843,14 @@
     },
     {
       "varID": 80,
-      "name": "VAR_FLAG",
-      "displayName": "Flag",
+      "name": "VAR_BOOL",
+      "displayName": "Bool",
       "block": "BlockControls",
       "type": "TYPE_UINT8",
       "access": "ACCESS_READ",
       "NVMStorage": false,
       "widget": "Value",
-      "description": "Flag indicator"
+      "description": "Bool State indicator"
     },
     {
       "varID": 81,
@@ -1024,6 +1024,39 @@
     },
     {
       "varID": 93,
+      "name": "VAR_FLAGS",
+      "displayName": "Flags",
+      "block": "BlockControls",
+      "type": "TYPE_UINT32",
+      "access": "ACCESS_WRITE",
+      "NVMStorage": false,
+      "widget": "Input",
+      "options": [
+        {
+          "value": 0,
+          "label": "None"
+        },
+        {
+          "value": 1,
+          "label": "Bit 0"
+        },
+        {
+          "value": 2,
+          "label": "Bit 1"
+        },
+        {
+          "value": 4,
+          "label": "Bit 2"
+        },
+        {
+          "value": 2147483648,
+          "label": "Top Bit"
+        }
+      ],
+      "description": "Flags card, writable so an Input card can set the flags"
+    },
+    {
+      "varID": 94,
       "name": "VAR_NVM_VAR_CONSTANT",
       "displayName": "NVM Var Constant",
       "block": "BlockNvmTest",
@@ -1034,7 +1067,7 @@
       "description": "Keeps its stored value across migration"
     },
     {
-      "varID": 94,
+      "varID": 95,
       "name": "VAR_NVM_VAR_NAME_CHANGE_1",
       "displayName": "NVM Var Name Change 1",
       "block": "BlockNvmTest",
@@ -1045,7 +1078,7 @@
       "description": "Renamed between the two maps, so resets to its default"
     },
     {
-      "varID": 95,
+      "varID": 96,
       "name": "VAR_NVM_VAR_TYPE_CHANGE",
       "displayName": "NVM Var Type Change",
       "block": "BlockNvmTest",
@@ -1056,7 +1089,7 @@
       "description": "Retyped between the two maps, so resets to its default"
     },
     {
-      "varID": 96,
+      "varID": 97,
       "name": "VAR_NVM_VAR_CONSTANT",
       "displayName": "NVM Var Constant",
       "block": "BlockNvmTestSameName",
@@ -1067,7 +1100,7 @@
       "description": "Same name and type as in NvmTest, so each must restore its own stored value"
     },
     {
-      "varID": 97,
+      "varID": 98,
       "name": "VAR_WRITE_UINT8_1",
       "displayName": "WRITE UINT8 1",
       "block": "BlockPacketFill",
@@ -1077,7 +1110,7 @@
       "widget": "Input"
     },
     {
-      "varID": 98,
+      "varID": 99,
       "name": "VAR_WRITE_UINT8_2",
       "displayName": "WRITE UINT8 2",
       "block": "BlockPacketFill",
@@ -1087,7 +1120,7 @@
       "widget": "Input"
     },
     {
-      "varID": 99,
+      "varID": 100,
       "name": "VAR_WRITE_UINT8_3",
       "displayName": "WRITE UINT8 3",
       "block": "BlockPacketFill",
@@ -1097,7 +1130,7 @@
       "widget": "Input"
     },
     {
-      "varID": 100,
+      "varID": 101,
       "name": "VAR_WRITE_UINT8_4",
       "displayName": "WRITE UINT8 4",
       "block": "BlockPacketFill",
@@ -1107,7 +1140,7 @@
       "widget": "Input"
     },
     {
-      "varID": 101,
+      "varID": 102,
       "name": "VAR_WRITE_UINT8_5",
       "displayName": "WRITE UINT8 5",
       "block": "BlockPacketFill",
@@ -1117,7 +1150,7 @@
       "widget": "Input"
     },
     {
-      "varID": 102,
+      "varID": 103,
       "name": "VAR_WRITE_UINT8_6",
       "displayName": "WRITE UINT8 6",
       "block": "BlockPacketFill",
@@ -1127,7 +1160,7 @@
       "widget": "Input"
     },
     {
-      "varID": 103,
+      "varID": 104,
       "name": "VAR_WRITE_UINT8_7",
       "displayName": "WRITE UINT8 7",
       "block": "BlockPacketFill",
@@ -1137,7 +1170,7 @@
       "widget": "Input"
     },
     {
-      "varID": 104,
+      "varID": 105,
       "name": "VAR_WRITE_UINT8_8",
       "displayName": "WRITE UINT8 8",
       "block": "BlockPacketFill",
@@ -1147,7 +1180,7 @@
       "widget": "Input"
     },
     {
-      "varID": 105,
+      "varID": 106,
       "name": "VAR_WRITE_UINT8_9",
       "displayName": "WRITE UINT8 9",
       "block": "BlockPacketFill",
@@ -1157,7 +1190,7 @@
       "widget": "Input"
     },
     {
-      "varID": 106,
+      "varID": 107,
       "name": "VAR_WRITE_UINT8_10",
       "displayName": "WRITE UINT8 10",
       "block": "BlockPacketFill",
@@ -1167,7 +1200,7 @@
       "widget": "Input"
     },
     {
-      "varID": 107,
+      "varID": 108,
       "name": "VAR_WRITE_UINT8_11",
       "displayName": "WRITE UINT8 11",
       "block": "BlockPacketFill",
@@ -1177,7 +1210,7 @@
       "widget": "Input"
     },
     {
-      "varID": 108,
+      "varID": 109,
       "name": "VAR_WRITE_UINT8_12",
       "displayName": "WRITE UINT8 12",
       "block": "BlockPacketFill",
@@ -1187,7 +1220,7 @@
       "widget": "Input"
     },
     {
-      "varID": 109,
+      "varID": 110,
       "name": "VAR_WRITE_UINT8_13",
       "displayName": "WRITE UINT8 13",
       "block": "BlockPacketFill",
@@ -1197,7 +1230,7 @@
       "widget": "Input"
     },
     {
-      "varID": 110,
+      "varID": 111,
       "name": "VAR_WRITE_UINT8_14",
       "displayName": "WRITE UINT8 14",
       "block": "BlockPacketFill",
@@ -1207,7 +1240,7 @@
       "widget": "Input"
     },
     {
-      "varID": 111,
+      "varID": 112,
       "name": "VAR_WRITE_UINT8_15",
       "displayName": "WRITE UINT8 15",
       "block": "BlockPacketFill",
@@ -1217,7 +1250,7 @@
       "widget": "Input"
     },
     {
-      "varID": 112,
+      "varID": 113,
       "name": "VAR_WRITE_UINT8_16",
       "displayName": "WRITE UINT8 16",
       "block": "BlockPacketFill",
@@ -1227,7 +1260,7 @@
       "widget": "Input"
     },
     {
-      "varID": 113,
+      "varID": 114,
       "name": "VAR_WRITE_UINT8_17",
       "displayName": "WRITE UINT8 17",
       "block": "BlockPacketFill",
@@ -1237,7 +1270,7 @@
       "widget": "Input"
     },
     {
-      "varID": 114,
+      "varID": 115,
       "name": "VAR_WRITE_UINT8_18",
       "displayName": "WRITE UINT8 18",
       "block": "BlockPacketFill",
@@ -1247,7 +1280,7 @@
       "widget": "Input"
     },
     {
-      "varID": 115,
+      "varID": 116,
       "name": "VAR_WRITE_UINT8_19",
       "displayName": "WRITE UINT8 19",
       "block": "BlockPacketFill",
@@ -1257,7 +1290,7 @@
       "widget": "Input"
     },
     {
-      "varID": 116,
+      "varID": 117,
       "name": "VAR_WRITE_UINT8_20",
       "displayName": "WRITE UINT8 20",
       "block": "BlockPacketFill",
@@ -1267,7 +1300,7 @@
       "widget": "Input"
     },
     {
-      "varID": 117,
+      "varID": 118,
       "name": "VAR_WRITE_UINT32_1",
       "displayName": "WRITE UINT32 1",
       "block": "BlockPacketFill",
@@ -1277,7 +1310,7 @@
       "widget": "Input"
     },
     {
-      "varID": 118,
+      "varID": 119,
       "name": "VAR_WRITE_UINT32_2",
       "displayName": "WRITE UINT32 2",
       "block": "BlockPacketFill",
@@ -1287,7 +1320,7 @@
       "widget": "Input"
     },
     {
-      "varID": 119,
+      "varID": 120,
       "name": "VAR_WRITE_UINT32_3",
       "displayName": "WRITE UINT32 3",
       "block": "BlockPacketFill",
@@ -1297,7 +1330,7 @@
       "widget": "Input"
     },
     {
-      "varID": 120,
+      "varID": 121,
       "name": "VAR_WRITE_UINT32_4",
       "displayName": "WRITE UINT32 4",
       "block": "BlockPacketFill",
@@ -1307,7 +1340,7 @@
       "widget": "Input"
     },
     {
-      "varID": 121,
+      "varID": 122,
       "name": "VAR_WRITE_UINT32_5",
       "displayName": "WRITE UINT32 5",
       "block": "BlockPacketFill",
@@ -1317,7 +1350,7 @@
       "widget": "Input"
     },
     {
-      "varID": 122,
+      "varID": 123,
       "name": "VAR_WRITE_UINT32_6",
       "displayName": "WRITE UINT32 6",
       "block": "BlockPacketFill",
@@ -1327,7 +1360,7 @@
       "widget": "Input"
     },
     {
-      "varID": 123,
+      "varID": 124,
       "name": "VAR_WRITE_UINT32_7",
       "displayName": "WRITE UINT32 7",
       "block": "BlockPacketFill",
@@ -1337,7 +1370,7 @@
       "widget": "Input"
     },
     {
-      "varID": 124,
+      "varID": 125,
       "name": "VAR_WRITE_UINT32_8",
       "displayName": "WRITE UINT32 8",
       "block": "BlockPacketFill",
@@ -1347,7 +1380,7 @@
       "widget": "Input"
     },
     {
-      "varID": 125,
+      "varID": 126,
       "name": "VAR_WRITE_UINT32_9",
       "displayName": "WRITE UINT32 9",
       "block": "BlockPacketFill",
@@ -1357,7 +1390,7 @@
       "widget": "Input"
     },
     {
-      "varID": 126,
+      "varID": 127,
       "name": "VAR_WRITE_UINT32_10",
       "displayName": "WRITE UINT32 10",
       "block": "BlockPacketFill",
@@ -1367,7 +1400,7 @@
       "widget": "Input"
     },
     {
-      "varID": 127,
+      "varID": 128,
       "name": "VAR_WRITE_UINT32_11",
       "displayName": "WRITE UINT32 11",
       "block": "BlockPacketFill",
@@ -1377,7 +1410,7 @@
       "widget": "Input"
     },
     {
-      "varID": 128,
+      "varID": 129,
       "name": "VAR_WRITE_UINT32_12",
       "displayName": "WRITE UINT32 12",
       "block": "BlockPacketFill",
@@ -1387,7 +1420,7 @@
       "widget": "Input"
     },
     {
-      "varID": 129,
+      "varID": 130,
       "name": "VAR_WRITE_UINT32_13",
       "displayName": "WRITE UINT32 13",
       "block": "BlockPacketFill",
@@ -1397,7 +1430,7 @@
       "widget": "Input"
     },
     {
-      "varID": 130,
+      "varID": 131,
       "name": "VAR_WRITE_UINT32_14",
       "displayName": "WRITE UINT32 14",
       "block": "BlockPacketFill",
@@ -1407,7 +1440,7 @@
       "widget": "Input"
     },
     {
-      "varID": 131,
+      "varID": 132,
       "name": "VAR_WRITE_UINT32_15",
       "displayName": "WRITE UINT32 15",
       "block": "BlockPacketFill",
@@ -1417,7 +1450,7 @@
       "widget": "Input"
     },
     {
-      "varID": 132,
+      "varID": 133,
       "name": "VAR_WRITE_UINT32_16",
       "displayName": "WRITE UINT32 16",
       "block": "BlockPacketFill",
@@ -1427,7 +1460,7 @@
       "widget": "Input"
     },
     {
-      "varID": 133,
+      "varID": 134,
       "name": "VAR_WRITE_UINT32_17",
       "displayName": "WRITE UINT32 17",
       "block": "BlockPacketFill",
@@ -1437,7 +1470,7 @@
       "widget": "Input"
     },
     {
-      "varID": 134,
+      "varID": 135,
       "name": "VAR_WRITE_UINT32_18",
       "displayName": "WRITE UINT32 18",
       "block": "BlockPacketFill",
@@ -1447,7 +1480,7 @@
       "widget": "Input"
     },
     {
-      "varID": 135,
+      "varID": 136,
       "name": "VAR_WRITE_UINT32_19",
       "displayName": "WRITE UINT32 19",
       "block": "BlockPacketFill",
@@ -1457,7 +1490,7 @@
       "widget": "Input"
     },
     {
-      "varID": 136,
+      "varID": 137,
       "name": "VAR_WRITE_UINT32_20",
       "displayName": "WRITE UINT32 20",
       "block": "BlockPacketFill",

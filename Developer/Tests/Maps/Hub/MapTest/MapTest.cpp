@@ -44,14 +44,14 @@ static constexpr GenInfo_t s_genInfo
 {
   /* .atamsVersionMajor = */ 0U,
   /* .atamsVersionMinor = */ 1U,
-  /* .genDay            = */ 28U,
-  /* .genMonth          = */ 12U,
-  /* .genYear           = */ 2026U,
-  /* .genHour           = */ 10U,
-  /* .genMinute         = */ 55U,
-  /* .genSecond         = */ 30U,
-  /* .genChecksum       = */ 450051322U,
-  /* .noOfVars          = */ 137U
+  /* .genDay            = */ 1U,
+  /* .genMonth          = */ 1U,
+  /* .genYear           = */ 2027U,
+  /* .genHour           = */ 19U,
+  /* .genMinute         = */ 53U,
+  /* .genSecond         = */ 6U,
+  /* .genChecksum       = */ 3307185394U,
+  /* .noOfVars          = */ 138U
 };
 
 static_assert(0U == Atams::ATAMS_VERSION_MAJOR, "Autogen VERSION_MAJOR out of sync with Atams::ATAMS_VERSION_MAJOR");
@@ -404,7 +404,7 @@ static constexpr HubVarInfo_t s_varInfoList[]
     /* .externalAccess = */ Atams::ACCESS_READ,
     /* .NVMStorage     = */ Atams::ATAMS_FALSE,
   },
-  /* [BlockControls::VAR_FLAG] = */
+  /* [BlockControls::VAR_BOOL] = */
   {
     /* .type           = */ Atams::TYPE_UINT8,
     /* .externalAccess = */ Atams::ACCESS_READ,
@@ -480,6 +480,12 @@ static constexpr HubVarInfo_t s_varInfoList[]
   {
     /* .type           = */ Atams::TYPE_FLOAT,
     /* .externalAccess = */ Atams::ACCESS_READ,
+    /* .NVMStorage     = */ Atams::ATAMS_FALSE,
+  },
+  /* [BlockControls::VAR_FLAGS] = */
+  {
+    /* .type           = */ Atams::TYPE_UINT32,
+    /* .externalAccess = */ Atams::ACCESS_WRITE,
     /* .NVMStorage     = */ Atams::ATAMS_FALSE,
   },
   /* [BlockNvmTest::VAR_NVM_VAR_CONSTANT] = */

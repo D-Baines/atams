@@ -52,9 +52,9 @@ inline constexpr uint16_t NUMBER_OF_VARS {3U};
 
 /*-------------------------- Var ID List ---------------------------*/
 
-inline constexpr VarID_t VAR_NVM_VAR_CONSTANT      {93U};
-inline constexpr VarID_t VAR_NVM_VAR_NAME_CHANGE_1 {94U};
-inline constexpr VarID_t VAR_NVM_VAR_TYPE_CHANGE   {95U};
+inline constexpr VarID_t VAR_NVM_VAR_CONSTANT      {94U};
+inline constexpr VarID_t VAR_NVM_VAR_NAME_CHANGE_1 {95U};
+inline constexpr VarID_t VAR_NVM_VAR_TYPE_CHANGE   {96U};
 
 /*------------------------- Defaults List --------------------------*/
 
