@@ -132,6 +132,8 @@ void testConfigStoredHubID(const AtamsTestHarness::Mode_t mode);
 void testConfigBitrateAppliedOnInit(const AtamsTestHarness::Mode_t mode);
 void testConfigWriteInvalidBitrate(const AtamsTestHarness::Mode_t mode);
 void testConfigCancelRestoresVars(const AtamsTestHarness::Mode_t mode);
+void testConfigStoreAndApply(const AtamsTestHarness::Mode_t mode);
+void testConfigStoreAndCancel(const AtamsTestHarness::Mode_t mode);
 void testConfigIndividualSetters(const AtamsTestHarness::Mode_t mode);
 void testConfigIndividualSetterDenied(const AtamsTestHarness::Mode_t mode);
 
@@ -284,6 +286,8 @@ static int32_t runTests(const bool quick)
   runTest("ConfigBitrateAppliedOnInit",    &testConfigBitrateAppliedOnInit,    MODE_POLLING);
   runTest("ConfigWriteInvalidBitrate",     &testConfigWriteInvalidBitrate,     MODE_POLLING);
   runTest("ConfigCancelRestoresVars",      &testConfigCancelRestoresVars,      MODE_POLLING);
+  runTest("ConfigStoreAndApply",           &testConfigStoreAndApply,           MODE_POLLING);
+  runTest("ConfigStoreAndCancel",          &testConfigStoreAndCancel,          MODE_POLLING);
   runTest("ConfigIndividualSetters",       &testConfigIndividualSetters,       MODE_POLLING);
   runTest("ConfigIndividualSetterDenied",  &testConfigIndividualSetterDenied,  MODE_POLLING);
 

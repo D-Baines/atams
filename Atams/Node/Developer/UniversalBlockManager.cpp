@@ -116,7 +116,9 @@ UniversalBlockManager::ProcessID_t UniversalBlockManager::update(void)
 
     case CONFIGURATION_STATUS_ACTIVE:
       checkConfigurationPasscodes();
-      checkConfigurationStateExit(configPasskey);
+
+      /* A pending process must run before the configuration state is exited. The exit is checked again once it has run */
+      if (pendingProcessID_ == PROCESS_ID_UNKNOWN) checkConfigurationStateExit(configPasskey);
       break;
 
     default:
@@ -170,6 +172,9 @@ void UniversalBlockManager::runPendingProcess(void)
     }
 
     pendingProcessID_ = PROCESS_ID_UNKNOWN;
+
+    /* The Hub may have requested the configuration state exit while the process was pending */
+    updateRequired_ = true;
   }
 }
 

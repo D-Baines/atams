@@ -705,6 +705,95 @@ void testConfigCancelRestoresVars(const AtamsTestHarness::Mode_t mode)
 }
 
 /**
+ * @brief Request a store and an exit from the configuration state in one packet, after writing
+ *        a new config. Check the store runs before the exit, the exit happens once, and the
+ *        new config is stored.
+ */
+static void checkConfigStoreAndExit(const AtamsTestHarness::Mode_t mode, const uint32_t exitPasskey)
+{
+  const AtamsTestHarness::Deadline deadline(HANG_TIMEOUT_MS);
+
+  AtamsTestHarness::Router   router;
+  Atams::Bus                 bus(addHubDevice(router));
+  Atams::Node                hubNode;
+  Atams::NodeActions         nodeActions;
+  AtamsTestHarness::StepLoop loop(router, mode);
+  Atams::Error_t             error        {Atams::ERROR_NONE};
+  uint8_t                    configStatus {Atams::CONFIGURATION_STATUS_ACTIVE};
+
+  const bool applied {exitPasskey == Atams::CONFIGURATION_PASSKEY_APPLY};
+
+  addConnectedTestNode(router, loop);
+
+  loop.start();
+
+  checkBusInitAtNodeID(bus, loop, hubNode, BlockUniversal::DEFAULT_NODE_ID);
+
+  nodeActions.beginConfigStateEntry(hubNode);
+  HARNESS_REQUIRE_EQ(runNodeActionsProcess(bus, loop, hubNode, nodeActions, &Atams::NodeActions::updateConfigStateEntry, error),
+                     Atams::PROCESS_COMPLETE);
+
+  HARNESS_REQUIRE_EQ(hubNode.setWriteUntilAck(BlockUniversal::VAR_NODE_ID,         s_newConfig.newNodeID),                           Atams::ERROR_NONE);
+  HARNESS_REQUIRE_EQ(hubNode.setWriteUntilAck(BlockUniversal::VAR_BITRATE,         static_cast<uint8_t>(s_newConfig.bitrateOption)), Atams::ERROR_NONE);
+  HARNESS_REQUIRE_EQ(hubNode.setWriteUntilAck(BlockUniversal::VAR_WATCHDOG_PERIOD, s_newConfig.watchdogPeriod),                      Atams::ERROR_NONE);
+  HARNESS_REQUIRE_EQ(beginAndFinishUpdateCycle(bus, loop, hubNode, UPDATE_CYCLE_SINGLE_NODE, error), Atams::PROCESS_COMPLETE);
+
+  HARNESS_REQUIRE_EQ(hubNode.setWriteUntilAck(BlockUniversal::VAR_STORE_ALL,             Atams::STORE_ALL_PASSCODE), Atams::ERROR_NONE);
+  HARNESS_REQUIRE_EQ(hubNode.setWriteUntilAck(BlockUniversal::VAR_CONFIGURATION_PASSKEY, exitPasskey),               Atams::ERROR_NONE);
+  HARNESS_REQUIRE_EQ(beginAndFinishUpdateCycle(bus, loop, hubNode, UPDATE_CYCLE_SINGLE_NODE, error), Atams::PROCESS_COMPLETE);
+
+  /* The Node's comms restart after the store, so they show that it has finished */
+  const uint32_t commsStartCount {Atams::NodePlatform::getCommsStartCount()};
+
+  while (Atams::NodePlatform::getCommsStartCount() == commsStartCount)
+  {
+    if (deadline.expired()) HARNESS_FAIL("The Node did not run the store");
+
+    loop.step();
+  }
+
+  HARNESS_CHECK_EQ(Atams::NodePlatform::getConfigurationEraseCount(), 1U);
+  HARNESS_CHECK_EQ(Atams::NodePlatform::getConfigurationExitCount(),  1U);
+
+  HARNESS_CHECK_EQ(Atams::getVar(BlockUniversal::VAR_CONFIGURATION_STATUS, configStatus), Atams::ERROR_NONE);
+
+  if (applied)
+  {
+    HARNESS_CHECK_EQ(configStatus, static_cast<uint8_t>(Atams::CONFIGURATION_STATUS_APPLIED));
+    checkNewConfigVars();
+  }
+  else
+  {
+    HARNESS_CHECK_EQ(configStatus, static_cast<uint8_t>(Atams::CONFIGURATION_STATUS_INACTIVE));
+    checkDefaultConfigVars();
+  }
+
+  /* The store ran before the exit, so a cancel does not change what was stored */
+  HARNESS_CHECK_EQ(powerCycleNode(), Atams::ERROR_NONE);
+  checkNewConfigVars();
+
+  loop.stop();
+}
+
+/**
+ * @brief A store requested in the same packet as applying the config runs before the Node
+ *        leaves the configuration state.
+ */
+void testConfigStoreAndApply(const AtamsTestHarness::Mode_t mode)
+{
+  checkConfigStoreAndExit(mode, Atams::CONFIGURATION_PASSKEY_APPLY);
+}
+
+/**
+ * @brief A store requested in the same packet as cancelling the config runs before the Node
+ *        leaves the configuration state.
+ */
+void testConfigStoreAndCancel(const AtamsTestHarness::Mode_t mode)
+{
+  checkConfigStoreAndExit(mode, Atams::CONFIGURATION_PASSKEY_CANCEL);
+}
+
+/**
  * @brief The NodeActions setters each change only their own config variable, and the Hub Node
  *        follows a new Node ID. After a store and a power cycle the Node keeps all three
  *        values, uses the new bitrate and answers at its new ID.

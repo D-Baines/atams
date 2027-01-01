@@ -156,6 +156,10 @@ void setConfigurationAllowed(const bool allowed);
 
 uint32_t getConfigurationEntryCount(void);
 
+uint32_t getConfigurationExitCount(void);
+
+uint32_t getConfigurationEraseCount(void);
+
 Atams::BitrateOption_t getCommsBitrateOption(void);
 
 uint32_t getCommsStartCount(void);

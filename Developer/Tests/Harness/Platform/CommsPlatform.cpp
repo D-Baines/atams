@@ -152,6 +152,10 @@ static std::atomic<bool>                 s_configurationAllowed {true};
 
 /* Every allowed entry to the configuration state in this test, so tests can check none happened */
 static std::atomic<uint32_t>             s_configurationEntryCount {0U};
+static std::atomic<uint32_t>             s_configurationExitCount  {0U};
+
+/* Only counts erases in the configuration state, as tests and migration also erase outside it */
+static std::atomic<uint32_t>             s_configurationEraseCount {0U};
 
 /* The router has no bitrates, so the option comms were last started with is only recorded */
 static std::atomic<Atams::BitrateOption_t> s_commsBitrateOption {Atams::BITRATE_OPTION_0};
@@ -437,6 +441,8 @@ bool eraseNVM(void)
 
   markAllNVMUnitsErased();
 
+  if (s_inConfigurationState.load()) s_configurationEraseCount++;
+
   return (true);
 }
 
@@ -518,6 +524,8 @@ void exitConfigurationState(void)
   {
     AtamsTestHarness::reportBackgroundFailure(__FILE__, __LINE__, "exitConfigurationState: not in the configuration state");
   }
+
+  s_configurationExitCount++;
 }
 
 /**
@@ -571,6 +579,22 @@ void setConfigurationAllowed(const bool allowed)
 uint32_t getConfigurationEntryCount(void)
 {
   return (s_configurationEntryCount.load());
+}
+
+/**
+ * @return The number of times exitConfigurationState() has been called in this test.
+ */
+uint32_t getConfigurationExitCount(void)
+{
+  return (s_configurationExitCount.load());
+}
+
+/**
+ * @return The number of successful NVM erases in the configuration state in this test.
+ */
+uint32_t getConfigurationEraseCount(void)
+{
+  return (s_configurationEraseCount.load());
 }
 
 /**
@@ -658,6 +682,8 @@ void resetForNextTest(void)
 
   s_configurationAllowed.store(true);
   s_configurationEntryCount.store(0U);
+  s_configurationExitCount.store(0U);
+  s_configurationEraseCount.store(0U);
 
   s_commsBitrateOption.store(Atams::BITRATE_OPTION_0);
   s_commsStartCount.store(0U);
